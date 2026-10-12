@@ -3,7 +3,7 @@ import {
   Home, Calendar, Users, Grid, GraduationCap, BarChart3, Unlock, LogOut, X,
   FileText, Bell, Ticket, Mail, Star, MapPin, ShoppingBag, ClipboardList,
   Wallet, Store, ChevronDown, BadgeCheck, Siren, Music, Sparkles, CalendarCheck,
-  AlertTriangle, Banknote,
+  AlertTriangle, Banknote, Film,
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
@@ -21,6 +21,10 @@ const GROUPS = [
       { icon: Sparkles, label: 'Experiences', path: '/admin/experiences' },
       { icon: ShoppingBag, label: 'Vendors', path: '/admin/vendors' },
       { icon: Store, label: 'Businesses', path: '/admin/businesses' },
+      // NEW - monitoring + moderation for Outings/Moments posts. Sits
+      // right after Businesses since business-posted Outings are the
+      // ones this was built to help watch most closely.
+      { icon: Film, label: 'Outings / Moments', path: '/admin/outings' },
       // ✅ NEW — surfaces bookings guests have reported an issue on.
       // notify-dispute.js already emails admin the moment one comes in;
       // this is where admin actually works through the full list.

@@ -96,6 +96,8 @@ const AmbassadorNotifications = lazy(() => import('./pages/ambassador/Ambassador
 const SubmittedEvents = lazy(() => import('./pages/ambassador/SubmittedEvents'));
 const AmbassadorTracking = lazy(() => import('./pages/ambassador/AmbassadorTracking'));
 const AdminBusinesses = lazy(() => import('./pages/admin/AdminBusinesses'));
+// NEW - Outings/Moments monitoring + moderation admin page.
+const AdminOutings = lazy(() => import('./pages/admin/AdminOutings'));
 const AdminDisputes = lazy(() => import('./pages/admin/AdminDisputes'));
 const AdminPayouts = lazy(() => import('./pages/admin/AdminPayouts'));
 const AdminPlaceClaims = lazy(() => import('./pages/admin/AdminPlaceClaims'));
@@ -531,6 +533,12 @@ function App() {
                 <Route path="/admin/businesses" element={
                   <AdminRoute>
                     <AdminBusinesses />
+                  </AdminRoute>
+                } />
+                {/* NEW - Outings/Moments monitoring + moderation. */}
+                <Route path="/admin/outings" element={
+                  <AdminRoute>
+                    <AdminOutings />
                   </AdminRoute>
                 } />
                 {/* ✅ NEW — admin-side dispute review, pairs with

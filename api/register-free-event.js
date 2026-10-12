@@ -25,15 +25,43 @@ function generateTicketId() {
 }
 
 function formatEventDate(event) {
-  if (event.date) {
-    const date = event.date.toDate ? event.date.toDate() : new Date(event.date);
-    return date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  const startRaw = event.date || event.startDate;
+  if (!startRaw) return 'TBD';
+
+  const startDate = startRaw.toDate ? startRaw.toDate() : new Date(startRaw);
+  const fullOpts = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+
+  // ✅ FIX — multi-day events (event.endDate set and different from the
+  // start day) were only ever showing the start date on the ticket/email,
+  // because this function never read event.endDate at all. Now: same-day
+  // events render exactly as before; multi-day events render a range,
+  // e.g. "March 15 – March 17, 2026".
+  const endRaw = event.endDate;
+  if (!endRaw) {
+    return startDate.toLocaleDateString('en-US', fullOpts);
   }
-  if (event.startDate) {
-    const date = event.startDate.toDate ? event.startDate.toDate() : new Date(event.startDate);
-    return date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+  const endDate = endRaw.toDate ? endRaw.toDate() : new Date(endRaw);
+  const sameDay =
+    startDate.getFullYear() === endDate.getFullYear() &&
+    startDate.getMonth() === endDate.getMonth() &&
+    startDate.getDate() === endDate.getDate();
+
+  if (sameDay) {
+    return startDate.toLocaleDateString('en-US', fullOpts);
   }
-  return 'TBD';
+
+  // Drop the weekday/year from the start side when both dates share a
+  // year, so it reads "March 15 – March 17, 2026" instead of repeating
+  // "Sunday, March 15, 2026 – Tuesday, March 17, 2026".
+  const sameYear = startDate.getFullYear() === endDate.getFullYear();
+  const startLabel = startDate.toLocaleDateString(
+    'en-US',
+    sameYear ? { month: 'long', day: 'numeric' } : fullOpts
+  );
+  const endLabel = endDate.toLocaleDateString('en-US', fullOpts);
+
+  return `${startLabel} – ${endLabel}`;
 }
 
 function formatEventTime(event) {
