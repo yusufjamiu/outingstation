@@ -1,5 +1,7 @@
 import { Plus, Trash2, User, Mail, Phone, Lock } from 'lucide-react';
 
+const MAX_QUESTIONS = 15;
+
 const QUESTION_TYPES = [
   { value: 'text', label: 'Short Text' },
   { value: 'select', label: 'Multiple Choice' },
@@ -8,7 +10,7 @@ const QUESTION_TYPES = [
 
 export default function CustomQuestionBuilder({ questions, onChange }) {
   const addQuestion = () => {
-    if (questions.length >= 5) return;
+    if (questions.length >= MAX_QUESTIONS) return;
     onChange([
       ...questions,
       {
@@ -168,14 +170,14 @@ export default function CustomQuestionBuilder({ questions, onChange }) {
         </div>
       ))}
 
-      {questions.length > 0 && questions.length < 5 && (
+      {questions.length > 0 && questions.length < MAX_QUESTIONS && (
         <button type="button" onClick={addQuestion}
           className="w-full flex items-center justify-center gap-2 py-2.5 border-2 border-dashed border-cyan-300 rounded-xl text-sm font-semibold text-cyan-600 hover:bg-cyan-50 hover:border-cyan-500 transition">
-          <Plus size={16} /> Add Question ({questions.length}/5)
+          <Plus size={16} /> Add Question ({questions.length}/{MAX_QUESTIONS})
         </button>
       )}
-      {questions.length >= 5 && (
-        <p className="text-center text-xs text-gray-400 py-1">Maximum 5 questions reached</p>
+      {questions.length >= MAX_QUESTIONS && (
+        <p className="text-center text-xs text-gray-400 py-1">Maximum {MAX_QUESTIONS} questions reached</p>
       )}
     </div>
   );
