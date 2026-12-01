@@ -31,11 +31,11 @@ function formatEventDate(event) {
   const startDate = startRaw.toDate ? startRaw.toDate() : new Date(startRaw);
   const fullOpts = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
 
-  // ✅ FIX — multi-day events (event.endDate set and different from the
-  // start day) were only ever showing the start date on the ticket/email,
-  // because this function never read event.endDate at all. Now: same-day
-  // events render exactly as before; multi-day events render a range,
-  // e.g. "March 15 – March 17, 2026".
+  // ✅ Multi-day events (event.endDate set and different from the start
+  // day) render as a range, e.g. "Saturday, January 2 – Sunday, January
+  // 3, 2027". Both ends always carry their weekday name — only the
+  // YEAR is dropped from the start side when both days share a year,
+  // to avoid "...2027 – ...2027" repeating itself.
   const endRaw = event.endDate;
   if (!endRaw) {
     return startDate.toLocaleDateString('en-US', fullOpts);
@@ -51,13 +51,10 @@ function formatEventDate(event) {
     return startDate.toLocaleDateString('en-US', fullOpts);
   }
 
-  // Drop the weekday/year from the start side when both dates share a
-  // year, so it reads "March 15 – March 17, 2026" instead of repeating
-  // "Sunday, March 15, 2026 – Tuesday, March 17, 2026".
   const sameYear = startDate.getFullYear() === endDate.getFullYear();
   const startLabel = startDate.toLocaleDateString(
     'en-US',
-    sameYear ? { month: 'long', day: 'numeric' } : fullOpts
+    sameYear ? { weekday: 'long', month: 'long', day: 'numeric' } : fullOpts
   );
   const endLabel = endDate.toLocaleDateString('en-US', fullOpts);
 
