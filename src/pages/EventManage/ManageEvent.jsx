@@ -15,6 +15,32 @@ import { formatEventDateFull, formatEventTime } from '../../utils/dateTimeHelper
 // ✅ NEW — SheetJS, for the Excel (.xlsx) export option alongside CSV
 import * as XLSX from 'xlsx';
 
+// ✅ NEW — multi-day check-in support. A single-day event's ticket keeps
+// the original one-time checkedIn/status toggle (untouched below). A
+// multi-day event instead tracks WHICH calendar days a ticket has been
+// checked in on, so checking a guest in on day 1 doesn't permanently
+// lock them out of day 2's scan.
+function getTodayKey() {
+  // en-CA renders as YYYY-MM-DD in the browser's LOCAL timezone — what
+  // we want for "which calendar day is it right now for this staff
+  // member", not a UTC day boundary.
+  return new Date().toLocaleDateString('en-CA');
+}
+
+function isMultiDayEvent(ev) {
+  if (!ev) return false;
+  const startRaw = ev.date || ev.startDate;
+  const endRaw = ev.endDate;
+  if (!startRaw || !endRaw) return false;
+  const start = startRaw.toDate ? startRaw.toDate() : new Date(startRaw);
+  const end = endRaw.toDate ? endRaw.toDate() : new Date(endRaw);
+  return (
+    start.getFullYear() !== end.getFullYear() ||
+    start.getMonth() !== end.getMonth() ||
+    start.getDate() !== end.getDate()
+  );
+}
+
 export default function ManageEvent() {
   const { manageKey } = useParams();
   const navigate = useNavigate();
@@ -85,9 +111,19 @@ export default function ManageEvent() {
 
       setTickets(ticketsData);
 
+      // ✅ CHANGED — for a multi-day event, "checked in" now means
+      // "checked in TODAY" (per checkedInDates), not "ever checked in
+      // on any day" — matches what the organizer actually wants to see
+      // on a live attendance dashboard during a multi-day event.
+      const multiDay = isMultiDayEvent(eventData);
+      const todayKey = getTodayKey();
+      const isCheckedInNow = (t) => multiDay
+        ? (t.checkedInDates || []).includes(todayKey)
+        : !!t.checkedIn;
+
       // ✅ Calculate stats
       const totalSold = ticketsData.reduce((sum, t) => sum + (t.quantity || 1), 0);
-      const totalCheckedIn = ticketsData.filter(t => t.checkedIn).reduce((sum, t) => sum + (t.quantity || 1), 0);
+      const totalCheckedIn = ticketsData.filter(isCheckedInNow).reduce((sum, t) => sum + (t.quantity || 1), 0);
       const totalRevenue = ticketsData.reduce((sum, t) => {
         return sum + ((t.ticketPrice || 0) * (t.quantity || 1));
       }, 0);
@@ -101,7 +137,7 @@ export default function ManageEvent() {
         }
         tierMap[tierName].sold += (t.quantity || 1);
         tierMap[tierName].revenue += (t.ticketPrice || 0) * (t.quantity || 1);
-        if (t.checkedIn) tierMap[tierName].checkedIn += (t.quantity || 1);
+        if (isCheckedInNow(t)) tierMap[tierName].checkedIn += (t.quantity || 1);
       });
       const tierBreakdown = Object.values(tierMap);
 
@@ -293,6 +329,46 @@ export default function ManageEvent() {
   const handleCheckIn = async (ticketId, currentStatus) => {
     try {
       const ticketRef = doc(db, 'tickets', ticketId);
+
+      // ✅ NEW — multi-day events check in PER DAY instead of flipping a
+      // single permanent `status: 'used'` flag. A guest checked in on
+      // day 1 can still be checked in again on day 2 — their ticket
+      // never gets permanently stuck as "Already Used".
+      if (isMultiDayEvent(event)) {
+        const ticket = tickets.find(t => t.id === ticketId);
+        const existingDates = ticket?.checkedInDates || [];
+        const todayKey = getTodayKey();
+        const alreadyToday = existingDates.includes(todayKey);
+        const updatedDates = alreadyToday
+          ? existingDates.filter(d => d !== todayKey)
+          : [...existingDates, todayKey];
+
+        await updateDoc(ticketRef, {
+          checkedInDates: updatedDates,
+          // `checkedIn` stays true once they've attended ANY day — kept
+          // for stats/export compatibility. `status` is deliberately
+          // left alone (stays 'valid') for multi-day tickets —
+          // VerifyTicket.jsx decides "used today" from checkedInDates,
+          // not from status, for these.
+          checkedIn: updatedDates.length > 0,
+        });
+
+        setTickets(prev => prev.map(t =>
+          t.id === ticketId
+            ? { ...t, checkedInDates: updatedDates, checkedIn: updatedDates.length > 0 }
+            : t
+        ));
+
+        setStats(prev => ({
+          ...prev,
+          totalCheckedIn: alreadyToday ? prev.totalCheckedIn - 1 : prev.totalCheckedIn + 1,
+        }));
+
+        toast.success(alreadyToday ? 'Checked out (today)' : '✅ Checked in for today!');
+        return;
+      }
+
+      // ── Single-day events — unchanged original behavior ──────────────
       // ✅ FIXED — was only ever toggling `checkedIn`. VerifyTicket.jsx
       // (the public gate-scan page) has a complete, already-built
       // "⚠️ Already Used" state — but it's driven by `status === 'used'`,
@@ -306,16 +382,16 @@ export default function ManageEvent() {
         status: !currentStatus ? 'used' : 'valid',
       });
 
-      setTickets(prev => prev.map(ticket => 
-        ticket.id === ticketId 
+      setTickets(prev => prev.map(ticket =>
+        ticket.id === ticketId
           ? { ...ticket, checkedIn: !currentStatus, status: !currentStatus ? 'used' : 'valid' }
           : ticket
       ));
 
       setStats(prev => ({
         ...prev,
-        totalCheckedIn: currentStatus 
-          ? prev.totalCheckedIn - 1 
+        totalCheckedIn: currentStatus
+          ? prev.totalCheckedIn - 1
           : prev.totalCheckedIn + 1
       }));
 
@@ -457,17 +533,28 @@ export default function ManageEvent() {
   const uniqueTiers = [...new Set(tickets.map(t => t.tierName).filter(Boolean))];
   const hasTierData = uniqueTiers.length > 0 && !isFreeRegistration;
 
+  // ✅ NEW — "checked in" for a multi-day event means "checked in
+  // TODAY", mirroring the same isCheckedInNow logic used for the stats
+  // cards above. Single-day events are unaffected (ticket.checkedIn as
+  // always).
+  const multiDayEvent = isMultiDayEvent(event);
+  const todayKey = getTodayKey();
+  const isCheckedInNow = (ticket) => multiDayEvent
+    ? (ticket.checkedInDates || []).includes(todayKey)
+    : !!ticket.checkedIn;
+
   // ✅ Filter tickets — includes tier filter
   const filteredTickets = tickets.filter(ticket => {
-    const matchesSearch = 
+    const matchesSearch =
       ticket.buyerName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       ticket.buyerEmail?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       ticket.ticketId?.toLowerCase().includes(searchTerm.toLowerCase());
 
-    const matchesFilter = 
+    const checkedInNow = isCheckedInNow(ticket);
+    const matchesFilter =
       filterStatus === 'all' ||
-      (filterStatus === 'checked-in' && ticket.checkedIn) ||
-      (filterStatus === 'not-checked-in' && !ticket.checkedIn);
+      (filterStatus === 'checked-in' && checkedInNow) ||
+      (filterStatus === 'not-checked-in' && !checkedInNow);
 
     const matchesTier =
       filterTier === 'all' ||
@@ -1039,6 +1126,9 @@ export default function ManageEvent() {
                   </tr>
                 ) : (
                   filteredTickets.map((ticket) => {
+                    // ✅ NEW — per-ticket "checked in" reads as "today"
+                    // for multi-day events, "ever" for single-day ones.
+                    const checkedInNow = isCheckedInNow(ticket);
                     return (
                     <tr key={ticket.id} className="hover:bg-gray-50">
                       <td className="px-6 py-4 whitespace-nowrap">
@@ -1101,33 +1191,33 @@ export default function ManageEvent() {
                           : 'N/A'}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        {ticket.checkedIn ? (
+                        {checkedInNow ? (
                           <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">
                             <CheckCircle size={14} />
-                            Checked In
+                            {multiDayEvent ? 'Checked In Today' : 'Checked In'}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-800">
                             <XCircle size={14} />
-                            Not Checked In
+                            {multiDayEvent ? 'Not Checked In Today' : 'Not Checked In'}
                           </span>
                         )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <button
-                          onClick={() => handleCheckIn(ticket.id, ticket.checkedIn)}
+                          onClick={() => handleCheckIn(ticket.id, checkedInNow)}
                           className={`px-4 py-2 rounded-lg font-medium text-sm transition ${
-                            ticket.checkedIn
+                            checkedInNow
                               ? 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                               : 'bg-cyan-500 text-white hover:bg-cyan-600'
                           }`}
                         >
                           {/* ✅ Button reflects group size for free-registration group registrations */}
-                          {ticket.checkedIn
+                          {checkedInNow
                             ? 'Undo'
                             : (isFreeRegistration && (ticket.groupSize || 1) > 1
                                 ? `Check In (${ticket.groupSize})`
-                                : 'Check In')}
+                                : (multiDayEvent ? 'Check In (Today)' : 'Check In'))}
                         </button>
                       </td>
                     </tr>
