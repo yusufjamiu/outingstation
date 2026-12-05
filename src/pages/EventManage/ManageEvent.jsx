@@ -454,16 +454,31 @@ export default function ManageEvent() {
   };
 
   // Everyone with an email (or only the ones that failed last time).
-  const handleResendAll = async (onlyFailed = false) => {
+  // Sent successfully in the last 24 hours (so we don't email them twice)
+  const sentRecently = (t) => {
+    if (t.emailStatus !== 'sent') return false;
+    const ms = t.emailLastSentAt?.toMillis ? t.emailLastSentAt.toMillis() : 0;
+    return ms > Date.now() - 24 * 60 * 60 * 1000;
+  };
+
+  // mode: 'all' | 'failed' | 'remaining'  (true/false kept for old calls)
+  const handleResendAll = async (mode = 'all') => {
+    if (mode === true) mode = 'failed';
+    if (mode === false) mode = 'all';
+    const onlyFailed = mode === 'failed';
     const failedIds = new Set((resend?.failed || []).map(f => f.ticketId));
     const pool = tickets.filter(t => t.buyerEmail && (
-      !onlyFailed || t.emailStatus === 'failed' || failedIds.has(t.id)
+      mode === 'all' ? true
+      : mode === 'remaining' ? !sentRecently(t)
+      : (t.emailStatus === 'failed' || failedIds.has(t.id))
     ));
     if (pool.length === 0) return;
 
     const ok = window.confirm(
       onlyFailed
         ? `Send the ticket email again to the ${pool.length} registration${pool.length !== 1 ? 's' : ''} that failed?`
+        : mode === 'remaining'
+        ? `Send the ticket email to the ${pool.length} people who have not received it yet today?`
         : `Send the ticket email to all ${pool.length} registered people?\n\nPeople who already received it will get a second copy. Keep this tab open until it finishes.`
     );
     if (!ok) return;
@@ -687,6 +702,8 @@ export default function ManageEvent() {
   // ✅ NEW — counts for the Resend Ticket Emails panel
   const resendableCount = tickets.filter(t => t.buyerEmail).length;
   const failedEmailCount = tickets.filter(t => t.emailStatus === 'failed').length;
+  const sentTodayCount = tickets.filter(t => t.buyerEmail && sentRecently(t)).length;
+  const remainingCount = resendableCount - sentTodayCount;
 
   if (loading) {
     return (
@@ -1174,9 +1191,18 @@ export default function ManageEvent() {
               )}
             </div>
             <div className="flex gap-2 flex-wrap">
+              {sentTodayCount > 0 && remainingCount > 0 && (
+                <button
+                  onClick={() => handleResendAll('remaining')}
+                  disabled={resend?.running}
+                  className="px-4 py-2.5 bg-gray-900 text-white rounded-xl text-sm font-bold hover:bg-gray-800 transition disabled:opacity-50"
+                >
+                  Send to remaining ({remainingCount})
+                </button>
+              )}
               {failedEmailCount > 0 && (
                 <button
-                  onClick={() => handleResendAll(true)}
+                  onClick={() => handleResendAll('failed')}
                   disabled={resend?.running}
                   className="px-4 py-2.5 border-2 border-red-200 text-red-600 rounded-xl text-sm font-bold hover:bg-red-50 transition disabled:opacity-50"
                 >
@@ -1184,7 +1210,7 @@ export default function ManageEvent() {
                 </button>
               )}
               <button
-                onClick={() => handleResendAll(false)}
+                onClick={() => handleResendAll('all')}
                 disabled={resend?.running || resendableCount === 0}
                 className="flex items-center gap-2 px-5 py-2.5 bg-cyan-500 text-white rounded-xl text-sm font-bold hover:bg-cyan-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
