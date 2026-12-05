@@ -502,6 +502,15 @@ export default function ManageEvent() {
         done: Math.min(i + RESEND_BATCH, pool.length), total: pool.length,
         sent, skipped, failed: [...failed],
       });
+      // Gmail blocks accounts that log in too often ("Too many login
+      // attempts"). If that happens, stop right away instead of piling on.
+      if (results.some(r => /too many login|454-4\.7\.0/i.test(r.error || ''))) {
+        stopResendRef.current = true;
+        toast.error('Gmail is limiting sending right now. Wait about an hour, then press "Retry failed".');
+        break;
+      }
+      // Gentle pace: ~5 emails every 8 seconds keeps Gmail happy.
+      if (i + RESEND_BATCH < pool.length) await new Promise(r => setTimeout(r, 8000));
     }
 
     const stopped = stopResendRef.current;
