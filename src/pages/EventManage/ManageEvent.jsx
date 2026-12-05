@@ -1,10 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { 
   Calendar, Clock, MapPin, Users, Download, CheckCircle, XCircle,
   Ticket, Mail, Search, Filter, AlertCircle, Layers, UserPlus, FileSpreadsheet, FileText,
-  Lock, Plus, Trash2, Copy, Link as LinkIcon
+  Lock, Plus, Trash2, Copy, Link as LinkIcon, Send
 } from 'lucide-react';
 import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
@@ -77,6 +77,10 @@ export default function ManageEvent() {
   // ✅ NEW — optional custom code when adding a new group, mirrors the
   // same field added to SubmitEventPage.jsx's GroupCodeBuilder
   const [newGroupCode, setNewGroupCode] = useState('');
+  // ✅ NEW — "Resend ticket emails" state. `resend` is null until a bulk
+  // resend starts, then tracks live progress + any failures.
+  const [resend, setResend] = useState(null); // { running, stopped, done, total, sent, skipped, failed: [{ ticketId, name, email, error }] }
+  const stopResendRef = useRef(false);
 
   useEffect(() => {
     loadEventAndTickets();
@@ -402,6 +406,114 @@ export default function ManageEvent() {
     }
   };
 
+  // ✅ NEW — resend ticket emails. The server (/api/resend-tickets) takes
+  // at most 5 tickets per call, so a bulk resend goes out in batches of 5
+  // with live progress. Auth is the same manageKey that protects this page.
+  const RESEND_BATCH = 5;
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  const callResend = async (ticketIds, overrideEmail) => {
+    const res = await fetch('/api/register-free-event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'resend', eventId: event.id, manageKey, ticketIds, overrideEmail }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Resend failed');
+    return data.results || [];
+  };
+
+  // One person: pre-fills their email so a mistyped address can be fixed
+  // before sending. A changed address is saved on their registration.
+  const handleResendOne = async (ticket) => {
+    const typed = window.prompt(
+      `Send ${ticket.buyerName}'s ticket to this email (edit it if it was mistyped):`,
+      ticket.buyerEmail || ''
+    );
+    if (typed === null) return;
+    const email = typed.trim().toLowerCase();
+    if (!EMAIL_RE.test(email)) {
+      toast.error('Enter a valid email address');
+      return;
+    }
+    const changed = email !== (ticket.buyerEmail || '').toLowerCase();
+    const toastId = toast.loading('Sending ticket...');
+    try {
+      const [r] = await callResend([ticket.id], changed ? email : undefined);
+      if (r?.status === 'sent') {
+        toast.success(`Ticket sent to ${r.email}`, { id: toastId });
+        setTickets(prev => prev.map(t => t.id === ticket.id
+          ? { ...t, buyerEmail: r.email, emailStatus: 'sent', emailError: null }
+          : t));
+      } else {
+        toast.error(r?.error || 'Could not send the ticket', { id: toastId });
+      }
+    } catch (err) {
+      toast.error(err.message, { id: toastId });
+    }
+  };
+
+  // Everyone with an email (or only the ones that failed last time).
+  const handleResendAll = async (onlyFailed = false) => {
+    const failedIds = new Set((resend?.failed || []).map(f => f.ticketId));
+    const pool = tickets.filter(t => t.buyerEmail && (
+      !onlyFailed || t.emailStatus === 'failed' || failedIds.has(t.id)
+    ));
+    if (pool.length === 0) return;
+
+    const ok = window.confirm(
+      onlyFailed
+        ? `Send the ticket email again to the ${pool.length} registration${pool.length !== 1 ? 's' : ''} that failed?`
+        : `Send the ticket email to all ${pool.length} registered people?\n\nPeople who already received it will get a second copy. Keep this tab open until it finishes.`
+    );
+    if (!ok) return;
+
+    stopResendRef.current = false;
+    let sent = 0;
+    let skipped = 0;
+    const failed = [];
+    const sentIds = new Set();
+    const failedMap = new Map();
+    setResend({ running: true, stopped: false, done: 0, total: pool.length, sent: 0, skipped: 0, failed: [] });
+
+    for (let i = 0; i < pool.length; i += RESEND_BATCH) {
+      if (stopResendRef.current) break;
+      const chunk = pool.slice(i, i + RESEND_BATCH);
+      let results;
+      try {
+        results = await callResend(chunk.map(t => t.id));
+      } catch (err) {
+        results = chunk.map(t => ({ ticketId: t.id, status: 'failed', error: err.message }));
+      }
+      results.forEach(r => {
+        const t = chunk.find(c => c.id === r.ticketId);
+        if (r.status === 'sent') {
+          sent++;
+          sentIds.add(r.ticketId);
+        } else if (r.status === 'skipped') {
+          skipped++;
+        } else {
+          failed.push({ ticketId: r.ticketId, name: r.name || t?.buyerName, email: r.email || t?.buyerEmail, error: r.error });
+          failedMap.set(r.ticketId, r.error || 'Failed');
+        }
+      });
+      setResend({
+        running: true, stopped: false,
+        done: Math.min(i + RESEND_BATCH, pool.length), total: pool.length,
+        sent, skipped, failed: [...failed],
+      });
+    }
+
+    const stopped = stopResendRef.current;
+    setResend(prev => ({ ...prev, running: false, stopped }));
+    setTickets(prev => prev.map(t =>
+      sentIds.has(t.id) ? { ...t, emailStatus: 'sent', emailError: null }
+        : failedMap.has(t.id) ? { ...t, emailStatus: 'failed', emailError: failedMap.get(t.id) }
+        : t));
+    if (failed.length === 0 && !stopped) toast.success(`✅ Sent to ${sent} people`);
+    else toast(`${sent} sent, ${failed.length} failed${stopped ? ' (stopped early)' : ''}`);
+  };
+
   // ✅ NEW — free registration flag, drives several display tweaks below
   const isFreeRegistration = event?.ticketingOption === 'free_registration';
   // ✅ NEW — for code-gated events, the REAL total capacity is the sum of
@@ -562,6 +674,10 @@ export default function ManageEvent() {
 
     return matchesSearch && matchesFilter && matchesTier;
   });
+
+  // ✅ NEW — counts for the Resend Ticket Emails panel
+  const resendableCount = tickets.filter(t => t.buyerEmail).length;
+  const failedEmailCount = tickets.filter(t => t.emailStatus === 'failed').length;
 
   if (loading) {
     return (
@@ -1029,6 +1145,98 @@ export default function ManageEvent() {
           <VendorStandsManager event={event} onEventUpdate={setEvent} />
         </div>
 
+        {/* ✅ NEW — Resend Ticket Emails. Some registrants never receive
+            their email (full inbox, spam folder, mistyped address). This
+            re-sends tickets to everyone, or just the ones that failed. */}
+        <div className="bg-white rounded-xl p-6 shadow-sm mb-6 border-2 border-cyan-100">
+          <div className="flex items-start justify-between flex-wrap gap-3">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <Mail size={20} className="text-cyan-600" />
+                <h2 className="text-lg font-bold text-gray-900">Resend Ticket Emails</h2>
+              </div>
+              <p className="text-sm text-gray-500">
+                Some guests never get their email (full inbox, spam folder, a typo). Send everyone their ticket again, or use the mail button on a row to fix one address.
+              </p>
+              {failedEmailCount > 0 && (
+                <p className="text-sm text-red-600 mt-1">
+                  ⚠️ {failedEmailCount} registration{failedEmailCount !== 1 ? 's' : ''} had an email that failed to send.
+                </p>
+              )}
+            </div>
+            <div className="flex gap-2 flex-wrap">
+              {failedEmailCount > 0 && (
+                <button
+                  onClick={() => handleResendAll(true)}
+                  disabled={resend?.running}
+                  className="px-4 py-2.5 border-2 border-red-200 text-red-600 rounded-xl text-sm font-bold hover:bg-red-50 transition disabled:opacity-50"
+                >
+                  Retry failed ({failedEmailCount})
+                </button>
+              )}
+              <button
+                onClick={() => handleResendAll(false)}
+                disabled={resend?.running || resendableCount === 0}
+                className="flex items-center gap-2 px-5 py-2.5 bg-cyan-500 text-white rounded-xl text-sm font-bold hover:bg-cyan-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Send size={16} /> Resend to all ({resendableCount})
+              </button>
+            </div>
+          </div>
+
+          {resend && (
+            <div className="mt-4 pt-4 border-t border-gray-100">
+              <div className="flex items-center justify-between text-sm mb-2">
+                <span className="font-semibold text-gray-800">
+                  {resend.running ? 'Sending…' : resend.stopped ? 'Stopped' : 'Finished'} — {resend.done} of {resend.total}
+                </span>
+                {resend.running && (
+                  <button onClick={() => { stopResendRef.current = true; }} className="text-xs font-bold text-red-600 hover:underline">
+                    Stop
+                  </button>
+                )}
+              </div>
+              <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-cyan-500 transition-all"
+                  style={{ width: `${resend.total ? (resend.done / resend.total) * 100 : 0}%` }}
+                />
+              </div>
+              <p className="text-xs text-gray-500 mt-2">
+                ✅ {resend.sent} sent
+                {resend.skipped > 0 && ` · ${resend.skipped} skipped (no email)`}
+                {resend.failed.length > 0 && ` · ❌ ${resend.failed.length} failed`}
+              </p>
+              {resend.running && (
+                <p className="text-xs text-amber-600 mt-1">Keep this tab open until it finishes.</p>
+              )}
+              {resend.failed.length > 0 && (
+                <div className="mt-3 bg-red-50 border border-red-100 rounded-lg p-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-xs font-bold text-red-700">Could not send to:</p>
+                    <button
+                      onClick={() => {
+                        navigator.clipboard.writeText(resend.failed.map(f => f.email).filter(Boolean).join('\n'));
+                        toast.success('Emails copied');
+                      }}
+                      className="text-xs font-bold text-red-700 hover:underline"
+                    >
+                      Copy emails
+                    </button>
+                  </div>
+                  <ul className="space-y-1 max-h-40 overflow-y-auto">
+                    {resend.failed.map(f => (
+                      <li key={f.ticketId} className="text-xs text-red-800">
+                        <strong>{f.name || 'Guest'}</strong> — {f.email || 'no email'}{f.error ? ` (${f.error})` : ''}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
         {/* Search and Filter */}
         <div className="bg-white rounded-xl p-6 shadow-sm mb-6">
           <div className="flex flex-col sm:flex-row gap-4">
@@ -1140,6 +1348,10 @@ export default function ManageEvent() {
                         <div>
                           <p className="text-sm font-medium text-gray-900">{ticket.buyerName}</p>
                           <p className="text-xs text-gray-500">{ticket.buyerEmail}</p>
+                          {/* ✅ NEW — flags registrations whose email didn't send */}
+                          {ticket.emailStatus === 'failed' && (
+                            <p className="text-xs text-red-500 mt-0.5" title={ticket.emailError || ''}>⚠️ Email failed to send</p>
+                          )}
                           {ticket.buyerPhone && (
                             <p className="text-xs text-gray-400">{ticket.buyerPhone}</p>
                           )}
@@ -1204,6 +1416,7 @@ export default function ManageEvent() {
                         )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
                         <button
                           onClick={() => handleCheckIn(ticket.id, checkedInNow)}
                           className={`px-4 py-2 rounded-lg font-medium text-sm transition ${
@@ -1219,6 +1432,16 @@ export default function ManageEvent() {
                                 ? `Check In (${ticket.groupSize})`
                                 : (multiDayEvent ? 'Check In (Today)' : 'Check In'))}
                         </button>
+                        {/* ✅ NEW — resend this person's ticket (or fix a mistyped email) */}
+                        <button
+                          onClick={() => handleResendOne(ticket)}
+                          title="Resend ticket email"
+                          aria-label={`Resend ticket email to ${ticket.buyerName}`}
+                          className="p-2 rounded-lg border border-gray-200 text-gray-500 hover:text-cyan-600 hover:border-cyan-300 transition"
+                        >
+                          <Mail size={16} />
+                        </button>
+                        </div>
                       </td>
                     </tr>
                     );
