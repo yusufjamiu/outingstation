@@ -1,10 +1,11 @@
-import nodemailer from 'nodemailer';
 import { initializeApp, getApps } from 'firebase/app';
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc,
   increment, serverTimestamp, collection, query, where, getDocs,
   runTransaction
 } from 'firebase/firestore';
+import { createMailer, sendTicketEmail } from './_lib/ticket-email.js';
+import { resendHandler } from './_lib/resend-tickets.js';
 
 const firebaseConfig = {
   apiKey: process.env.VITE_FIREBASE_API_KEY,
@@ -67,80 +68,13 @@ function formatEventTime(event) {
   return 'TBD';
 }
 
-function generateFreeRegistrationEmail(ticketData, eventData) {
-  const verifyUrl = `https://www.outingstation.com/verify-ticket/${ticketData.ticketId}`;
-  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(verifyUrl)}&color=0e7490&bgcolor=ffffff`;
-  const guestLines = (ticketData.guests || [])
-    .map(g => `<tr><td style="padding: 3px 0; font-size: 13px; color: #475569;">+ ${g.name}</td></tr>`)
-    .join('');
-
-  return `<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><title>Registration Confirmed</title></head>
-<body style="margin:0;padding:0;font-family:Arial,sans-serif;background:#f0f9ff;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f0f9ff;padding:40px 20px;">
-    <tr><td align="center">
-      <table width="560" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:20px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,0.12);">
-        <tr>
-          <td style="background:linear-gradient(135deg,#06b6d4,#0e7490);padding:36px;text-align:center;">
-            <p style="color:rgba(255,255,255,0.75);margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;">OutingStation</p>
-            <h1 style="color:#ffffff;margin:0;font-size:26px;font-weight:900;">✅ You're Registered!</h1>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding:28px 32px;">
-            <h2 style="margin:0 0 10px;color:#0f172a;font-size:20px;font-weight:800;">${eventData.title}</h2>
-            <table cellpadding="0" cellspacing="0">
-              <tr><td style="padding: 3px 0; font-size: 14px; color: #475569;">📅&nbsp;&nbsp;${ticketData.eventDate}</td></tr>
-              <tr><td style="padding: 3px 0; font-size: 14px; color: #475569;">🕐&nbsp;&nbsp;${ticketData.eventTime}</td></tr>
-              <tr><td style="padding: 3px 0; font-size: 14px; color: #475569;">📍&nbsp;&nbsp;${eventData.address || eventData.location || 'TBD'}</td></tr>
-            </table>
-            <div style="border-top: 2px dashed #cbd5e1; margin: 16px 0;"></div>
-            <table width="100%" cellpadding="0" cellspacing="0">
-              <tr>
-                <td style="vertical-align: top; padding-right: 20px;">
-                  <div style="background: linear-gradient(135deg, #ecfeff, #e0f2fe); border: 2px dashed #06b6d4; border-radius: 14px; padding: 14px 18px; margin-bottom: 14px;">
-                    <p style="margin: 0 0 4px; font-size: 10px; color: #0891b2; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px;">Registration ID</p>
-                    <p style="margin: 0; font-size: 18px; font-weight: 900; color: #0e7490; font-family: 'Courier New', monospace;">${ticketData.ticketId}</p>
-                  </div>
-                  <p style="margin: 0 0 2px; font-size: 10px; color: #94a3b8; font-weight: 700; text-transform: uppercase;">Registered By</p>
-                  <p style="margin: 0 0 10px; font-size: 14px; color: #1e293b; font-weight: 700;">${ticketData.buyerName}</p>
-                  ${ticketData.groupSize > 1 ? `
-                  <p style="margin: 0 0 2px; font-size: 10px; color: #94a3b8; font-weight: 700; text-transform: uppercase;">Group (${ticketData.groupSize} people)</p>
-                  <table cellpadding="0" cellspacing="0">${guestLines}</table>` : ''}
-                </td>
-                <td style="vertical-align: top; width: 150px; text-align: center;">
-                  <div style="background: white; border: 2px solid #bae6fd; border-radius: 14px; padding: 10px; display: inline-block;">
-                    <img src="${qrImageUrl}" alt="QR Code" width="126" height="126" style="display: block; border-radius: 6px;" />
-                  </div>
-                  <p style="margin: 8px 0 0; font-size: 11px; color: #94a3b8;">Scan at entrance</p>
-                </td>
-              </tr>
-            </table>
-            ${ticketData.groupSize > 1 ? `
-            <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 14px 18px; margin-top: 16px;">
-              <p style="margin: 0; font-size: 13px; color: #92400e; line-height: 1.6;">
-                ⚠️ <strong>Please arrive together.</strong> This registration covers all ${ticketData.groupSize} people listed above.
-              </p>
-            </div>` : ''}
-          </td>
-        </tr>
-        <tr>
-          <td style="background:linear-gradient(135deg,#0891b2,#0e7490);padding:24px 32px;text-align:center;">
-            <p style="margin:0;color:rgba(255,255,255,0.75);font-size:12px;">© ${new Date().getFullYear()} OutingStation</p>
-          </td>
-        </tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>`;
-}
-
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
+
+  // Organizer "resend ticket" requests share this endpoint (one less function)
+  if (req.body?.action === 'resend') return resendHandler(req, res);
 
   try {
     const {
@@ -336,21 +270,27 @@ export default async function handler(req, res) {
     // away with something to scan at the gate.
     if (buyerEmail) {
       try {
-        const transporter = nodemailer.createTransport({
-          service: 'gmail',
-          auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD }
-        });
-        await transporter.sendMail({
-          from: `"OutingStation" <${process.env.GMAIL_USER}>`,
-          to: buyerEmail,
-          subject: `✅ You're Registered — ${eventData.title}`,
-          html: generateFreeRegistrationEmail(ticketData, eventData)
-        });
+        // Shared template + inline QR (api/_lib/ticket-email.js) — the same
+        // module the organizer's "Resend ticket" buttons use.
+        await sendTicketEmail(createMailer(), ticketData, eventData);
         console.log(`📧 Free registration email sent to: ${buyerEmail}`);
+        // ✅ NEW — remember the outcome on the ticket, so Manage Event can
+        // flag registrations whose email failed to send.
+        await updateDoc(doc(db, 'tickets', ticketId), {
+          emailStatus: 'sent',
+          emailLastSentAt: serverTimestamp(),
+          emailSendCount: 1,
+        });
       } catch (emailErr) {
         // Don't fail the whole registration if the email fails to send —
         // the registration itself already succeeded and was saved above.
         console.error('❌ Failed to send registration email:', emailErr);
+        try {
+          await updateDoc(doc(db, 'tickets', ticketId), {
+            emailStatus: 'failed',
+            emailError: String(emailErr?.message || emailErr).slice(0, 200),
+          });
+        } catch (_) { /* best effort */ }
       }
     }
 
