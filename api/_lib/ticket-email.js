@@ -42,24 +42,20 @@ export function buildTicketEmail(ticket, event, { qrSrc, logoSrc, resent = false
   const days = getEventDays(event);
   const multiDay = days.length > 1;
   const isFree = ticket.isFreeRegistration !== false && !(ticket.totalPaid > 0);
-  const idLabel = isFree ? 'Registration ID' : 'Ticket ID';
-  const headline = resent ? 'Here is your ticket' : isFree ? "You're registered!" : 'Your ticket is ready';
+  const idLabel = isFree ? 'REGISTRATION ID' : 'TICKET ID';
+  const headline = resent ? 'Your ticket' : isFree ? "You're Registered!" : 'Your ticket is ready!';
   const groupSize = ticket.groupSize || ticket.quantity || 1;
   const venue = event.address || event.location || 'To be announced';
 
   const guestLines = (ticket.guests || [])
-    .map((g) => `<div style="padding:2px 0;font-size:14px;color:#3D5F69;">+ ${esc(g.name)}</div>`)
+    .map((g) => `<div style="font-size:13px;color:#B8C4C9;padding-top:2px;">+ ${esc(g.name)}</div>`)
     .join('');
 
-  const dayChips = multiDay
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:14px 0 4px;"><tr>${days
-        .map(
-          (d) => `<td style="padding:0 8px 8px 0;"><div style="background:#E4F7FA;border-radius:12px;padding:8px 14px;">
-            <div style="font-size:11px;color:#47A2B6;font-weight:700;">Day ${d.n}</div>
-            <div style="font-size:14px;color:#0A2F3A;font-weight:700;">${esc(d.label)}</div></div></td>`
-        )
-        .join('')}</tr></table>
-       <p style="margin:0 0 4px;font-size:13px;color:#3D5F69;line-height:1.5;">This is a ${days.length}-day event. <strong>The same QR code works on every day</strong>, so show it at the entrance each day.</p>`
+  // Compact one-liner for multi-day events (instead of big chips)
+  const multiDayNote = multiDay
+    ? `<div style="margin-top:8px;font-size:13px;line-height:1.5;color:#7FD6E6;">${days
+        .map((d) => `<strong>Day ${d.n}:</strong> ${esc(d.label)}`)
+        .join(' &nbsp;&middot;&nbsp; ')}<br><span style="color:#B8C4C9;">Same QR code works every day.</span></div>`
     : '';
 
   return `<!DOCTYPE html>
@@ -67,80 +63,60 @@ export function buildTicketEmail(ticket, event, { qrSrc, logoSrc, resent = false
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light only">
-<meta name="supported-color-schemes" content="light">
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
 <title>${esc(headline)}</title>
 </head>
-<body style="margin:0;padding:0;background:#E4F7FA;font-family:'Segoe UI',Helvetica,Arial,sans-serif;color:#0A2F3A;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#E4F7FA" style="background:#E4F7FA;">
-<tr><td align="center" style="padding:32px 14px;">
+<body style="margin:0;padding:0;background:#0B1A1F;font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#0B1A1F" style="background:#0B1A1F;">
+<tr><td align="center" style="padding:20px 12px;">
 
-  <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;border-radius:28px;overflow:hidden;background:#ffffff;box-shadow:0 18px 50px -24px rgba(10,47,58,0.55);">
+  <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;border-radius:24px;overflow:hidden;background:#111111;">
 
-    <tr><td bgcolor="#0A2F3A" style="background:#0A2F3A;padding:30px 32px 34px;">
+    <tr><td bgcolor="#0891B2" align="center" style="background:#0891B2;background-image:linear-gradient(135deg,#06B6D4,#0E7490);padding:22px 20px;">
       <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-        <td style="vertical-align:middle;padding-right:12px;"><img src="${logoSrc}" width="44" height="44" alt="" style="display:block;border-radius:12px;"></td>
-        <td style="vertical-align:middle;font-size:22px;font-weight:800;color:#ffffff;letter-spacing:-0.3px;">OutingStation</td>
+        <td style="vertical-align:middle;padding-right:8px;"><img src="${logoSrc}" width="26" height="26" alt="" style="display:block;border-radius:7px;"></td>
+        <td style="vertical-align:middle;font-size:13px;letter-spacing:2px;font-weight:700;color:#D9F6FB;">OUTINGSTATION</td>
       </tr></table>
-      <h1 style="margin:26px 0 6px;font-size:32px;line-height:1.1;font-weight:800;color:#5ADAEE;letter-spacing:-0.5px;">${esc(headline)}</h1>
-      <p style="margin:0;font-size:16px;line-height:1.4;color:#ffffff;">${esc(event.title)}</p>
+      <div style="margin-top:8px;font-size:28px;line-height:1.15;font-weight:800;color:#ffffff;">&#9989; ${esc(headline)}</div>
     </td></tr>
 
-    <tr><td bgcolor="#ffffff" style="background:#ffffff;padding:28px 32px 6px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-        <tr><td style="padding:0 0 12px;">
-          <div style="font-size:12px;font-weight:700;color:#47A2B6;">Date</div>
-          <div style="font-size:16px;font-weight:600;color:#0A2F3A;line-height:1.35;">${esc(ticket.eventDate)}</div>
-        </td></tr>
-        <tr><td style="padding:0 0 12px;">
-          <div style="font-size:12px;font-weight:700;color:#47A2B6;">Time</div>
-          <div style="font-size:16px;font-weight:600;color:#0A2F3A;">${esc(ticket.eventTime)}${multiDay ? ' each day' : ''}</div>
-        </td></tr>
-        <tr><td style="padding:0 0 4px;">
-          <div style="font-size:12px;font-weight:700;color:#47A2B6;">Venue</div>
-          <div style="font-size:16px;font-weight:600;color:#0A2F3A;line-height:1.35;">${esc(venue)}</div>
-        </td></tr>
-      </table>
-      ${dayChips}
+    <tr><td bgcolor="#111111" style="background:#111111;padding:22px 24px 6px;">
+      <div style="font-size:21px;line-height:1.25;font-weight:700;color:#ffffff;">${esc(event.title)}</div>
+      <div style="margin-top:12px;font-size:15px;line-height:1.5;color:#D5DEE2;">&#128197; ${esc(ticket.eventDate)}</div>
+      <div style="margin-top:4px;font-size:15px;line-height:1.5;color:#D5DEE2;">&#128339; ${esc(ticket.eventTime)}${multiDay ? ' each day' : ''}</div>
+      <div style="margin-top:4px;font-size:15px;line-height:1.5;color:#D5DEE2;">&#128205; ${esc(venue)}</div>
+      ${multiDayNote}
     </td></tr>
 
-    <tr><td bgcolor="#ffffff" style="background:#ffffff;padding:8px 32px 0;"><div style="border-top:2px dashed #BFE6EE;font-size:0;line-height:0;">&nbsp;</div></td></tr>
+    <tr><td bgcolor="#111111" style="background:#111111;padding:14px 24px 0;"><div style="border-top:1px dashed #3A4A50;font-size:0;line-height:0;">&nbsp;</div></td></tr>
 
-    <tr><td bgcolor="#ffffff" style="background:#ffffff;padding:22px 32px 8px;">
+    <tr><td bgcolor="#111111" style="background:#111111;padding:16px 24px 8px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-        <td style="vertical-align:top;padding-right:16px;">
-          <div style="background:#E4F7FA;border:2px dashed #5ADAEE;border-radius:16px;padding:14px 16px;">
-            <div style="font-size:12px;font-weight:700;color:#47A2B6;">${idLabel}</div>
-            <div style="margin-top:2px;font-size:19px;font-weight:800;color:#0A2F3A;font-family:'Courier New',monospace;letter-spacing:0.5px;">${esc(ticket.ticketId)}</div>
+        <td style="vertical-align:top;padding-right:12px;">
+          <div style="background:#16282E;border:1px dashed #06B6D4;border-radius:14px;padding:12px 14px;">
+            <div style="font-size:11px;letter-spacing:1.5px;font-weight:700;color:#2BB8D2;">${idLabel}</div>
+            <div style="margin-top:3px;font-size:14px;font-weight:700;color:#ffffff;font-family:'Courier New',monospace;white-space:nowrap;">${esc(ticket.ticketId)}</div>
           </div>
-          <div style="margin-top:16px;font-size:12px;font-weight:700;color:#47A2B6;">Registered by</div>
-          <div style="font-size:16px;font-weight:700;color:#0A2F3A;">${esc(ticket.buyerName)}</div>
-          ${groupSize > 1 ? `<div style="margin-top:12px;font-size:12px;font-weight:700;color:#47A2B6;">Group of ${groupSize}</div>${guestLines}` : ''}
+          <div style="margin-top:12px;font-size:11px;letter-spacing:1.5px;color:#8FA1A8;">REGISTERED BY</div>
+          <div style="font-size:15px;font-weight:700;color:#ffffff;">${esc(ticket.buyerName)}</div>
+          ${groupSize > 1 ? `<div style="margin-top:8px;font-size:11px;letter-spacing:1.5px;color:#8FA1A8;">GROUP OF ${groupSize}</div>${guestLines}` : ''}
         </td>
-        <td width="170" style="vertical-align:top;text-align:center;width:170px;">
-          <div style="display:inline-block;background:#ffffff;border:2px solid #BFE6EE;border-radius:18px;padding:10px;">
-            <img src="${qrSrc}" width="140" height="140" alt="Ticket QR code" style="display:block;border-radius:6px;">
+        <td width="150" style="vertical-align:top;text-align:center;width:150px;">
+          <div style="display:inline-block;background:#ffffff;border-radius:14px;padding:8px;">
+            <img src="${qrSrc}" width="120" height="120" alt="Ticket QR code" style="display:block;">
           </div>
-          <div style="margin-top:8px;font-size:12px;color:#5B7C86;">Scan at the entrance</div>
+          <div style="margin-top:6px;font-size:12px;color:#8FA1A8;">Scan at the entrance</div>
         </td>
       </tr></table>
     </td></tr>
 
-    <tr><td bgcolor="#ffffff" align="center" style="background:#ffffff;padding:20px 32px 6px;">
-      <a href="${verifyUrl}" style="display:inline-block;background:#0A2F3A;color:#5ADAEE;text-decoration:none;font-weight:700;font-size:16px;padding:14px 30px;border-radius:999px;">Open my ticket online</a>
+    <tr><td bgcolor="#111111" align="center" style="background:#111111;padding:6px 24px 16px;">
+      <div style="font-size:12px;line-height:1.6;color:#8FA1A8;">QR not showing? <a href="${verifyUrl}" style="color:#2BB8D2;font-weight:700;text-decoration:underline;">Open your ticket online</a></div>
     </td></tr>
 
-    ${groupSize > 1 ? `<tr><td bgcolor="#ffffff" style="background:#ffffff;padding:14px 32px 0;">
-      <div style="background:#FFF7E0;border-radius:14px;padding:12px 16px;font-size:13px;line-height:1.55;color:#7A5200;"><strong>Please arrive together.</strong> This registration covers all ${groupSize} people listed above.</div>
-    </td></tr>` : ''}
-
-    <tr><td bgcolor="#ffffff" style="background:#ffffff;padding:18px 32px 30px;">
-      <div style="font-size:13px;line-height:1.6;color:#3D5F69;">Save this email or take a screenshot of the QR code. If the code does not show, tap <strong>Open my ticket online</strong> and show that page at the entrance.</div>
-    </td></tr>
-
-    <tr><td bgcolor="#0A2F3A" align="center" style="background:#0A2F3A;padding:22px 32px;">
-      <div style="font-size:13px;color:#ffffff;line-height:1.6;">Questions? Just reply to this email.</div>
-      <div style="margin-top:4px;font-size:12px;color:#8FC3CF;">&copy; ${new Date().getFullYear()} OutingStation &middot; <a href="${SITE}" style="color:#5ADAEE;text-decoration:none;">outingstation.com</a></div>
+    <tr><td bgcolor="#0E7490" align="center" style="background:#0E7490;background-image:linear-gradient(135deg,#0E7490,#06B6D4);padding:14px 20px;">
+      <div style="font-size:12px;color:#D9F6FB;">&copy; ${new Date().getFullYear()} OutingStation &middot; Questions? Just reply to this email.</div>
     </td></tr>
 
   </table>
