@@ -11,10 +11,12 @@ import { useAuth } from '../context/AuthContext';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 
-// Same platform fee as paystack-webhook.js's PLATFORM_FEE_PERCENTAGE and
-// ride_booking_screen.dart's _kPlatformFeeRate — kept in sync across all
-// three so what the guest sees matches what the webhook computes.
-const PLATFORM_FEE_RATE = 0.10;
+// Service fee charged to the guest on top of the listing price (8%).
+// ⚠️ Keep the same rate in the mobile booking screens' _kPlatformFeeRate.
+// The webhook does not depend on this number — it works out the fee as
+// "amount paid minus the listing price" — so web and mobile can never put
+// the owner's payout at risk, only the size of OutingStation's own fee.
+const PLATFORM_FEE_RATE = 0.08;
 
 // ✅ REBUILT — this page used to derive listings from two sources: an
 // empty `vehicles` collection reserved for a feature that was never
@@ -407,7 +409,7 @@ function RideBookingModal({ ride: r, onClose }) {
                 <span>₦{subtotal.toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-sm text-gray-600">
-                <span>Service fee</span>
+                <span>Service fee <span className="text-red-600 font-semibold">(non-refundable)</span></span>
                 <span>₦{platformFee.toLocaleString()}</span>
               </div>
               <div className="border-t border-gray-200 pt-2 flex justify-between text-sm font-bold text-gray-900">
@@ -419,7 +421,7 @@ function RideBookingModal({ ride: r, onClose }) {
 
           {subtotal > 0 && (
             <p className="text-xs text-blue-700 bg-blue-50 rounded-lg p-3 mt-3">
-              Your payment is held securely until your trip is confirmed. Driver details are shared once your booking is paid for.
+              Your payment is held securely until your trip is confirmed. Driver details are shared once your booking is paid for. The service fee is non-refundable; your trip fare is refunded according to the cancellation policy.
             </p>
           )}
 

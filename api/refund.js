@@ -18,21 +18,11 @@
 // job ends once the refund request is submitted to Paystack; refunds
 // are async, same as transfers).
 
-import { initializeApp, getApps } from 'firebase/app';
-import { getFirestore, doc, getDoc, updateDoc, deleteDoc, serverTimestamp, collection, query, where, getDocs } from 'firebase/firestore';
+// Firestore goes through the Firebase ADMIN SDK (see api/_lib/fsCompat.js),
+// which is what lets the security rules block everyone else from writing
+// money fields. Same function names as before. Needs FIREBASE_SERVICE_ACCOUNT.
+import { db, doc, getDoc, updateDoc, deleteDoc, serverTimestamp, collection, query, where, getDocs } from './_lib/fsCompat.js';
 import nodemailer from 'nodemailer';
-
-const firebaseConfig = {
-  apiKey: process.env.VITE_FIREBASE_API_KEY,
-  authDomain: process.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.VITE_FIREBASE_APP_ID
-};
-
-const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
-const db = getFirestore(app);
 
 // ✅ Mirrors the exact policy tiers established throughout this build —
 // osb_shortlet_manage_screen.dart's Cancellation Policy step,
@@ -272,7 +262,7 @@ async function handleLifecycleCheck(req, res) {
         collection(db, 'bookings'),
         where('confirmationStatus', '==', 'confirmed')
       ));
-      const needsPayoutFlag = confirmedSnap.docs.filter(d => !d.data().payoutStatus);
+      const needsPayoutFlag = confirmedSnap.docs.filter(d => !d.data().payoutStatus && !d.data().paymentIssue);
 
       if (needsPayoutFlag.length > 0) {
         const transporter2 = nodemailer.createTransport({

@@ -1,23 +1,13 @@
 import crypto from 'crypto';
 import nodemailer from 'nodemailer';
-import { initializeApp, getApps } from 'firebase/app';
+// Firestore now goes through the Firebase ADMIN SDK (see api/_lib/fsCompat.js).
+// It exposes the same function names as before, so the rest of this file is
+// unchanged. Needs the FIREBASE_SERVICE_ACCOUNT env var in Vercel.
 import {
-  getFirestore, doc, getDoc, setDoc, updateDoc, addDoc,
+  db, doc, getDoc, setDoc, updateDoc, addDoc,
   increment, serverTimestamp, collection, query, where, getDocs,
   runTransaction
-} from 'firebase/firestore';
-
-const firebaseConfig = {
-  apiKey: process.env.VITE_FIREBASE_API_KEY,
-  authDomain: process.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.VITE_FIREBASE_APP_ID
-};
-
-const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
-const db = getFirestore(app);
+} from './_lib/fsCompat.js';
 
 function generateTicketId() {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -909,7 +899,7 @@ function generateBookingConfirmationEmail(bookingData, listingData, type) {
                       <td align="right" style="font-size: 13px; color: #0f172a; font-weight: 600; padding: 3px 0;">₦${Number(bookingData.subtotal || 0).toLocaleString()}</td>
                     </tr>
                     <tr>
-                      <td style="font-size: 13px; color: #64748b; padding: 3px 0;">Service fee</td>
+                      <td style="font-size: 13px; color: #64748b; padding: 3px 0;">Service fee <span style="color: #b91c1c; font-weight: 700;">(non-refundable)</span></td>
                       <td align="right" style="font-size: 13px; color: #0f172a; font-weight: 600; padding: 3px 0;">₦${Number(bookingData.platformFee || 0).toLocaleString()}</td>
                     </tr>
                     <tr><td colspan="2" style="padding: 6px 0;"><div style="border-top: 1px solid #e2e8f0;"></div></td></tr>
@@ -920,8 +910,8 @@ function generateBookingConfirmationEmail(bookingData, listingData, type) {
                   </table>
                 </td></tr>
               </table>
-              <p style="margin: 10px 0 0; font-size: 11px; color: #94a3b8; line-height: 1.5;">
-                The service fee is non-refundable. If this booking is cancelled, any refund follows the ${isShortlet ? "property's cancellation policy" : "trip's cancellation policy"} and applies to the ${isShortlet ? 'stay cost' : 'trip fare'} only.
+              <p style="margin: 10px 0 0; font-size: 12px; color: #64748b; line-height: 1.5; background: #FEF2F2; border-radius: 8px; padding: 10px 12px;">
+                <strong style="color: #b91c1c;">The service fee is non-refundable.</strong> If this booking is cancelled, any refund follows the ${isShortlet ? "property's cancellation policy" : "trip's cancellation policy"} and applies to the ${isShortlet ? 'stay cost' : 'trip fare'} only.
               </p>
               <p style="margin: 16px 0 0; font-size: 12px; color: #64748b; line-height: 1.6;">
                 ${isShortlet
@@ -1244,17 +1234,94 @@ export default async function handler(req, res) {
       // instinct as every other branch in this file.
       const amountPaid = Math.round(paymentData.amount / 100);
 
-      // Same 10% platform fee as vendor stands — OutingStation takes a
-      // cut, the rest is what's owed to the agency once escrow releases.
-      // Computed off amountPaid (what Paystack actually charged) minus
-      // the subtotal-only portion the booking doc already worked out
-      // client-side, so this stays correct even if amountPaid differs
-      // slightly from what the client calculated (e.g. a stale price
-      // between page load and checkout).
-      const PLATFORM_FEE_PERCENTAGE = 0.10;
-      const subtotal = bookingData.subtotal ?? Math.round(amountPaid / (1 + PLATFORM_FEE_PERCENTAGE));
-      const platformFee = Math.round(subtotal * PLATFORM_FEE_PERCENTAGE);
-      const ownerPayout = amountPaid - platformFee;
+      // Money split: the guest pays the listing price (subtotal) PLUS a
+      // service fee on top. The owner is owed the FULL subtotal.
+      // OutingStation keeps the fee and pays Paystack's own charge out of
+      // it. Works for any fee rate the apps charge, because the fee is
+      // simply "what was paid minus the listing price".
+      //
+      // The listing price is re-read from the LISTING itself (shortlets /
+      // rides) and recalculated here. The booking doc and the payment
+      // amount both come from the guest's browser/phone, so neither can be
+      // trusted to say what the stay or trip really costs.
+      const MIN_SERVICE_FEE_RATE = 0.05; // lowest fee you will ever charge; lower it if you ever go below 5%
+      let expectedSubtotal = null;
+      try {
+        const listingSnap = await getDoc(doc(db, listingCollection, bookingData.listingId));
+        if (listingSnap.exists()) {
+          const L = listingSnap.data();
+          if (isShortlet) {
+            const ci = bookingData.checkInDate?.toDate();
+            const co = bookingData.checkOutDate?.toDate();
+            const price = Number(L.pricePerNight) || 0;
+            if (ci && co && price > 0) {
+              const nights = Math.round((co - ci) / 86400000);
+              if (nights > 0) expectedSubtotal = Math.round(nights * price);
+            }
+          } else if (bookingData.bookingMode === 'hour') {
+            const hrs = Number(bookingData.hours) || 0;
+            const price = Number(L.pricePerHour) || 0;
+            if (hrs > 0 && price > 0) expectedSubtotal = Math.round(hrs * price);
+          } else {
+            const price = Number(L.pricePerTrip) || 0;
+            if (price > 0) expectedSubtotal = Math.round(price);
+          }
+        }
+      } catch (priceErr) {
+        console.error('❌ Could not re-check listing price (falling back to booking values):', priceErr);
+      }
+
+      const subtotal = expectedSubtotal ?? (
+        Number(bookingData.subtotal) > 0
+          ? Math.round(Number(bookingData.subtotal))
+          : Math.round(amountPaid / 1.08)
+      );
+      const platformFee = amountPaid - subtotal;
+      const ownerPayout = subtotal;
+
+      // ─── Underpayment guard ─────────────────────────────────────────
+      // If Paystack charged less than the listing price plus the minimum
+      // fee — or less than the booking itself says it costs — do NOT mark
+      // the booking paid: record the problem and tell admin, who decides
+      // (refund, or ask the guest to top up).
+      const expectedTotal = subtotal + Math.round(subtotal * MIN_SERVICE_FEE_RATE);
+      const claimedAmount = Number(bookingData.amount) || 0;
+      const underpaid = amountPaid < expectedTotal - 2 || (claimedAmount > 0 && amountPaid < claimedAmount - 2);
+      if (underpaid) {
+        console.error(`⚠️ UNDERPAYMENT on booking ${metadata.bookingId}: charged ₦${amountPaid}, expected ₦${expectedTotal} (booking says ₦${claimedAmount}). NOT marked paid.`);
+        await updateDoc(bookingRef, {
+          paymentIssue: 'amount_mismatch',
+          paymentReference: paymentData.reference,
+          amountPaid,
+        });
+        try {
+          const transporter = nodemailer.createTransport({
+            service: 'gmail',
+            auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD }
+          });
+          await transporter.sendMail({
+            from: `"OutingStation Alerts" <${process.env.GMAIL_USER}>`,
+            to: 'admin@outingstation.com',
+            subject: `⚠️ Payment amount mismatch — ${bookingData.listingTitle || metadata.bookingId}`,
+            html: `
+              <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
+                <div style="background: #FEF2F2; border-radius: 16px; padding: 24px;">
+                  <h2 style="margin: 0 0 12px; color: #0F172A; font-size: 18px;">Booking NOT confirmed — amount too low</h2>
+                  <p style="margin: 0 0 6px; font-size: 14px; color: #374151;">Booking ID: ${metadata.bookingId}</p>
+                  <p style="margin: 0 0 6px; font-size: 14px; color: #374151;">Guest: ${paymentData.customer.email}</p>
+                  <p style="margin: 0 0 6px; font-size: 14px; color: #374151;">Paystack charged: ₦${amountPaid.toLocaleString()}</p>
+                  <p style="margin: 0 0 6px; font-size: 14px; color: #374151;">Should be at least: ₦${expectedTotal.toLocaleString()} (listing price ₦${subtotal.toLocaleString()} plus fee)</p>
+                  <p style="margin: 0 0 6px; font-size: 14px; color: #374151;">Payment reference: ${paymentData.reference}</p>
+                  <p style="margin: 12px 0 0; font-size: 12px; color: #64748B;">The guest has really paid, so decide: refund them by bank transfer, or ask them to pay the difference. The booking stays unpaid until you decide.</p>
+                </div>
+              </div>
+            `,
+          });
+        } catch (mailErr) {
+          console.error('❌ Failed to send mismatch alert email:', mailErr);
+        }
+        return res.status(200).json({ success: true, flagged: 'amount_mismatch', bookingId: metadata.bookingId });
+      }
 
       // ─── Layer 2 of the double-booking fix ──────────────────────────
       // ✅ NEW — the actual safety net. The client-side check

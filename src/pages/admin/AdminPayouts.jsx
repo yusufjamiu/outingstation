@@ -3,27 +3,21 @@ import { collection, query, where, getDocs, doc, getDoc, updateDoc, serverTimest
 import { db } from '../../firebase';
 import { Wallet, MapPin, Car, CheckCircle2 } from 'lucide-react';
 
-// ✅ CHANGED — was Payouts-only. Now covers Refunds too, since refunds
-// are now ALSO fully manual (refund.js no longer calls Paystack's
-// Refund API automatically — see its own comment for why: genuine
-// uncertainty around settlement-based refund deduction once money has
-// actually reached the bank, not yet proven by a real test). Same
-// underlying reasoning as Payouts: better to have a human confirm each
-// one right now than risk something failing silently days after a
-// guest expects their money.
+// Money page: payouts to owners and refunds to guests.
 //
-// ⚠️ One real difference between the two sections below, worth knowing:
-// - PAYOUTS have no webhook watching for them — Transfers aren't
-//   happening at all yet, so "Mark as Paid" is the ONLY way this ever
-//   gets recorded as done.
-// - REFUNDS still get created through Paystack's own system once admin
-//   processes one by hand in their dashboard — and Paystack fires the
-//   same refund.processed webhook regardless of whether a refund was
-//   created via API or manually in the dashboard. So a refund's status
-//   updates to 'refunded' AUTOMATICALLY once it actually completes —
-//   the "Mark as Refunded" button in that section is a manual override
-//   for edge cases (e.g. the webhook didn't fire for some reason), not
-//   the primary way it's expected to resolve.
+// Both are fully MANUAL for now, because Paystack isn't activated for
+// transfers/refunds yet. The money arrives in OutingStation's own bank
+// account, so:
+// - PAYOUTS: send the owner's share (ownerPayout) by bank transfer to the
+//   account shown, then press "Mark as Paid".
+// - REFUNDS: send the guest's refund by bank transfer to the account the
+//   guest typed in when cancelling, then press "Mark as Refunded".
+//   (Nothing updates this automatically — Paystack isn't involved.)
+// - A refund created from an admin dispute decision has no bank details,
+//   because the guest never saw the cancel form — email the guest and ask.
+// - "Payout already sent" refunds (manual_reconciliation) mean the owner
+//   was already paid before the guest cancelled: recover the money from
+//   the owner, refund the guest, then mark it refunded.
 
 export default function AdminPayouts() {
   const [tab, setTab] = useState('payouts'); // 'payouts' | 'refunds'
@@ -89,7 +83,7 @@ export default function AdminPayouts() {
         // ✅ NEW — refunds. No single "== confirmed" filter to start
         // from since a refund can happen on a booking at any
         // confirmation stage; filters directly on refundStatus instead.
-        const snap = await getDocs(query(collection(db, 'bookings'), where('refundStatus', 'in', ['manual_pending', 'refunded'])));
+        const snap = await getDocs(query(collection(db, 'bookings'), where('refundStatus', 'in', ['manual_pending', 'manual_reconciliation', 'refunded'])));
         const list = snap.docs
           .map(d => ({ id: d.id, ...d.data() }))
           .sort((a, b) => (b.cancelledAt?.seconds || 0) - (a.cancelledAt?.seconds || 0));
@@ -102,10 +96,10 @@ export default function AdminPayouts() {
   };
 
   const markPayoutPaid = async (bookingId) => {
-    if (!window.confirm('Confirm you have ALREADY sent this payment manually in Paystack? This cannot be undone from here.')) return;
+    if (!window.confirm('Confirm you have ALREADY sent this payment to the owner by bank transfer? This cannot be undone from here.')) return;
     setActingId(bookingId);
     try {
-      await updateDoc(doc(db, 'bookings', bookingId), { payoutStatus: 'paid_out', payoutMarkedAt: serverTimestamp() });
+      await updateDoc(doc(db, 'bookings', bookingId), { payoutStatus: 'paid_out', payoutPaidAt: serverTimestamp() });
       setBookings(prev => prev.map(b => b.id === bookingId ? { ...b, payoutStatus: 'paid_out' } : b));
     } catch (err) {
       console.error(err);
@@ -114,14 +108,13 @@ export default function AdminPayouts() {
     setActingId('');
   };
 
-  // ✅ Manual override — see file-level comment. Normally
-  // paystack-webhook.js's refund.processed branch does this
-  // automatically once the refund actually completes.
+  // Refunds are sent by hand from your bank, so this button is the only
+  // way a refund is recorded as done — see the file-level comment.
   const markRefundDone = async (bookingId) => {
-    if (!window.confirm('Confirm you have ALREADY processed this refund manually in Paystack? This cannot be undone from here.')) return;
+    if (!window.confirm('Confirm you have ALREADY sent this refund to the guest by bank transfer? This cannot be undone from here.')) return;
     setActingId(bookingId);
     try {
-      await updateDoc(doc(db, 'bookings', bookingId), { refundStatus: 'refunded' });
+      await updateDoc(doc(db, 'bookings', bookingId), { refundStatus: 'refunded', refundedAt: serverTimestamp() });
       setBookings(prev => prev.map(b => b.id === bookingId ? { ...b, refundStatus: 'refunded' } : b));
     } catch (err) {
       console.error(err);
@@ -135,8 +128,14 @@ export default function AdminPayouts() {
   const doneValue = isPayouts ? 'paid_out' : 'refunded';
   const amountField = isPayouts ? 'ownerPayout' : 'refundAmount';
 
-  const visible = bookings.filter(b => statusView === 'owed' ? b[owedField] === 'manual_pending' : b[owedField] === doneValue);
-  const totalOwed = bookings.filter(b => b[owedField] === 'manual_pending').reduce((sum, b) => sum + Number(b[amountField] || 0), 0);
+  // A refund is "owed" while it's waiting on you (manual_pending), or
+  // while it's blocked because the owner was already paid
+  // (manual_reconciliation — needs sorting out with the owner first).
+  const isOwed = (b) => isPayouts
+    ? b.payoutStatus === 'manual_pending'
+    : (b.refundStatus === 'manual_pending' || b.refundStatus === 'manual_reconciliation');
+  const visible = bookings.filter(b => statusView === 'owed' ? isOwed(b) : b[owedField] === doneValue);
+  const totalOwed = bookings.filter(isOwed).reduce((sum, b) => sum + Number(b[amountField] || 0), 0);
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
@@ -145,7 +144,7 @@ export default function AdminPayouts() {
           <h1 className="text-xl font-black text-gray-900 flex items-center gap-2">
             <Wallet size={22} className="text-cyan-500" /> Money
           </h1>
-          <p className="text-sm text-gray-500 mt-1">Payouts to owners and refunds to guests — both fully manual pending Paystack Compliance approval.</p>
+          <p className="text-sm text-gray-500 mt-1">Payouts to owners and refunds to guests. Both are sent by hand from your bank until Paystack is activated.</p>
         </div>
       </div>
 
@@ -219,13 +218,9 @@ export default function AdminPayouts() {
                   <span className="font-mono text-gray-400">{b.id}</span>
                 </div>
 
-                {/* ✅ CHANGED — refunds no longer go through Paystack's
-                    own refund mechanism at all (same balance/settlement
-                    risk either way, automatic or manual-in-dashboard).
-                    Now sent as a direct bank transfer, same as an owner
-                    payout, using the account details the GUEST provided
-                    directly at cancellation time — this is the
-                    PRIMARY info admin needs to actually send it. */}
+                {/* Refunds are sent by bank transfer to the account the
+                    GUEST typed in when cancelling. A refund from an admin
+                    dispute decision has no details — email the guest. */}
                 {!isPayouts && (
                   <div className="mt-2 bg-gray-50 rounded-lg px-3 py-2">
                     {b.refundBankName && b.refundAccountNumber ? (
@@ -236,16 +231,23 @@ export default function AdminPayouts() {
                         {b.refundAccountName && (
                           <p className="text-xs text-gray-500 mt-0.5">{b.refundAccountName}</p>
                         )}
+                        <p className="text-[11px] text-gray-400 mt-1">Check that the name your bank app shows matches this name before sending.</p>
                       </>
                     ) : (
-                      <p className="text-xs text-red-500">No bank details provided by guest yet.</p>
+                      <p className="text-xs text-red-500">
+                        No bank details on file. Email the guest and ask for their account number:{' '}
+                        <a
+                          className="underline"
+                          href={`mailto:${b.guestEmail}?subject=${encodeURIComponent('Your OutingStation refund')}&body=${encodeURIComponent('Hello, please reply with your bank name, account number and account name so we can send your refund.')}`}
+                        >
+                          {b.guestEmail}
+                        </a>
+                      </p>
                     )}
-                    {/* Secondary cross-reference — Paystack's own record
-                        of the original payment method, useful to
-                        confirm the guest's provided details roughly
-                        match how they actually paid. */}
-                    {b.refundDestination && (
-                      <p className="text-xs text-gray-400 mt-1">Originally paid via: {b.refundDestination}</p>
+                    {b.refundStatus === 'manual_reconciliation' && (
+                      <p className="text-xs text-red-600 font-semibold mt-2">
+                        The owner was already paid before this cancellation. Get the money back from the owner ({b.agencyName || 'unknown agency'}), then refund the guest.
+                      </p>
                     )}
                   </div>
                 )}
@@ -254,6 +256,16 @@ export default function AdminPayouts() {
                     account number" gap. Unlike a refund, a payout
                     genuinely needs the full account number visible so
                     admin can actually send it manually in Paystack. */}
+                {isPayouts && b.disputeStatus === 'reported' && (
+                  <p className="mt-2 text-xs font-bold text-red-600 bg-red-50 rounded-lg px-3 py-2">
+                    Dispute open on this booking. Do not pay the owner until it is resolved.
+                  </p>
+                )}
+                {isPayouts && b.disputeStatus === 'resolved_refund_guest' && (
+                  <p className="mt-2 text-xs font-bold text-red-600 bg-red-50 rounded-lg px-3 py-2">
+                    This dispute was resolved in the guest's favour. Do not pay the owner.
+                  </p>
+                )}
                 {isPayouts && (
                   <div className="mt-2 bg-gray-50 rounded-lg px-3 py-2">
                     {b._bankDetails ? (

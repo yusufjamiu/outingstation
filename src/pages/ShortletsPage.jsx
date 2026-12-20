@@ -16,10 +16,12 @@ const CITIES = ['All Cities', 'Lagos', 'Abuja', 'Ibadan', 'Port Harcourt', 'Othe
 const GUEST_OPTIONS = ['Any', '1-2', '3-4', '5+'];
 const SHORTLETS_PER_PAGE = 12;
 
-// Same platform fee as paystack-webhook.js's PLATFORM_FEE_PERCENTAGE and
-// shortlet_booking_screen.dart's _kPlatformFeeRate — kept in sync across
-// all three so what the guest sees matches what the webhook computes.
-const PLATFORM_FEE_RATE = 0.10;
+// Service fee charged to the guest on top of the listing price (8%).
+// ⚠️ Keep the same rate in the mobile booking screens' _kPlatformFeeRate.
+// The webhook does not depend on this number — it works out the fee as
+// "amount paid minus the listing price" — so web and mobile can never put
+// the owner's payout at risk, only the size of OutingStation's own fee.
+const PLATFORM_FEE_RATE = 0.08;
 
 // ✅ CHANGED — listings now live in their own `shortlets` collection
 // (one doc per property, owned by an agency via `agencyId`), not as
@@ -394,7 +396,7 @@ function ShortletBookingModal({ shortlet: s, onClose }) {
                 <span>₦{subtotal.toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-sm text-gray-600">
-                <span>Service fee</span>
+                <span>Service fee <span className="text-red-600 font-semibold">(non-refundable)</span></span>
                 <span>₦{platformFee.toLocaleString()}</span>
               </div>
               <div className="border-t border-gray-200 pt-2 flex justify-between text-sm font-bold text-gray-900">
@@ -406,7 +408,7 @@ function ShortletBookingModal({ shortlet: s, onClose }) {
 
           {nights > 0 && (
             <p className="text-xs text-amber-700 bg-amber-50 rounded-lg p-3 mt-3">
-              Your payment is held securely until you confirm check-in. The full address is shared once payment is confirmed.
+              Your payment is held securely until you confirm check-in. The full address is shared once payment is confirmed. The service fee is non-refundable; your stay cost is refunded according to the cancellation policy.
             </p>
           )}
 
