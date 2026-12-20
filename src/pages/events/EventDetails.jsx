@@ -1247,6 +1247,20 @@ export default function EventDetails() {
     setGateChecking(false);
   };
 
+  // ✅ FIXED — "Similar Events" used to include events that had already
+  // happened, because it only checked category + published status and
+  // never looked at the date. This keeps only events that haven't ended
+  // yet (an item with no date at all, e.g. a place, is kept).
+  const toDate = (v) => (!v ? null : v.toDate ? v.toDate() : new Date(v));
+
+  const isUpcoming = (e) => {
+    const d = toDate(e.endDate) || toDate(e.date) || toDate(e.startDate) || toDate(e.eventDate);
+    if (!d || isNaN(d)) return true;
+    const endOfDay = new Date(d);
+    endOfDay.setHours(23, 59, 59, 999);
+    return endOfDay >= new Date();
+  };
+
   const loadEventDetails = async () => {
     try {
       setLoading(true);
@@ -1431,7 +1445,7 @@ export default function EventDetails() {
       const eventsSnapshot = await getDocs(collection(db, 'events'));
       const similar = eventsSnapshot.docs
         .map(d => ({ id: d.id, ...d.data() }))
-        .filter(e => e.id !== eventData.id && e.category === eventData.category && e.status === 'published')
+        .filter(e => e.id !== eventData.id && e.category === eventData.category && e.status === 'published' && isUpcoming(e))
         .slice(0, 3);
       setSimilarEvents(similar);
     } catch (err) {
