@@ -188,6 +188,12 @@ async function handleLifecycleCheck(req, res) {
       const booking = bookingDoc.data();
       const bookingId = bookingDoc.id;
 
+      // ✅ FIXED — a guest reporting an issue only sets disputeStatus, it
+      // leaves confirmationStatus as 'pending'. Without this line the cron
+      // would auto-confirm a DISPUTED booking after 48hrs and flag the
+      // owner for payout. An open dispute is never reminded or released.
+      if (booking.disputeStatus === 'reported') continue;
+
       try {
         const isShortlet = booking.type === 'shortlet';
         const relevantDate = isShortlet ? booking.checkInDate : booking.tripDateTime;
@@ -514,53 +520,15 @@ export default async function handler(req, res) {
     // the dashboard) — so refundStatus still gets moved to 'refunded'
     // automatically once it actually completes. This code doesn't need
     // to change for that; it already does the right thing.
-    // ✅ NEW — closes the "admin can't see which account this goes
-    // back to" gap. Important distinction worth being clear about: a
-    // REFUND is never sent to a bank account you specify — Paystack
-    // automatically sends it back to whatever the guest ORIGINALLY paid
-    // with (their card, or the bank account they transferred from).
-    // There's nothing for admin to type in. What was genuinely missing
-    // was just VISIBILITY into what that original payment method was,
-    // for confidence before confirming — this fetches it from Paystack's
-    // own transaction record (via the stored paymentReference) and
-    // saves a human-readable summary directly on the booking, so
-    // AdminPayouts.jsx can show it without a live API call from the
-    // browser.
-    let refundDestination = 'See Paystack dashboard for payment method';
-    try {
-      const verifyRes = await fetch(`https://api.paystack.co/transaction/verify/${booking.paymentReference}`, {
-        headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` },
-      });
-      const verifyData = await verifyRes.json();
-      const auth = verifyData?.data?.authorization;
-      if (auth) {
-        if (auth.channel === 'card') {
-          refundDestination = `Card ending ${auth.last4 || '????'} (${auth.bank || auth.card_type || 'Unknown bank'})`;
-        } else if (auth.channel === 'bank' || auth.channel === 'bank_transfer') {
-          refundDestination = `Bank transfer — ${auth.bank || 'Unknown bank'}`;
-        } else if (auth.channel) {
-          refundDestination = `${auth.channel} — ${auth.bank || 'Unknown bank'}`;
-        }
-      }
-    } catch (verifyErr) {
-      console.error('⚠️ Could not fetch payment method for refund destination display:', verifyErr);
-      // Falls back to the default string above — this is a nice-to-have
-      // for admin visibility, never worth blocking the actual refund
-      // flag over.
-    }
-
-    // ✅ FIXED — was trying to include Paystack's own
-    // `authorization.account_name` in parentheses, e.g. "Bank transfer
-    // — OPay (Guest Name)". Confirmed via a real refund (OPay channel)
-    // that Paystack doesn't reliably populate that field for every
-    // channel — it was silently just missing, no name shown at all.
-    // Switched to the booking's OWN guestName field instead, which is
-    // always reliably available (captured directly at checkout, not
-    // dependent on what Paystack's API happens to return) — this now
-    // always shows the guest's name regardless of payment channel.
-    if (booking.guestName) {
-      refundDestination = `${refundDestination} — Guest: ${booking.guestName}`;
-    }
+    // ✅ CHANGED — Paystack isn't activated for payouts yet, so refunds are
+    // sent by hand as a normal bank transfer from OutingStation's own bank
+    // account. The destination is the account the guest typed into the
+    // cancel form (saved on the booking as refundBank*/refundAccount*).
+    // Dispute refunds never showed that form, so there are no details —
+    // admin must email the guest and ask for them.
+    const refundDestination = booking.refundAccountNumber
+      ? `${booking.refundBankName || 'Bank'} — ${booking.refundAccountNumber} — ${booking.refundAccountName || 'name not given'}`
+      : 'NO BANK DETAILS ON FILE — email the guest and ask for their account number';
 
     await updateDoc(bookingRef, {
       refundStatus: 'manual_pending',
@@ -586,10 +554,10 @@ export default async function handler(req, res) {
               <h2 style="margin: 0 0 16px; color: #0F172A; font-size: 18px;">${booking.listingTitle}</h2>
               <p style="margin: 0 0 8px; font-size: 14px; color: #374151;">Guest: ${booking.guestEmail}</p>
               <p style="margin: 0 0 16px; font-size: 20px; font-weight: 800; color: #DC2626;">₦${Number(refundAmount).toLocaleString()}</p>
-              <p style="margin: 0 0 8px; font-size: 12px; color: #64748B;">Paystack reference: <strong>${booking.paymentReference}</strong></p>
-              <p style="margin: 0 0 8px; font-size: 12px; color: #64748B;">Refunds to: <strong>${refundDestination}</strong></p>
+              <p style="margin: 0 0 8px; font-size: 12px; color: #64748B;">Booking ID: <strong>${bookingId}</strong></p>
+              <p style="margin: 0 0 8px; font-size: 12px; color: #64748B;">Send to: <strong>${refundDestination}</strong></p>
               <p style="margin: 0; font-size: 12px; color: #64748B;">
-                Process this manually in Paystack's dashboard using the reference above. Once completed there, it updates automatically here — no need to mark it manually.
+                Send this amount by bank transfer from your bank. Check that the account name your bank app shows matches the name above. Then open admin Payouts and press "Mark refunded".
               </p>
             </div>
           </div>

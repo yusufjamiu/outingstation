@@ -63,10 +63,18 @@ function StatusPill({ booking }) {
   } else if (disputeStatus === 'reported') {
     color = '#DC2626'; bg = '#FEE2E2'; label = 'Issue Reported';
   } else if (confirmationStatus === 'cancelled') {
-    const isRefunded = booking.refundStatus === 'refunded';
-    color = isRefunded ? '#1D4ED8' : '#64748B';
-    bg = isRefunded ? '#DBEAFE' : '#F1F5F9';
-    label = isRefunded ? 'Refunded' : 'Cancelled';
+    const refundStatus = booking.refundStatus;
+    if (refundStatus === 'refunded') {
+      color = '#15803D'; bg = '#DCFCE7'; label = 'Cancelled & Refunded';
+    } else if (refundStatus === 'not_eligible') {
+      color = '#64748B'; bg = '#F1F5F9'; label = 'Not Eligible for Refund';
+    } else if (refundStatus === 'manual_pending') {
+      color = '#C2410C'; bg = '#FFEDD5'; label = 'Cancelled — Refund Pending';
+    } else if (refundStatus === 'manual_reconciliation') {
+      color = '#DC2626'; bg = '#FEE2E2'; label = 'Cancelled — Contact Support';
+    } else {
+      color = '#64748B'; bg = '#F1F5F9'; label = 'Cancelled — Processing';
+    }
   } else if (paymentStatus !== 'paid') {
     color = '#C2410C'; bg = '#FFEDD5'; label = 'Payment Pending';
   } else if (confirmationStatus === 'confirmed') {
@@ -158,6 +166,11 @@ function BookingListCard({ booking: b, onSelect, onUpdated }) {
       () => {
         alert('Payment received! Your booking is being confirmed.');
         onUpdated();
+        // The payment webhook can take a few seconds to mark the booking
+        // paid, so refresh again shortly after instead of leaving the card
+        // on "Payment Pending".
+        setTimeout(onUpdated, 3000);
+        setTimeout(onUpdated, 8000);
       },
       () => {}
     );
@@ -352,11 +365,18 @@ function BookingDetailModal({ booking: initialBooking, onClose, onUpdated }) {
       setBooking(prev => ({ ...prev, confirmationStatus: 'cancelled' }));
       onUpdated();
 
-      fetch('https://www.outingstation.com/api/refund', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bookingId: booking.id }),
-      }).catch(err => console.error('refund trigger failed:', err));
+      let refundCallOk = true;
+      try {
+        const refundRes = await fetch('https://www.outingstation.com/api/refund', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ bookingId: booking.id }),
+        });
+        refundCallOk = refundRes.ok;
+      } catch (err) {
+        console.error('refund trigger failed:', err);
+        refundCallOk = false;
+      }
 
       // ✅ FIXED — was a vague "Your refund is being processed." Now
       // states the actual percentage and a realistic timeframe, same
@@ -365,6 +385,7 @@ function BookingDetailModal({ booking: initialBooking, onClose, onUpdated }) {
       alert(
         refundPercentage > 0
           ? `Booking cancelled. ${Math.round(refundPercentage * 100)}% (₦${refundPreview.toLocaleString()}) will be refunded within 2–7 working days.`
+            + (refundCallOk ? '' : ' We could not alert our team automatically, so please email admin@outingstation.com with your booking name so we can process it.')
           : 'Booking cancelled. This cancellation was not eligible for a refund.'
       );
     } catch (err) {
@@ -653,7 +674,7 @@ export default function MyBookingsPage() {
 
   const activeBookings = bookings.filter(b => b.paymentStatus === 'paid' && b.confirmationStatus !== 'confirmed' && b.confirmationStatus !== 'cancelled');
   const completedBookings = bookings.filter(b => b.confirmationStatus === 'confirmed' || b.confirmationStatus === 'cancelled');
-  const pendingBookings = bookings.filter(b => b.paymentStatus !== 'paid');
+  const pendingBookings = bookings.filter(b => b.paymentStatus !== 'paid' && b.paymentStatus !== 'abandoned');
 
   const visibleBookings = tab === 'active' ? activeBookings : tab === 'completed' ? completedBookings : pendingBookings;
 
