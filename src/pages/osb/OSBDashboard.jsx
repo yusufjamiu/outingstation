@@ -439,6 +439,10 @@ export default function OSBDashboard() {
   const [assigningDriverFor, setAssigningDriverFor] = useState(null); // booking id currently being assigned
   const [driverNameInput, setDriverNameInput] = useState('');
   const [driverPhoneInput, setDriverPhoneInput] = useState('');
+  // Decline: booking id currently showing the "are you sure" box, plus its reason/busy state.
+  const [decliningFor, setDecliningFor] = useState(null);
+  const [declineReason, setDeclineReason] = useState('');
+  const [declineBusy, setDeclineBusy] = useState(false);
 
   useEffect(() => {
     if (!currentUser) { navigate('/login'); return; }
@@ -991,6 +995,48 @@ export default function OSBDashboard() {
     }
   };
 
+  // Owner declines a PAID booking they cannot host. Step 1 writes only the
+  // three decline fields, which firestore.rules lets the real owner do (and
+  // only while the booking is paid and not yet confirmed). Step 2 asks the
+  // server to cancel it and flag the full refund (service fee included).
+  const declineBooking = async (b) => {
+    if (declineBusy) return;
+    setDeclineBusy(true);
+    try {
+      await updateDoc(doc(db, 'bookings', b.id), {
+        ownerDeclined: true,
+        ownerDeclinedAt: serverTimestamp(),
+        ownerDeclineReason: declineReason.trim() || null,
+      });
+    } catch (err) {
+      console.error(err);
+      alert('Could not decline this booking. It may already be confirmed, paid out or cancelled.');
+      setDeclineBusy(false);
+      return;
+    }
+    let refundOk = true;
+    try {
+      const res = await fetch('https://www.outingstation.com/api/refund', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bookingId: b.id, source: 'owner_decline' }),
+      });
+      refundOk = res.ok;
+    } catch (err) {
+      console.error(err);
+      refundOk = false;
+    }
+    setBookings(prev => prev.map(x => x.id === b.id
+      ? { ...x, ownerDeclined: true, ...(refundOk ? { confirmationStatus: 'cancelled' } : {}) }
+      : x));
+    setDecliningFor(null);
+    setDeclineReason('');
+    setDeclineBusy(false);
+    alert(refundOk
+      ? 'Booking declined. The guest will be refunded in full.'
+      : 'Booking declined. The refund step did not finish, so please tell OutingStation support to process it.');
+  };
+
   const loadStandEvents = async () => {
     setLoadingStandEvents(true);
     try {
@@ -1356,14 +1402,23 @@ export default function OSBDashboard() {
                     <div className="space-y-3">
                       {bookings.map(b => {
                         const isPaid = b.paymentStatus === 'paid';
-                        const needsDriver = isRideAgency && isPaid && !b.assignedDriverName;
+                        const needsDriver = isRideAgency && isPaid && b.confirmationStatus !== 'cancelled' && b.ownerDeclined !== true && !b.assignedDriverName;
+                        const isCancelled = b.confirmationStatus === 'cancelled' || b.ownerDeclined === true;
                         const statusConfig = b.disputeStatus === 'reported'
                           ? { label: 'Disputed', color: 'bg-red-100 text-red-600' }
                           : !isPaid
                           ? { label: 'Awaiting Payment', color: 'bg-amber-100 text-amber-700' }
+                          : b.ownerDeclined === true
+                          ? { label: 'Declined by you', color: 'bg-gray-100 text-gray-600' }
+                          : b.confirmationStatus === 'cancelled'
+                          ? { label: 'Cancelled', color: 'bg-gray-100 text-gray-600' }
+                          : b.payoutStatus === 'paid_out'
+                          ? { label: 'Paid out', color: 'bg-emerald-100 text-emerald-700' }
                           : b.confirmationStatus === 'confirmed'
                           ? { label: 'Completed', color: 'bg-emerald-100 text-emerald-700' }
                           : { label: 'Held in Escrow', color: 'bg-blue-100 text-blue-700' };
+                        const canDecline = isPaid && !isCancelled && b.confirmationStatus !== 'confirmed'
+                          && b.disputeStatus !== 'reported' && !b.payoutStatus;
                         const subtitle = isShortletAgency
                           ? (b.checkInDate && b.checkOutDate
                               ? `${b.checkInDate.toDate().toLocaleDateString()} → ${b.checkOutDate.toDate().toLocaleDateString()}`
@@ -1388,10 +1443,10 @@ export default function OSBDashboard() {
 
                             <div className="flex items-center gap-4 mt-3 text-xs">
                               <span className="text-gray-500">Guest paid: <strong className="text-gray-700">₦{Number(b.amount || 0).toLocaleString()}</strong></span>
-                              <span className="text-cyan-600 font-bold">You get: ₦{Number(b.ownerPayout || 0).toLocaleString()}</span>
+                              {!isCancelled && <span className="text-cyan-600 font-bold">You get: ₦{Number(b.ownerPayout || 0).toLocaleString()}</span>}
                             </div>
 
-                            {isRideAgency && isPaid && (
+                            {isRideAgency && isPaid && !isCancelled && (
                               <div className="mt-3 pt-3 border-t border-gray-100">
                                 {b.assignedDriverName ? (
                                   <div className="flex items-center justify-between">
@@ -1425,6 +1480,31 @@ export default function OSBDashboard() {
                                     Assign a driver
                                   </button>
                                 ) : null}
+                              </div>
+                            )}
+
+                            {canDecline && (
+                              <div className="mt-3 pt-3 border-t border-gray-100">
+                                {decliningFor === b.id ? (
+                                  <div className="space-y-2">
+                                    <p className="text-xs text-red-600 font-semibold">Decline this booking? The guest is refunded in full and you will not be paid for it. This can't be undone.</p>
+                                    <input type="text" placeholder="Reason (optional)" value={declineReason} onChange={e => setDeclineReason(e.target.value)}
+                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+                                    <div className="flex gap-2">
+                                      <button onClick={() => declineBooking(b)} disabled={declineBusy}
+                                        className="flex-1 bg-red-500 text-white py-1.5 rounded-lg text-xs font-bold hover:bg-red-600 transition disabled:opacity-50">
+                                        {declineBusy ? 'Declining...' : 'Yes, decline'}
+                                      </button>
+                                      <button onClick={() => { setDecliningFor(null); setDeclineReason(''); }} disabled={declineBusy}
+                                        className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs text-gray-600">Keep booking</button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <button onClick={() => { setDecliningFor(b.id); setDeclineReason(''); }}
+                                    className="text-xs font-bold text-red-500 hover:text-red-600">
+                                    Can't host? Decline this booking
+                                  </button>
+                                )}
                               </div>
                             )}
 

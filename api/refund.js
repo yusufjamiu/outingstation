@@ -183,6 +183,8 @@ async function handleLifecycleCheck(req, res) {
       // would auto-confirm a DISPUTED booking after 48hrs and flag the
       // owner for payout. An open dispute is never reminded or released.
       if (booking.disputeStatus === 'reported') continue;
+      // An owner-declined booking is waiting for its refund, never release it to the owner.
+      if (booking.ownerDeclined === true) continue;
 
       try {
         const isShortlet = booking.type === 'shortlet';
@@ -362,6 +364,11 @@ export default async function handler(req, res) {
     // guest did nothing wrong here, this is entirely a system-timing
     // issue, so no cancellation-policy percentage should ever apply.
     const isConflictRefund = source === 'booking_conflict';
+    // Owner declined a paid booking. The guest gets everything back, including
+    // the service fee, because it is the owner's fault. Eligibility is checked
+    // against the booking itself (ownerDeclined is only writable by the real
+    // owner under firestore.rules), never against this request.
+    const isOwnerDecline = source === 'owner_decline';
 
     if (!bookingId) {
       return res.status(400).json({ error: 'Missing bookingId' });
@@ -379,7 +386,24 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Booking was never paid — nothing to refund' });
     }
 
-    if (isDisputeRefund) {
+    if (isOwnerDecline) {
+      if (booking.ownerDeclined !== true) {
+        return res.status(400).json({ error: 'Owner has not declined this booking' });
+      }
+      if (booking.confirmationStatus === 'confirmed') {
+        return res.status(400).json({ error: 'Booking was already confirmed' });
+      }
+      if (booking.disputeStatus === 'reported') {
+        return res.status(400).json({ error: 'Booking has an open dispute — cannot auto-refund' });
+      }
+      if (booking.confirmationStatus !== 'cancelled') {
+        await updateDoc(bookingRef, {
+          confirmationStatus: 'cancelled',
+          cancelledBy: 'owner',
+          cancelledAt: serverTimestamp(),
+        });
+      }
+    } else if (isDisputeRefund) {
       // Dispute path — the eligibility gate is completely different from
       // cancellation. This route re-checks the ACTUAL disputeStatus on
       // the booking itself (not trusting the client's claim that admin
@@ -401,7 +425,7 @@ export default async function handler(req, res) {
     // ✅ Double-processing guard — if a refund was already initiated or
     // completed for this booking, don't process it again. Covers both a
     // client retry and any race condition. Applies to both refund paths.
-    if (booking.refundStatus === 'pending' || booking.refundStatus === 'refunded') {
+    if (booking.refundStatus === 'pending' || booking.refundStatus === 'refunded' || (isOwnerDecline && booking.refundStatus === 'manual_pending')) {
       console.log(`⚠️ Refund already ${booking.refundStatus} for booking ${bookingId}, skipping`);
       return res.status(200).json({ success: true, message: 'Already processed' });
     }
@@ -414,7 +438,7 @@ export default async function handler(req, res) {
 
     // ─── Calculate the refund amount — the paths diverge here ───
     let refundPercentage;
-    if (isDisputeRefund || isConflictRefund) {
+    if (isDisputeRefund || isConflictRefund || isOwnerDecline) {
       // A dispute refund is always the FULL subtotal — admin already
       // made the judgment call that the guest is owed it back; there's
       // no policy percentage to apply on top of that decision. A
@@ -434,7 +458,9 @@ export default async function handler(req, res) {
       refundPercentage = calculateRefundPercentage({ isShortlet, cancellationPolicy, hoursUntil });
     }
 
-    let refundAmount = Math.round(subtotal * refundPercentage);
+    let refundAmount = isOwnerDecline
+      ? Math.round(booking.amountPaid || 0)   // everything, service fee included
+      : Math.round(subtotal * refundPercentage);
 
     // ✅ Hard guard matching Paystack's own rule: never request more
     // than what was actually charged. amountPaid is the true charged
@@ -525,7 +551,8 @@ export default async function handler(req, res) {
       refundPercentage,
       refundAmount,
       refundDestination,
-      ...(isDisputeRefund ? {} : { cancelledAt: serverTimestamp() }),
+      ...(isOwnerDecline ? { refundReason: 'owner_declined' } : {}),
+      ...(isDisputeRefund || isOwnerDecline ? {} : { cancelledAt: serverTimestamp() }),
     });
 
     try {
@@ -544,6 +571,7 @@ export default async function handler(req, res) {
               <h2 style="margin: 0 0 16px; color: #0F172A; font-size: 18px;">${booking.listingTitle}</h2>
               <p style="margin: 0 0 8px; font-size: 14px; color: #374151;">Guest: ${booking.guestEmail}</p>
               <p style="margin: 0 0 16px; font-size: 20px; font-weight: 800; color: #DC2626;">₦${Number(refundAmount).toLocaleString()}</p>
+              ${isOwnerDecline ? '<p style="margin: 0 0 8px; font-size: 13px; color: #B91C1C; font-weight: bold;">The owner declined this booking. Refund the full amount, service fee included. Do NOT pay the owner.</p>' : ''}
               <p style="margin: 0 0 8px; font-size: 12px; color: #64748B;">Booking ID: <strong>${bookingId}</strong></p>
               <p style="margin: 0 0 8px; font-size: 12px; color: #64748B;">Send to: <strong>${refundDestination}</strong></p>
               <p style="margin: 0; font-size: 12px; color: #64748B;">
@@ -556,6 +584,38 @@ export default async function handler(req, res) {
       console.log(`📧 Admin alerted of manual refund needed for booking ${bookingId}`);
     } catch (emailErr) {
       console.error('❌ Failed to send manual-refund admin alert:', emailErr);
+    }
+
+    if (isOwnerDecline && booking.guestEmail) {
+      try {
+        const guestMail = nodemailer.createTransport({
+          service: 'gmail',
+          auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD },
+        });
+        await guestMail.sendMail({
+          from: `"OutingStation" <${process.env.GMAIL_USER}>`,
+          replyTo: 'admin@outingstation.com',
+          to: booking.guestEmail,
+          subject: `Your booking for ${booking.listingTitle} was declined — full refund`,
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
+              <div style="background: #FEF2F2; border-radius: 16px; padding: 24px;">
+                <h2 style="margin: 0 0 12px; color: #0F172A; font-size: 18px;">We're sorry, the host could not accept your booking</h2>
+                <p style="margin: 0 0 12px; font-size: 14px; color: #374151; line-height: 1.6;">
+                  The host of <b>${booking.listingTitle}</b> is unable to host you. You will get a <b>full refund of ₦${Number(refundAmount).toLocaleString()}</b>, with the service fee included.
+                </p>
+                <p style="margin: 0 0 12px; font-size: 14px; color: #374151; line-height: 1.6;">
+                  Please reply to this email <b>within 7 days</b> with your bank name, account number and account name. We will send the refund within 1 to 3 working days after we receive your details.
+                </p>
+                <p style="margin: 12px 0 0; font-size: 13px; color: #374151;">Questions? Message us on WhatsApp: <a href="https://wa.me/2348145459384" style="color: #0891B2; font-weight: bold;">+234 814 545 9384</a></p>
+                <p style="margin: 12px 0 0; font-size: 12px; color: #64748B;">Booking reference: ${bookingId}</p>
+              </div>
+            </div>
+          `,
+        });
+      } catch (guestMailErr) {
+        console.error('❌ Failed to send owner-decline email to guest:', guestMailErr);
+      }
     }
 
     console.log(`💸 Booking ${bookingId} flagged for manual refund — ₦${refundAmount} (${isDisputeRefund ? 'dispute resolution' : `${Math.round(refundPercentage * 100)}% cancellation policy`})`);
