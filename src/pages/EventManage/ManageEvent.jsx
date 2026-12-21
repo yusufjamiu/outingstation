@@ -666,6 +666,99 @@ export default function ManageEvent() {
   };
 
   // ✅ Get unique tier names from tickets for filter dropdown
+  // ✅ NEW — pause / resume ticket sales. A paused ticket type (or the
+  // whole event, when it has just one price) can't be bought until the
+  // organizer resumes it. Tickets already sold are untouched.
+  const [savingPause, setSavingPause] = useState(null);
+
+  // ✅ NEW — discount codes. Everything goes through the server
+  // (/api/notify, type "discount_*"), which checks the manage link.
+  const [codes, setCodes] = useState([]);
+  const [codeForm, setCodeForm] = useState({ code: '', kind: 'percent', value: '', maxUses: '', expires: '' });
+  const [savingCode, setSavingCode] = useState(false);
+
+  const callDiscountApi = async (payload) => {
+    const res = await fetch('/api/notify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, manageKey }),
+    });
+    return res.json();
+  };
+
+  const loadCodes = async () => {
+    try {
+      const data = await callDiscountApi({ type: 'discount_list' });
+      if (data.success) setCodes(data.codes || []);
+    } catch (e) { console.error('Load codes failed', e); }
+  };
+
+  useEffect(() => {
+    if (event?.id) loadCodes();
+  }, [event?.id]);
+
+  const createCode = async () => {
+    setSavingCode(true);
+    try {
+      const data = await callDiscountApi({
+        type: 'discount_save',
+        code: codeForm.code,
+        kind: codeForm.kind,
+        value: codeForm.value,
+        maxUses: codeForm.maxUses,
+        expiresAt: codeForm.expires ? new Date(codeForm.expires + 'T23:59:59').getTime() : 0,
+      });
+      if (data.success) {
+        toast.success('Code created');
+        setCodeForm({ code: '', kind: 'percent', value: '', maxUses: '', expires: '' });
+        loadCodes();
+      } else {
+        toast.error(data.message || 'Could not create the code');
+      }
+    } catch (e) {
+      toast.error('Could not create the code. Try again.');
+    }
+    setSavingCode(false);
+  };
+
+  const toggleCode = async (c) => {
+    try {
+      const data = await callDiscountApi({ type: 'discount_toggle', code: c.code, active: c.active === false });
+      if (data.success) loadCodes(); else toast.error(data.message || 'Could not update');
+    } catch (e) { toast.error('Could not update. Try again.'); }
+  };
+
+  const toggleTierPause = async (tierId) => {
+    setSavingPause(tierId);
+    try {
+      const updatedTiers = (event.ticketTiers || []).map(t =>
+        t.id === tierId ? { ...t, paused: !t.paused } : t
+      );
+      await updateDoc(doc(db, 'events', event.id), { ticketTiers: updatedTiers });
+      setEvent(prev => ({ ...prev, ticketTiers: updatedTiers }));
+      const nowPaused = updatedTiers.find(t => t.id === tierId)?.paused;
+      toast.success(nowPaused ? 'Ticket sales paused' : 'Ticket sales resumed');
+    } catch (err) {
+      console.error('Error pausing tier:', err);
+      toast.error('Could not update. Please try again.');
+    }
+    setSavingPause(null);
+  };
+
+  const toggleEventSalesPause = async () => {
+    setSavingPause('event');
+    try {
+      const next = !event.salesPaused;
+      await updateDoc(doc(db, 'events', event.id), { salesPaused: next });
+      setEvent(prev => ({ ...prev, salesPaused: next }));
+      toast.success(next ? 'Ticket sales paused' : 'Ticket sales resumed');
+    } catch (err) {
+      console.error('Error pausing sales:', err);
+      toast.error('Could not update. Please try again.');
+    }
+    setSavingPause(null);
+  };
+
   const uniqueTiers = [...new Set(tickets.map(t => t.tierName).filter(Boolean))];
   const hasTierData = uniqueTiers.length > 0 && !isFreeRegistration;
 
@@ -1119,6 +1212,144 @@ export default function ManageEvent() {
                 </button>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* ✅ NEW — Pause / resume ticket sales */}
+        {!isFreeRegistration && (event.hasTicketTiers || event.ticketingEnabled) && (
+          <div className="bg-white rounded-xl p-6 shadow-sm mb-6 border-2 border-amber-100">
+            <div className="flex items-center gap-2 mb-1">
+              <Ticket size={20} className="text-amber-600" />
+              <h2 className="text-lg font-bold text-gray-900">Ticket Sales</h2>
+            </div>
+            <p className="text-sm text-gray-500 mb-4">
+              Pause a ticket type to stop people buying it. Tickets already sold stay valid. Resume any time.
+            </p>
+
+            {event.hasTicketTiers && (event.ticketTiers || []).length > 0 ? (
+              <div className="space-y-2">
+                {event.ticketTiers.map(tier => (
+                  <div key={tier.id} className="flex items-center justify-between gap-3 border border-gray-200 rounded-lg px-4 py-3">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-gray-900 truncate">
+                        {tier.name} <span className="text-gray-400 font-normal">· ₦{Number(tier.price || 0).toLocaleString()}</span>
+                      </p>
+                      <p className={`text-xs font-semibold ${tier.paused ? 'text-amber-600' : 'text-green-600'}`}>
+                        {tier.paused ? 'Paused — not for sale' : 'On sale'}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => toggleTierPause(tier.id)}
+                      disabled={savingPause === tier.id}
+                      className={`flex-shrink-0 px-4 py-2 rounded-lg text-sm font-semibold transition disabled:opacity-50 ${
+                        tier.paused ? 'bg-green-500 text-white hover:bg-green-600' : 'bg-amber-100 text-amber-700 hover:bg-amber-200'
+                      }`}
+                    >
+                      {savingPause === tier.id ? '...' : tier.paused ? 'Resume sales' : 'Pause sales'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-3 border border-gray-200 rounded-lg px-4 py-3">
+                <p className={`text-sm font-semibold ${event.salesPaused ? 'text-amber-600' : 'text-green-600'}`}>
+                  {event.salesPaused ? 'Paused — tickets not for sale' : 'Tickets on sale'}
+                </p>
+                <button
+                  onClick={toggleEventSalesPause}
+                  disabled={savingPause === 'event'}
+                  className={`flex-shrink-0 px-4 py-2 rounded-lg text-sm font-semibold transition disabled:opacity-50 ${
+                    event.salesPaused ? 'bg-green-500 text-white hover:bg-green-600' : 'bg-amber-100 text-amber-700 hover:bg-amber-200'
+                  }`}
+                >
+                  {savingPause === 'event' ? '...' : event.salesPaused ? 'Resume sales' : 'Pause sales'}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ✅ NEW — Discount codes */}
+        {!isFreeRegistration && (event.hasTicketTiers || event.ticketingEnabled) && (
+          <div className="bg-white rounded-xl p-6 shadow-sm mb-6 border-2 border-green-100">
+            <div className="flex items-center gap-2 mb-1">
+              <Ticket size={20} className="text-green-600" />
+              <h2 className="text-lg font-bold text-gray-900">Discount Codes</h2>
+            </div>
+            <p className="text-sm text-gray-500 mb-4">
+              Make a code (like EARLY20) and share it. Buyers type it at checkout to pay less. It takes money off the ticket price only, not the fees.
+            </p>
+
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-3">
+              <input
+                value={codeForm.code}
+                onChange={(e) => setCodeForm({ ...codeForm, code: e.target.value.toUpperCase() })}
+                placeholder="CODE"
+                maxLength={20}
+                className="col-span-2 sm:col-span-1 px-3 py-2 border border-gray-300 rounded-lg text-sm uppercase"
+              />
+              <select
+                value={codeForm.kind}
+                onChange={(e) => setCodeForm({ ...codeForm, kind: e.target.value })}
+                className="px-3 py-2 border border-gray-300 rounded-lg text-sm"
+              >
+                <option value="percent">% off</option>
+                <option value="fixed">₦ off</option>
+              </select>
+              <input
+                type="number" min="1"
+                value={codeForm.value}
+                onChange={(e) => setCodeForm({ ...codeForm, value: e.target.value })}
+                placeholder={codeForm.kind === 'percent' ? 'e.g. 20' : 'e.g. 1000'}
+                className="px-3 py-2 border border-gray-300 rounded-lg text-sm"
+              />
+              <input
+                type="number" min="1"
+                value={codeForm.maxUses}
+                onChange={(e) => setCodeForm({ ...codeForm, maxUses: e.target.value })}
+                placeholder="Max uses (optional)"
+                className="px-3 py-2 border border-gray-300 rounded-lg text-sm"
+              />
+              <input
+                type="date"
+                value={codeForm.expires}
+                onChange={(e) => setCodeForm({ ...codeForm, expires: e.target.value })}
+                className="px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                title="Last day (optional)"
+              />
+            </div>
+            <button
+              onClick={createCode}
+              disabled={savingCode || !codeForm.code || !codeForm.value}
+              className="px-4 py-2 bg-green-500 text-white rounded-lg text-sm font-semibold hover:bg-green-600 disabled:opacity-50"
+            >
+              {savingCode ? 'Saving...' : 'Create code'}
+            </button>
+
+            {codes.length > 0 && (
+              <div className="mt-4 space-y-2">
+                {codes.map(c => (
+                  <div key={c.code} className="flex items-center justify-between gap-3 border border-gray-200 rounded-lg px-4 py-3">
+                    <div className="min-w-0">
+                      <p className="font-bold text-gray-900 font-mono">{c.code}</p>
+                      <p className="text-xs text-gray-500">
+                        {c.kind === 'percent' ? `${c.value}% off` : `₦${Number(c.value).toLocaleString()} off`}
+                        {' · '}used {c.used || 0}{c.maxUses ? ` of ${c.maxUses}` : ''}
+                        {c.expiresAt ? ` · ends ${new Date(c.expiresAt).toLocaleDateString()}` : ''}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => toggleCode(c)}
+                      className={`flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                        c.active === false ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'
+                      }`}
+                    >
+                      {c.active === false ? 'Turn on' : 'Turn off'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

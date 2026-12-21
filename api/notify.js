@@ -186,6 +186,18 @@ export default async function handler(req, res) {
 
   const { type } = req.body;
 
+  // Discount codes share this route (keeps us under Vercel's 12-function limit)
+  if (typeof type === 'string' && type.startsWith('discount_')) {
+    try {
+      const { handleDiscount } = await import('./_lib/discounts.js');
+      const out = await handleDiscount(req.body);
+      return res.status(out.status).json(out.json);
+    } catch (err) {
+      console.error('❌ discount error:', err);
+      return res.status(500).json({ success: false, valid: false, message: 'Something went wrong. Try again.' });
+    }
+  }
+
   try {
     let email;
     switch (type) {

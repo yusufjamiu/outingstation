@@ -510,7 +510,8 @@ function TicketTierSelector({ tiers, selectedTier, onSelect }) {
       {tiers.map((tier, i) => {
         const isExpired = tier.saleEndDate && new Date(tier.saleEndDate) < now;
         const isSoldOut = tier.quantity != null && (tier.sold ?? 0) >= tier.quantity;
-        const unavailable = isExpired || isSoldOut;
+        const isPaused = tier.paused === true;
+        const unavailable = isExpired || isSoldOut || isPaused;
         const isSelected = selectedTier?.id === tier.id;
         const remaining = tier.quantity != null ? tier.quantity - (tier.sold ?? 0) : null;
 
@@ -543,6 +544,7 @@ function TicketTierSelector({ tiers, selectedTier, onSelect }) {
                     )}
                     {isExpired && <span className="text-xs bg-red-100 text-red-600 px-1.5 py-0.5 rounded font-semibold">Expired</span>}
                     {isSoldOut && <span className="text-xs bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded font-semibold">Sold Out</span>}
+                    {isPaused && !isSoldOut && <span className="text-xs bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-semibold">Sales paused</span>}
                   </div>
                   {tier.benefits && <p className="text-xs text-gray-500 mt-0.5">{tier.benefits}</p>}
                   {remaining != null && remaining <= 20 && !isSoldOut && (
@@ -571,6 +573,11 @@ const TicketPurchaseSection = ({ event, currentUser, navigate, onPurchaseComplet
   const [buyerEmail, setBuyerEmail] = useState(currentUser?.email || '');
   const [buyerPhone, setBuyerPhone] = useState('');
   const [quantity, setQuantity] = useState(1);
+  // Discount code (checked by the server at /api/notify)
+  const [discountInput, setDiscountInput] = useState('');
+  const [discount, setDiscount] = useState(null); // { code, perTicket }
+  const [discountMsg, setDiscountMsg] = useState('');
+  const [checkingDiscount, setCheckingDiscount] = useState(false);
   const [showPaystackButton, setShowPaystackButton] = useState(false);
   const [availableCredits, setAvailableCredits] = useState(0);
   const [useCredits, setUseCredits] = useState(false);
@@ -587,7 +594,7 @@ const TicketPurchaseSection = ({ event, currentUser, navigate, onPurchaseComplet
     ? event.ticketTiers.find(t => {
         const isExpired = t.saleEndDate && new Date(t.saleEndDate) < new Date();
         const isSoldOut = t.quantity != null && (t.sold ?? 0) >= t.quantity;
-        return !isExpired && !isSoldOut;
+        return !isExpired && !isSoldOut && !t.paused;
       }) || event.ticketTiers[0]
     : null;
   const [selectedTier, setSelectedTier] = useState(firstAvailableTier);
@@ -630,7 +637,8 @@ const TicketPurchaseSection = ({ event, currentUser, navigate, onPurchaseComplet
   const serviceFee = calculateServiceFee(event);
   const paystackFee = calculatePaystackFee(event);
   const baseTotal = ticketPrice + serviceFee + paystackFee;
-  const totalBeforeCredits = baseTotal * quantity;
+  const discountPerTicket = discount ? discount.perTicket : 0;
+  const totalBeforeCredits = (baseTotal - discountPerTicket) * quantity;
   const maxCreditsAllowed = calculateMaxCreditUsage(totalBeforeCredits, availableCredits);
   const actualCreditsApplied = useCredits && canUseCredits
     ? Math.min(creditsToApply || maxCreditsAllowed, maxCreditsAllowed)
@@ -657,7 +665,42 @@ const TicketPurchaseSection = ({ event, currentUser, navigate, onPurchaseComplet
 
   useEffect(() => {
     setShowPaystackButton(false);
+    // a code is checked against one ticket type, so start over when it changes
+    setDiscount(null);
+    setDiscountMsg('');
   }, [selectedTier]);
+
+  const applyDiscountCode = async () => {
+    const code = discountInput.trim();
+    if (!code) return;
+    setCheckingDiscount(true);
+    setDiscountMsg('');
+    try {
+      const res = await fetch('/api/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'discount_check', eventId: event.id, tierId: selectedTier?.id || null, code }),
+      });
+      const data = await res.json();
+      if (data.valid) {
+        setDiscount({ code: data.code, perTicket: data.perTicket });
+        setShowPaystackButton(false);
+      } else {
+        setDiscount(null);
+        setDiscountMsg(data.message || 'This code is not valid.');
+      }
+    } catch (e) {
+      setDiscountMsg('Could not check the code. Try again.');
+    }
+    setCheckingDiscount(false);
+  };
+
+  const removeDiscountCode = () => {
+    setDiscount(null);
+    setDiscountInput('');
+    setDiscountMsg('');
+    setShowPaystackButton(false);
+  };
 
   const handlePaymentSuccess = async (reference) => {
     if (actualCreditsApplied > 0 && currentUser) {
@@ -739,12 +782,14 @@ const TicketPurchaseSection = ({ event, currentUser, navigate, onPurchaseComplet
         { display_name: 'Sub', variable_name: 'subtotal', value: String(totalBeforeCredits) },
         { display_name: 'Cr', variable_name: 'credits_applied', value: String(actualCreditsApplied) },
         { display_name: 'Tot', variable_name: 'total_amount', value: String(finalTotal) },
+        ...(discount ? [{ display_name: 'Code', variable_name: 'discount_code', value: discount.code }] : []),
         ...(invitedGroup ? [{ display_name: 'Group', variable_name: 'group_code', value: invitedGroup.code }] : []),
       ],
       event_id: event.id,
       ticket_id: ticketId.current,
       tier_id: selectedTier?.id || null,
       total_amount: finalTotal,
+      discount_code: discount ? discount.code : null,
       group_code: invitedGroup ? invitedGroup.code : null,
     },
   };
@@ -903,6 +948,39 @@ const TicketPurchaseSection = ({ event, currentUser, navigate, onPurchaseComplet
           </>
         )}
 
+        {ticketPrice > 0 && (
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Discount code (optional)</label>
+            {discount ? (
+              <div className="flex items-center justify-between bg-green-50 border border-green-200 rounded-lg px-3 py-2">
+                <span className="text-sm text-green-700 font-semibold">{discount.code} applied — you save {formatCredits(discount.perTicket)} per ticket</span>
+                <button type="button" onClick={removeDiscountCode} className="text-xs text-gray-500 underline">Remove</button>
+              </div>
+            ) : (
+              <>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={discountInput}
+                    onChange={(e) => setDiscountInput(e.target.value.toUpperCase())}
+                    placeholder="Enter code"
+                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm uppercase focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                  />
+                  <button
+                    type="button"
+                    onClick={applyDiscountCode}
+                    disabled={checkingDiscount || !discountInput.trim()}
+                    className="px-4 py-2 bg-gray-900 text-white rounded-lg text-sm font-semibold disabled:opacity-50"
+                  >
+                    {checkingDiscount ? '...' : 'Apply'}
+                  </button>
+                </div>
+                {discountMsg && <p className="text-xs text-red-600 mt-1">{discountMsg}</p>}
+              </>
+            )}
+          </div>
+        )}
+
         <div className="bg-gray-50 rounded-lg p-4 mb-4">
           <p className="text-sm font-semibold text-gray-900 mb-2">Price Breakdown:</p>
           <div className="space-y-1 text-sm">
@@ -916,6 +994,12 @@ const TicketPurchaseSection = ({ event, currentUser, navigate, onPurchaseComplet
               <span className="text-gray-600">Ticket Price ({quantity}x):</span>
               <span className="font-medium">{formatCredits(ticketPrice * quantity)}</span>
             </div>
+            {discount && (
+              <div className="flex justify-between text-green-600">
+                <span>Discount ({discount.code}):</span>
+                <span className="font-bold">-{formatCredits(discountPerTicket * quantity)}</span>
+              </div>
+            )}
             <div className="flex justify-between">
               <span className="text-gray-600">Service Fee:</span>
               <span className="font-medium">{formatCredits(serviceFee * quantity)}</span>
@@ -1821,7 +1905,14 @@ export default function EventDetails() {
 
               {hasOutingStationTicketing && !isExperience && !(event.visibility === 'private' && event.privacyMode === 'invite_only') && (!isCodeGated || unlockedGroup) && (
                 <div id="ticket-purchase-section" className="mb-6">
-                  <TicketPurchaseSection event={event} currentUser={currentUser} navigate={navigate} onPurchaseComplete={handlePurchaseComplete} invitedGroup={isCodeGated ? unlockedGroup : null} />
+                  {event.salesPaused ? (
+                    <div className="bg-amber-50 border-2 border-amber-200 rounded-xl p-6 text-center">
+                      <p className="font-bold text-amber-800">Ticket sales are paused</p>
+                      <p className="text-sm text-amber-700 mt-1">The organizer has paused sales for now. Check back soon.</p>
+                    </div>
+                  ) : (
+                    <TicketPurchaseSection event={event} currentUser={currentUser} navigate={navigate} onPurchaseComplete={handlePurchaseComplete} invitedGroup={isCodeGated ? unlockedGroup : null} />
+                  )}
                 </div>
               )}
 

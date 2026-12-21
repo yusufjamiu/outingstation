@@ -337,6 +337,9 @@ export default function EventSubmissionsPage() {
       organizerEmail: submission.organizerEmail || '',
       organizerPhone: submission.organizerPhone || '',
       organizationName: submission.organizationName || null,
+      // ✅ NEW — carried over from the submission so they show on the live page
+      socialLinks: submission.socialLinks || {},
+      whatsappGroupLink: submission.whatsappGroupLink || null,
       university: submission.universityName || null,
       isUniversityEvent: submission.isUniversityEvent || false,
       platform: submission.platform || null,

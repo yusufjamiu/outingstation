@@ -346,6 +346,7 @@ function extractMetadata(paymentData) {
       const whatsappNumber = extract('whatsapp_number');
       const applicationId = extract('application_id');
       const groupCode = extract('group_code');
+      const discountCode = extract('discount_code');
       // NEW — experience booking fields
       const experienceId = extract('experience_id');
       const sessionId = extract('session_id');
@@ -378,6 +379,7 @@ function extractMetadata(paymentData) {
         whatsappNumber: whatsappNumber || null,
         applicationId: applicationId || null,
         groupCode: groupCode || null,
+        discountCode: discountCode || null,
         experienceId: experienceId || null,
         sessionId: sessionId || null,
         bookingId: bookingId || null,
@@ -408,6 +410,7 @@ function extractMetadata(paymentData) {
     const whatsappNumber = fields.whatsapp_number || null;
     const applicationId = fields.application_id || rawMetadata.application_id || null;
     const groupCode = fields.group_code || rawMetadata.group_code || null;
+    const discountCode = fields.discount_code || rawMetadata.discount_code || null;
     // NEW — experience booking fields
     const experienceId = fields.experience_id || rawMetadata.experience_id || null;
     const sessionId = fields.session_id || rawMetadata.session_id || null;
@@ -438,6 +441,7 @@ function extractMetadata(paymentData) {
       whatsappNumber,
       applicationId,
       groupCode,
+      discountCode,
       experienceId,
       sessionId,
       bookingId,
@@ -469,6 +473,7 @@ function extractMetadata(paymentData) {
     businessType: rawMetadata.business_type || null,
     whatsappNumber: rawMetadata.whatsapp_number || null,
     groupCode: rawMetadata.group_code || rawMetadata.groupCode || null,
+    discountCode: rawMetadata.discount_code || null,
     // NEW — experience booking fields
     experienceId: rawMetadata.experience_id || rawMetadata.experienceId || null,
     sessionId: rawMetadata.session_id || rawMetadata.sessionId || null,
@@ -1771,9 +1776,67 @@ export default async function handler(req, res) {
 
     const ticketId = metadata.ticketId || generateTicketId();
 
-    const totalPaid = metadata.totalAmount > 0
-      ? metadata.totalAmount
-      : Math.round(paymentData.amount / 100);
+    // ✅ Price safety — never trust the price the browser/app reported.
+    // The money Paystack really took is the truth for "total paid", and
+    // the ticket price comes from the event's own tier / ticket price.
+    const actualPaid = Math.round(paymentData.amount / 100);
+    const totalPaid = actualPaid;
+
+    let serverTicketPrice = metadata.ticketPrice;
+    let flaggedReason = null;
+    const tiersOnEvent = eventData.ticketTiers || [];
+    if (eventData.hasTicketTiers && tiersOnEvent.length > 0) {
+      const matchedTier = tiersOnEvent.find(t =>
+        (metadata.tierId && t.id === metadata.tierId) ||
+        (!metadata.tierId && metadata.tierName && t.name === metadata.tierName)
+      );
+      if (matchedTier) {
+        serverTicketPrice = Number(matchedTier.price) || 0;
+        // Organizer paused this ticket type — payment already went through,
+        // so we still issue the ticket but flag it for the organizer/admin.
+        if (matchedTier.paused === true) flaggedReason = 'paused_tier';
+      }
+    } else if (eventData.ticketPrice != null && !isNaN(Number(eventData.ticketPrice))) {
+      serverTicketPrice = Number(eventData.ticketPrice);
+    }
+    if (eventData.salesPaused === true && !flaggedReason) flaggedReason = 'paused_event';
+
+    // ✅ Discount code — re-checked here against the real code, so a made-up
+    // code or a made-up discount can't lower the price.
+    const originalPrice = serverTicketPrice;
+    let discountPerTicket = 0;
+    let appliedCode = null;
+    if (metadata.discountCode) {
+      try {
+        const { loadCode, evaluateCode } = await import('./_lib/discounts.js');
+        const row = await loadCode(metadata.eventId, metadata.discountCode);
+        // expiry/max-uses are not re-checked at payment time: the buyer was
+        // already told yes at checkout, and the payment is done.
+        const r = row ? evaluateCode({ ...row, expiresAt: 0, maxUses: 0, active: true }, originalPrice) : { ok: false };
+        if (r.ok) {
+          discountPerTicket = r.perTicket;
+          appliedCode = row.code;
+          await updateDoc(doc(db, 'discount_codes', `${metadata.eventId}_${row.code}`), { used: increment(metadata.quantity || 1) });
+        } else if (!flaggedReason) {
+          flaggedReason = 'bad_discount_code';
+        }
+      } catch (dErr) {
+        console.error('❌ Discount code check failed:', dErr);
+        if (!flaggedReason) flaggedReason = 'bad_discount_code';
+      }
+    }
+    serverTicketPrice = originalPrice - discountPerTicket;
+
+    if (originalPrice !== metadata.ticketPrice) {
+      console.warn(`⚠️ Price mismatch: browser said ${metadata.ticketPrice}, event says ${serverTicketPrice}`);
+      if (!flaggedReason) flaggedReason = 'price_mismatch';
+    }
+    // Money check: paid must at least cover tickets + service fee − credits (₦5 leeway for rounding)
+    const expectedMin = Math.max(0, (serverTicketPrice * (metadata.quantity || 1)) - (metadata.creditsApplied || 0));
+    if (serverTicketPrice > 0 && actualPaid + 5 < expectedMin) {
+      console.warn(`⚠️ UNDERPAID ticket: paid ${actualPaid}, expected at least ${expectedMin}`);
+      flaggedReason = 'underpaid';
+    }
 
     const paystackFee = Math.round((paymentData.amount / 100) * 0.015 + 100);
 
@@ -1832,7 +1895,11 @@ export default async function handler(req, res) {
       buyerEmail: paymentData.customer.email,
       buyerPhone: metadata.buyerPhone || paymentData.customer.phone || 'N/A',
       quantity: metadata.quantity,
-      ticketPrice: metadata.ticketPrice,
+      ticketPrice: serverTicketPrice,
+      originalPrice,
+      discountCode: appliedCode,
+      discountAmount: discountPerTicket * (metadata.quantity || 1),
+      flagged: flaggedReason || null,
       serviceFee: metadata.serviceFee,
       paystackFee,
       subtotal: metadata.subtotal,
