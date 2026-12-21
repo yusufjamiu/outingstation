@@ -15,6 +15,50 @@ const makeSlug = (title, id) =>
     .replace(/^-|-$/g, '')
   + '-' + id.slice(0, 5);
 
+// WhatsApp group link: accepts chat.whatsapp.com / wa.me / whatsapp.com
+// links only. Returns the cleaned https link, or null if it isn't one.
+const normalizeWhatsAppGroup = (raw) => {
+  let v = (raw || '').trim();
+  if (!v) return null;
+  if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
+  try {
+    const u = new URL(v);
+    const host = u.hostname.replace(/^www\./, '').toLowerCase();
+    if (!['chat.whatsapp.com', 'wa.me', 'whatsapp.com'].includes(host)) return null;
+    if (u.pathname.length < 2) return null;
+    return u.toString();
+  } catch { return null; }
+};
+
+// Turns "@name", "name" or a pasted link into a full https link.
+// Returns an object with only the filled-in platforms, or null if none.
+const SOCIAL_BASES = {
+  instagram: 'https://instagram.com/',
+  tiktok: 'https://tiktok.com/@',
+  x: 'https://x.com/',
+  facebook: 'https://facebook.com/',
+  youtube: 'https://youtube.com/@',
+};
+function normalizeSocial(platform, raw) {
+  let v = (raw || '').trim().replace(/\s+/g, '');
+  if (!v) return null;
+  if (/^https?:\/\//i.test(v)) return v;
+  if (/^(www\.)?[a-z0-9-]+\.[a-z]{2,}\//i.test(v)) return 'https://' + v;
+  v = v.replace(/^@+/, '');
+  return v ? SOCIAL_BASES[platform] + v : null;
+}
+function buildSocialLinks(form) {
+  const links = {
+    instagram: normalizeSocial('instagram', form.socialInstagram),
+    tiktok: normalizeSocial('tiktok', form.socialTiktok),
+    x: normalizeSocial('x', form.socialX),
+    facebook: normalizeSocial('facebook', form.socialFacebook),
+    youtube: normalizeSocial('youtube', form.socialYoutube),
+  };
+  Object.keys(links).forEach(k => { if (!links[k]) delete links[k]; });
+  return Object.keys(links).length ? links : null;
+}
+
 // Tells every admin (by email) that something new is waiting for review.
 // Fire-and-forget: the submission is already saved, so a failed email must
 // never block or undo it.
@@ -549,6 +593,7 @@ const SubmitEventPage = () => {
 
   const [form, setForm] = useState({
     organizerName: '', organizerEmail: '', organizerPhone: '',
+    socialInstagram: '', socialTiktok: '', socialX: '', socialFacebook: '', socialYoutube: '',
     organizationName: '', referralCode: '',
     eventTitle: '', eventCategory: '', customCategory: '',
     eventType: 'physical', eventDescription: '',
@@ -563,7 +608,7 @@ const SubmitEventPage = () => {
     useTicketTiers: false,
     useFreeRegistration: false, ticketsAvailable: '',
     accountName: '', accountNumber: '', bankName: '',
-    additionalInfo: '', agreedToTerms: false,
+    additionalInfo: '', whatsappGroupLink: '', agreedToTerms: false,
     shopName: '', vendorCategory: '',
     vendorUniversity: '', vendorUniversityOther: '',
     vendorDescription: '', whatsappNumber: '',
@@ -826,6 +871,7 @@ const SubmitEventPage = () => {
         const submissionRef = await addDoc(collection(db, 'event_submissions'), {
           organizerName: form.organizerName, organizerEmail: form.organizerEmail,
           organizerPhone: form.organizerPhone, organizationName: form.organizationName || null,
+          socialLinks: buildSocialLinks(form),
           referralCode: form.referralCode.trim().toUpperCase() || null,
           listingType, subCategory: isPlace ? 'places' : (form.isUniversityEvent ? 'campus' : 'events'),
           eventTitle: form.eventTitle, eventCategory: finalCategory,
@@ -854,6 +900,7 @@ const SubmitEventPage = () => {
           } : null,
           imageUrl, images: additionalImages,
           additionalInfo: form.additionalInfo || null,
+          whatsappGroupLink: isEvent ? normalizeWhatsAppGroup(form.whatsappGroupLink) : null,
           isUniversityEvent: form.isUniversityEvent || false, universityName: form.universityName || null,
           campusEventCategory: isEvent && form.isUniversityEvent ? (form.campusEventCategory || '') : null,
           campusSubCategory: isPlace && form.isUniversityEvent ? (form.campusSubCategory || '') : null,
@@ -1113,6 +1160,16 @@ const SubmitEventPage = () => {
                 <FormField label="Organization Name" hint="Optional — company, school, or group name">
                   <StyledInput name="organizationName" value={form.organizationName} onChange={handle} placeholder="Company Ltd (optional)" />
                 </FormField>
+              )}
+              {!isVendor && (
+                <div className="space-y-3">
+                  <p className="text-sm font-bold text-gray-700">Social links <span className="text-gray-400 font-normal">(optional — shown on your page)</span></p>
+                  <StyledInput name="socialInstagram" value={form.socialInstagram} onChange={handle} placeholder="Instagram — @yourname or link" />
+                  <StyledInput name="socialTiktok" value={form.socialTiktok} onChange={handle} placeholder="TikTok — @yourname or link" />
+                  <StyledInput name="socialX" value={form.socialX} onChange={handle} placeholder="X (Twitter) — @yourname or link" />
+                  <StyledInput name="socialFacebook" value={form.socialFacebook} onChange={handle} placeholder="Facebook — page name or link" />
+                  <StyledInput name="socialYoutube" value={form.socialYoutube} onChange={handle} placeholder="YouTube — @channel or link" />
+                </div>
               )}
               <FormField label="Referral Code" hint="💰 Have a code? Earn ₦100 credits when your listing is approved!">
                 <div className="relative">
@@ -1588,6 +1645,14 @@ const SubmitEventPage = () => {
               <FormField label="Anything else we should know?" hint="Dress code, parking, accessibility... (optional)">
                 <StyledTextarea name="additionalInfo" value={form.additionalInfo} onChange={handle} rows={3} placeholder={isPlace ? 'Accessibility info, parking details...' : 'Dress code, parking, special requirements...'} />
               </FormField>
+              {isEvent && (
+                <FormField label="WhatsApp group link" hint="Optional — only people who register or buy a ticket will see it">
+                  <StyledInput name="whatsappGroupLink" value={form.whatsappGroupLink} onChange={handle} placeholder="https://chat.whatsapp.com/..." />
+                  {form.whatsappGroupLink.trim() && !normalizeWhatsAppGroup(form.whatsappGroupLink) && (
+                    <p className="text-xs text-red-500 mt-1 font-semibold">That doesn't look like a WhatsApp group link, so it won't be saved.</p>
+                  )}
+                </FormField>
+              )}
             </div>
           )}
 

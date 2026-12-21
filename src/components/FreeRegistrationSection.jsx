@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { UserPlus, CheckCircle, Users, ExternalLink, X } from 'lucide-react';
+import { UserPlus, CheckCircle, Users, ExternalLink, X, MessageCircle } from 'lucide-react';
 
 const generateId = () => Math.random().toString(36).substr(2, 9);
 
@@ -75,6 +75,15 @@ function CustomQuestionField({ question, value, onChange }) {
   );
 }
 
+// Only real WhatsApp links are ever shown as a button.
+const isWhatsAppLink = (url) => {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.replace(/^www\./, '').toLowerCase();
+    return u.protocol === 'https:' && ['chat.whatsapp.com', 'wa.me', 'whatsapp.com'].includes(host);
+  } catch { return false; }
+};
+
 // ─── Confirmation modal ────────────────────────────────────────────────────
 
 function RegistrationConfirmedModal({ data, onClose }) {
@@ -113,6 +122,12 @@ function RegistrationConfirmedModal({ data, onClose }) {
             🎉 Show this confirmation or your ID at the entrance.
             {data.groupSize > 1 && ` Covers ${data.groupSize} people — please arrive together.`}
           </div>
+          {data.whatsappGroupLink && isWhatsAppLink(data.whatsappGroupLink) && (
+            <a href={data.whatsappGroupLink} target="_blank" rel="noopener noreferrer"
+              className="w-full flex items-center justify-center gap-2 bg-green-500 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-green-600 transition">
+              <MessageCircle size={15} /> Join the WhatsApp group
+            </a>
+          )}
           <button onClick={() => window.open(`https://www.outingstation.com/verify-ticket/${data.ticketId}`, '_blank')}
             className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-500 to-cyan-600 text-white py-2.5 rounded-xl text-sm font-semibold hover:shadow-lg transition">
             <ExternalLink size={15} /> View Registration Online
@@ -284,6 +299,7 @@ export default function FreeRegistrationSection({ event, currentUser, onRegistra
         ticketId: data.ticketId,
         eventTitle: event.title,
         groupSize: data.groupSize || groupSize,
+        whatsappGroupLink: event.whatsappGroupLink || null,
         email: email.trim() || null, // ✅ NEW — lets the modal know whether to mention email at all
       });
       setShowConfirm(true);

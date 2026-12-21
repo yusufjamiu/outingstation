@@ -25,6 +25,44 @@ const generateSlug = (title) => {
     .substring(0, 80);
 };
 
+// WhatsApp group link: accepts chat.whatsapp.com / wa.me / whatsapp.com
+// links only. Returns the cleaned https link, or null if it isn't one.
+const normalizeWhatsAppGroup = (raw) => {
+  let v = (raw || '').trim();
+  if (!v) return null;
+  if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
+  try {
+    const u = new URL(v);
+    const host = u.hostname.replace(/^www\./, '').toLowerCase();
+    if (!['chat.whatsapp.com', 'wa.me', 'whatsapp.com'].includes(host)) return null;
+    if (u.pathname.length < 2) return null;
+    return u.toString();
+  } catch { return null; }
+};
+
+// Organizer social links: turns "@name", "name" or a pasted link into a full
+// https link. Returns only the filled-in platforms, or null if none.
+const SOCIAL_FIELDS = [
+  { key: 'instagram', label: 'Instagram', base: 'https://instagram.com/', hint: '@yourname or link' },
+  { key: 'tiktok', label: 'TikTok', base: 'https://tiktok.com/@', hint: '@yourname or link' },
+  { key: 'x', label: 'X (Twitter)', base: 'https://x.com/', hint: '@yourname or link' },
+  { key: 'facebook', label: 'Facebook', base: 'https://facebook.com/', hint: 'page name or link' },
+  { key: 'youtube', label: 'YouTube', base: 'https://youtube.com/@', hint: '@channel or link' },
+];
+const EMPTY_SOCIAL = { instagram: '', tiktok: '', x: '', facebook: '', youtube: '' };
+const buildSocialLinks = (social) => {
+  const out = {};
+  SOCIAL_FIELDS.forEach(({ key, base }) => {
+    let v = (social?.[key] || '').trim().replace(/\s+/g, '');
+    if (!v) return;
+    if (/^https?:\/\//i.test(v)) { out[key] = v; return; }
+    if (/^(www\.)?[a-z0-9-]+\.[a-z]{2,}\//i.test(v)) { out[key] = 'https://' + v; return; }
+    v = v.replace(/^@+/, '');
+    if (v) out[key] = base + v;
+  });
+  return Object.keys(out).length ? out : null;
+};
+
 const TIER_PRESETS = [
   { name: 'Regular', emoji: '🎫' },
   { name: 'Early Bird', emoji: '🐦' },
@@ -236,6 +274,7 @@ export default function AdminEventForm() {
   // ✅ NEW — free registration state
   const [maxGroupSize, setMaxGroupSize] = useState(1);
   const [customQuestions, setCustomQuestions] = useState([]);
+  const [social, setSocial] = useState(EMPTY_SOCIAL);
 
   const [formData, setFormData] = useState({
     title: '', description: '', category: '',
@@ -247,6 +286,7 @@ export default function AdminEventForm() {
     recurringPattern: 'weekly', recurringDay: 'Monday', recurringTime: '',
     location: '', address: '', mapLocation: '',
     organizerName: '', organizerPhone: '', organizerEmail: '', organizerWebsite: '',
+    whatsappGroupLink: '',
     university: '', platform: '', platformLink: '',
     price: '', isFree: false, capacity: '',
     imageUrl: '',
@@ -322,6 +362,7 @@ export default function AdminEventForm() {
             }
 
             setFormData(prev => ({ ...prev, ...formattedData }));
+            if (data.socialLinks) setSocial(prev => ({ ...prev, ...data.socialLinks }));
             if (data.ticketingOption) {
               setTicketingOption(data.ticketingOption);
               setTicketPrice(data.ticketPrice || '');
@@ -547,6 +588,8 @@ export default function AdminEventForm() {
           ? (formData.campusSubCategory || '') : '',
         campusEventCategory: formData.eventType === 'campus' && formData.subCategory !== 'places'
           ? (formData.campusEventCategory || '') : '',
+        socialLinks: buildSocialLinks(social),
+        whatsappGroupLink: isOpportunity ? null : normalizeWhatsAppGroup(formData.whatsappGroupLink),
         updatedAt: serverTimestamp()
       };
 
@@ -625,6 +668,18 @@ export default function AdminEventForm() {
                       placeholder={isOpportunity ? 'Eligibility, what it covers, how to apply...' : 'Describe your event...'}
                     />
                   </div>
+
+                  {!isOpportunity && (
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">WhatsApp Group Link <span className="text-gray-400 font-normal">(optional — shown only after registration or ticket purchase)</span></label>
+                      <input type="text" name="whatsappGroupLink" value={formData.whatsappGroupLink || ''} onChange={handleChange}
+                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-400 outline-none"
+                        placeholder="https://chat.whatsapp.com/..." />
+                      {(formData.whatsappGroupLink || '').trim() && !normalizeWhatsAppGroup(formData.whatsappGroupLink) && (
+                        <p className="text-xs text-red-500 mt-1">That doesn't look like a WhatsApp group link, so it won't be saved.</p>
+                      )}
+                    </div>
+                  )}
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Event Type *</label>
@@ -1075,6 +1130,15 @@ export default function AdminEventForm() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <input type="tel" name="organizerPhone" value={formData.organizerPhone} onChange={handleChange} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-400 outline-none" placeholder="Phone number" />
                     <input type="email" name="organizerEmail" value={formData.organizerEmail} onChange={handleChange} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-400 outline-none" placeholder="Email address" />
+                  </div>
+                  <div className="space-y-3">
+                    <p className="text-sm font-medium text-gray-700">Social links <span className="text-gray-400 font-normal">(optional)</span></p>
+                    {SOCIAL_FIELDS.map(({ key, label, hint }) => (
+                      <input key={key} type="text" value={social[key] || ''}
+                        onChange={(e) => setSocial(prev => ({ ...prev, [key]: e.target.value }))}
+                        placeholder={`${label} — ${hint}`}
+                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-400 outline-none" />
+                    ))}
                   </div>
                 </div>
               </div>

@@ -5,7 +5,7 @@ import SEO from '../../components/SEO';
 import {
   Calendar, Clock, MapPin, DollarSign, Users, Share2, Heart,
   ExternalLink, Mail, Phone, Globe, Bookmark, ArrowLeft,
-  CheckCircle, Navigation, Ticket, CreditCard, Lock, Layers
+  CheckCircle, Navigation, Ticket, CreditCard, Lock, Layers, MessageCircle
 } from 'lucide-react';
 import {
   doc, getDoc, collection, getDocs,
@@ -300,6 +300,15 @@ function EventImageCarousel({ event, isPlace }) {
   );
 }
 
+// Only real WhatsApp links are ever shown as a button.
+const isWhatsAppLink = (url) => {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.replace(/^www\./, '').toLowerCase();
+    return u.protocol === 'https:' && ['chat.whatsapp.com', 'wa.me', 'whatsapp.com'].includes(host);
+  } catch { return false; }
+};
+
 // ─── Compact Ticket Modal ─────────────────────────────────────────────────────
 
 function CompactTicketModal({ ticketData, onClose }) {
@@ -450,6 +459,12 @@ function CompactTicketModal({ ticketData, onClose }) {
         </div>
 
         <div className="px-4 pb-6 space-y-2">
+          {ticketData.whatsappGroupLink && isWhatsAppLink(ticketData.whatsappGroupLink) && (
+            <a href={ticketData.whatsappGroupLink} target="_blank" rel="noopener noreferrer"
+              className="w-full flex items-center justify-center gap-2 bg-green-500 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-green-600 transition">
+              <MessageCircle size={15} /> Join the WhatsApp group
+            </a>
+          )}
           <button
             onClick={() => window.open(verifyUrl, '_blank')}
             className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-500 to-cyan-600 text-white py-2.5 rounded-xl text-sm font-semibold hover:shadow-lg transition"
@@ -675,6 +690,7 @@ const TicketPurchaseSection = ({ event, currentUser, navigate, onPurchaseComplet
       creditsApplied: actualCreditsApplied,
       paymentRef: reference.reference || paymentRef.current,
       status: 'valid',
+      whatsappGroupLink: event.whatsappGroupLink || null,
     };
     setTicketData(newTicket);
     setShowTicketModal(true);
@@ -1330,6 +1346,7 @@ export default function EventDetails() {
               subCategory: 'places',
               location: biz.city || '',
               organizerPhone: biz.whatsappNumber,
+              organizerWebsite: /^https?:\/\//i.test(biz.website || '') ? biz.website : null,
               mapLocation: biz.mapsLink || null,
               isFree: biz.isFree !== false,
               price: biz.isFree === false ? (biz.price || null) : null,
@@ -1586,6 +1603,11 @@ export default function EventDetails() {
   }
 
   const isPlace = event.subCategory === 'places';
+  // Organizer social links (Instagram, TikTok...). Only real http(s) links show.
+  const SOCIAL_LABELS = { instagram: 'Instagram', tiktok: 'TikTok', x: 'X', facebook: 'Facebook', youtube: 'YouTube' };
+  const socialEntries = Object.entries(event.socialLinks || {})
+    .filter(([k, v]) => SOCIAL_LABELS[k] && typeof v === 'string' && /^https?:\/\//i.test(v));
+  const hasSocialLinks = socialEntries.length > 0;
   // NEW — experience flag, used throughout the render below the same
   // way isPlace already is: swaps in SessionBookingSection instead of
   // TicketPurchaseSection/FreeRegistrationSection, and adjusts the
@@ -1846,7 +1868,7 @@ export default function EventDetails() {
                 </div>
               )}
 
-              {(event.organizerName || event.organizerEmail || event.organizerPhone) && (
+              {(event.organizerName || event.organizerEmail || event.organizerPhone || event.organizerWebsite || hasSocialLinks) && (
                 <div className="bg-white rounded-xl p-6 mb-6 shadow-sm">
                   <h2 className="text-xl font-bold text-gray-900 mb-4">
                     {isPlace ? 'Contact Information' : isExperience ? 'Host' : 'Organizer'}
@@ -1868,6 +1890,16 @@ export default function EventDetails() {
                       <div className="flex items-center gap-3">
                         <Phone size={20} className="text-gray-400" />
                         <a href={`tel:${event.organizerPhone}`} className="text-cyan-500 hover:underline">{event.organizerPhone}</a>
+                      </div>
+                    )}
+                    {hasSocialLinks && (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {socialEntries.map(([key, url]) => (
+                          <a key={key} href={url} target="_blank" rel="noopener noreferrer"
+                            className="px-3 py-1.5 rounded-full bg-cyan-50 text-cyan-600 text-sm font-semibold hover:bg-cyan-100 transition">
+                            {SOCIAL_LABELS[key]}
+                          </a>
+                        ))}
                       </div>
                     )}
                     {event.organizerWebsite && (

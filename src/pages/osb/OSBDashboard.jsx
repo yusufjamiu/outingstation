@@ -502,7 +502,7 @@ export default function OSBDashboard() {
       setSettingsForm(b ? {
         businessName: b.businessName || '', description: b.description || '',
         city: b.city || '', area: b.area || '', whatsappNumber: b.whatsappNumber || '',
-        pricingInfo: b.pricingInfo || '', logoUrl: b.logoUrl || '',
+        pricingInfo: b.pricingInfo || '', logoUrl: b.logoUrl || '', website: b.website || '',
       } : null);
     };
 
@@ -1120,7 +1120,22 @@ export default function OSBDashboard() {
       // the temporary customCity field itself
       const { customCity, ...formToSave } = settingsForm;
       const resolvedCity = settingsForm.city === 'Others' ? (customCity || '').trim() : settingsForm.city;
-      const payload = { ...formToSave, city: resolvedCity };
+      // Website: optional. Adds https:// if missing and rejects anything
+      // that isn't a real web address.
+      let website = (formToSave.website || '').trim();
+      if (website) {
+        if (!/^https?:\/\//i.test(website)) website = 'https://' + website;
+        try {
+          const u = new URL(website);
+          if (!u.hostname.includes('.')) throw new Error('bad host');
+          website = u.toString();
+        } catch (_) {
+          alert('Please enter a valid website, e.g. www.yourbusiness.com');
+          setSavingSettings(false);
+          return;
+        }
+      }
+      const payload = { ...formToSave, city: resolvedCity, website: website || null };
 
       await updateDoc(doc(db, 'businesses', selectedBusiness.id), payload);
       setBusinesses(prev => prev.map(b => b.id === selectedBusiness.id ? { ...b, ...payload } : b));
@@ -1923,6 +1938,7 @@ export default function OSBDashboard() {
                     <input type="text" value={settingsForm.area || ''} onChange={e => setSettingsForm(p => ({ ...p, area: e.target.value }))} placeholder="e.g. Ikeja, Lekki, Maitama, Ilorin" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
                   </div>
                   <div><label className="block text-xs font-bold text-gray-600 mb-1">WhatsApp Number</label><input type="tel" value={settingsForm.whatsappNumber} onChange={e => setSettingsForm(p => ({ ...p, whatsappNumber: e.target.value }))} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" /></div>
+                  <div><label className="block text-xs font-bold text-gray-600 mb-1">Website <span className="text-gray-400 font-normal">(optional)</span></label><input type="text" value={settingsForm.website || ''} onChange={e => setSettingsForm(p => ({ ...p, website: e.target.value }))} placeholder="www.yourbusiness.com" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" /></div>
                   <div><label className="block text-xs font-bold text-gray-600 mb-1">Pricing Info (short text)</label><input type="text" value={settingsForm.pricingInfo} onChange={e => setSettingsForm(p => ({ ...p, pricingInfo: e.target.value }))} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" /></div>
                   <button onClick={handleSaveSettings} disabled={savingSettings} className="w-full bg-gradient-to-r from-cyan-600 to-blue-600 text-white py-3 rounded-2xl font-black hover:from-cyan-700 hover:to-blue-700 transition disabled:opacity-50">{savingSettings ? 'Saving...' : 'Save Settings'}</button>
                 </div>

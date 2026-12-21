@@ -72,6 +72,29 @@ const resolveCityAndAddress = (rawLocation, existingAddress) => {
   return { city: matchedCity, address: existingAddress || leftover };
 };
 
+// Organizer social links: turns "@name", "name" or a pasted link into a full
+// https link. Returns only the filled-in platforms, or null if none.
+const SOCIAL_FIELDS = [
+  { key: 'instagram', label: 'Instagram', base: 'https://instagram.com/', hint: '@yourname or link' },
+  { key: 'tiktok', label: 'TikTok', base: 'https://tiktok.com/@', hint: '@yourname or link' },
+  { key: 'x', label: 'X (Twitter)', base: 'https://x.com/', hint: '@yourname or link' },
+  { key: 'facebook', label: 'Facebook', base: 'https://facebook.com/', hint: 'page name or link' },
+  { key: 'youtube', label: 'YouTube', base: 'https://youtube.com/@', hint: '@channel or link' },
+];
+const EMPTY_SOCIAL = { instagram: '', tiktok: '', x: '', facebook: '', youtube: '' };
+const buildSocialLinks = (social) => {
+  const out = {};
+  SOCIAL_FIELDS.forEach(({ key, base }) => {
+    let v = (social?.[key] || '').trim().replace(/\s+/g, '');
+    if (!v) return;
+    if (/^https?:\/\//i.test(v)) { out[key] = v; return; }
+    if (/^(www\.)?[a-z0-9-]+\.[a-z]{2,}\//i.test(v)) { out[key] = 'https://' + v; return; }
+    v = v.replace(/^@+/, '');
+    if (v) out[key] = base + v;
+  });
+  return Object.keys(out).length ? out : null;
+};
+
 export default function AdminPlaceForm() {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -81,6 +104,7 @@ export default function AdminPlaceForm() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [universities, setUniversities] = useState([]);
+  const [social, setSocial] = useState(EMPTY_SOCIAL);
 
   // ✅ Main image upload
   const [uploading, setUploading] = useState(false);
@@ -164,6 +188,7 @@ export default function AdminPlaceForm() {
           organizerPhone: data.organizerPhone || '',
           organizerWebsite: data.organizerWebsite || '',
         });
+        if (data.socialLinks) setSocial(prev => ({ ...prev, ...data.socialLinks }));
       }
     } catch (err) {
       console.error('Error loading place:', err);
@@ -268,6 +293,7 @@ export default function AdminPlaceForm() {
         campusSubCategory: isCampus ? form.campusSubCategory : null,
         university: isCampus ? form.university : null,
         price: form.isFree ? 0 : Number(form.price) || 0,
+        socialLinks: buildSocialLinks(social),
         updatedAt: serverTimestamp(),
       };
 
@@ -800,6 +826,15 @@ await updateDoc(newRef, { slug: makeSlug(form.title, newRef.id) });
                       placeholder="https://..."
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-400 outline-none text-sm"
                     />
+                  </div>
+                  <div className="space-y-3">
+                    <p className="text-sm font-medium text-gray-700">Social links <span className="text-gray-400 font-normal">(optional)</span></p>
+                    {SOCIAL_FIELDS.map(({ key, label, hint }) => (
+                      <input key={key} type="text" value={social[key] || ''}
+                        onChange={(e) => setSocial(prev => ({ ...prev, [key]: e.target.value }))}
+                        placeholder={`${label} — ${hint}`}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-400 outline-none text-sm" />
+                    ))}
                   </div>
                 </div>
               </div>
