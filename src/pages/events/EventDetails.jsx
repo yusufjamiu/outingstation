@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import {
   doc, getDoc, collection, getDocs,
-  updateDoc, arrayUnion, arrayRemove, query, where
+  updateDoc, arrayUnion, arrayRemove, query, where, setDoc, serverTimestamp
 } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../context/AuthContext';
@@ -1211,6 +1211,103 @@ const handleRegister = (event, currentUser, navigate) => {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
+// "This is my place" — lets a real owner ask to take over a place that was
+// listed by someone else. Nothing changes until an admin approves.
+function ClaimPlaceBox({ event, currentUser, navigate }) {
+  const [state, setState] = useState('loading'); // loading | none | pending | approved | rejected
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState({ name: '', phone: '', email: '', proof: '' });
+  const claimId = currentUser ? `${event.id}_${currentUser.uid}` : null;
+
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      if (!claimId) { if (live) setState('none'); return; }
+      try {
+        const snap = await getDoc(doc(db, 'place_claims', claimId));
+        if (live) setState(snap.exists() ? (snap.data().status || 'pending') : 'none');
+      } catch { if (live) setState('none'); }
+    })();
+    return () => { live = false; };
+  }, [claimId]);
+
+  const submit = async () => {
+    if (!form.name.trim() || !form.phone.trim() || form.proof.trim().length < 10) {
+      toast.error('Please add your name, phone and some proof.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await setDoc(doc(db, 'place_claims', claimId), {
+        placeId: event.id,
+        placeTitle: event.title || '',
+        userId: currentUser.uid,
+        name: form.name.trim(),
+        phone: form.phone.trim(),
+        email: (form.email || currentUser.email || '').trim(),
+        proof: form.proof.trim(),
+        status: 'pending',
+        createdAt: serverTimestamp(),
+      });
+      // Alert admins (same email route used for new listings). Best effort.
+      fetch('/api/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'listing_submitted',
+          listingKind: 'Ownership claim',
+          title: event.title,
+          submittedBy: form.name.trim(),
+          submitterEmail: form.email || currentUser.email || '',
+          listingId: event.id,
+        }),
+      }).catch(() => {});
+      setState('pending');
+      setOpen(false);
+      toast.success('Claim sent. We will review it and get back to you.');
+    } catch (err) {
+      console.error(err);
+      toast.error('Could not send your claim. Try again.');
+    }
+    setBusy(false);
+  };
+
+  if (state === 'loading') return null;
+  const input = 'w-full px-3 py-2.5 border-2 border-gray-200 rounded-xl text-sm focus:outline-none focus:border-cyan-500';
+  return (
+    <div className="bg-white rounded-xl p-5 mb-6 shadow-sm border border-gray-100">
+      <h3 className="font-bold text-gray-900">Is this your place?</h3>
+      {state === 'pending' && <p className="text-sm text-amber-700 mt-1">Your claim is being reviewed.</p>}
+      {state === 'approved' && <p className="text-sm text-emerald-700 mt-1">Your claim was approved.</p>}
+      {state === 'rejected' && <p className="text-sm text-red-600 mt-1">Your claim was not approved. Contact admin@outingstation.com.</p>}
+      {state === 'none' && !open && (
+        <>
+          <p className="text-sm text-gray-500 mt-1">This place was listed by someone else. If you own it, you can claim it.</p>
+          <button
+            onClick={() => (currentUser ? setOpen(true) : navigate('/login'))}
+            className="mt-3 px-4 py-2 rounded-xl bg-cyan-500 text-white text-sm font-bold hover:bg-cyan-600 transition"
+          >
+            {currentUser ? 'This is my place' : 'Log in to claim'}
+          </button>
+        </>
+      )}
+      {state === 'none' && open && (
+        <div className="mt-3 space-y-3">
+          <input className={input} placeholder="Your full name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
+          <input className={input} placeholder="Phone number we can call" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
+          <input className={input} placeholder="Email (optional)" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
+          <textarea className={input} rows={3} placeholder="Proof you own it: CAC number, link to the business's Instagram or website, or how you can be verified" value={form.proof} onChange={e => setForm({ ...form, proof: e.target.value })} />
+          <div className="flex gap-2">
+            <button onClick={submit} disabled={busy} className="px-4 py-2 rounded-xl bg-cyan-500 text-white text-sm font-bold disabled:opacity-50">{busy ? 'Sending...' : 'Send claim'}</button>
+            <button onClick={() => setOpen(false)} className="px-4 py-2 rounded-xl border-2 border-gray-200 text-sm text-gray-600">Cancel</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function EventDetails() {
   const { id, slug } = useParams();
   const navigate = useNavigate();
@@ -1925,6 +2022,10 @@ export default function EventDetails() {
                 <div id="ticket-purchase-section" className="mb-6">
                   <FreeRegistrationSection event={event} currentUser={currentUser} onRegistrationComplete={handleRegistrationComplete} invitedGroup={isCodeGated ? unlockedGroup : null} />
                 </div>
+              )}
+
+              {isPlace && event.isSelfListed === false && event.id && (
+                <ClaimPlaceBox event={event} currentUser={currentUser} navigate={navigate} />
               )}
 
               {!isExperience && <VendorStandsSection event={event} currentUser={currentUser} navigate={navigate} />}
