@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Menu, Plus, Edit, Trash2, Eye, EyeOff, MapPin, Search } from 'lucide-react';
 import { AdminSidebar } from '../../components/AdminSidebar';
-import { collection, getDocs, deleteDoc, doc, updateDoc } from 'firebase/firestore';
+import { collection, getDocs, deleteDoc, doc, updateDoc, query, where, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
 
 // ✅ NEW — same Nigerian states list used across the app (mobile city
@@ -27,10 +27,47 @@ export default function AdminPlaces() {
   const [filterStatus, setFilterStatus] = useState('All');
   // ✅ NEW
   const [filterCity, setFilterCity] = useState('All Cities');
+  // ✅ NEW — 'All' | 'mine' (owner's own) | 'others' (listed for someone else)
+  const [filterOwner, setFilterOwner] = useState('All');
+
+  // Ownership claims waiting for review
+  const [claims, setClaims] = useState([]);
 
   useEffect(() => {
     loadPlaces();
+    loadClaims();
   }, []);
+
+  const loadClaims = async () => {
+    try {
+      const snap = await getDocs(query(collection(db, 'place_claims'), where('status', '==', 'pending')));
+      setClaims(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    } catch (err) { console.error('Error loading claims:', err); }
+  };
+
+  const decideClaim = async (c, approve) => {
+    if (!window.confirm(approve ? `Give "${c.placeTitle}" to ${c.name}?` : 'Reject this claim?')) return;
+    try {
+      if (approve) {
+        await updateDoc(doc(db, 'events', c.placeId), {
+          isSelfListed: true,
+          createdBy: c.userId,
+          organizerEmail: c.email || '',
+          claimedBy: c.userId,
+          claimedAt: serverTimestamp(),
+        });
+      }
+      await updateDoc(doc(db, 'place_claims', c.id), {
+        status: approve ? 'approved' : 'rejected',
+        decidedAt: serverTimestamp(),
+      });
+      setClaims(prev => prev.filter(x => x.id !== c.id));
+      if (approve) loadPlaces();
+    } catch (err) {
+      console.error(err);
+      alert('Could not save. Try again.');
+    }
+  };
 
   const loadPlaces = async () => {
     try {
@@ -68,6 +105,18 @@ export default function AdminPlaces() {
     }
   };
 
+  // One-click fix for places listed before the "for someone else" option existed.
+  const handleToggleOwner = async (place) => {
+    const next = place.isSelfListed === false; // true => owner's own
+    try {
+      await updateDoc(doc(db, 'events', place.id), { isSelfListed: next });
+      setPlaces(prev => prev.map(p => p.id === place.id ? { ...p, isSelfListed: next } : p));
+    } catch (err) {
+      console.error('Error updating owner flag:', err);
+      alert('Could not save. Try again.');
+    }
+  };
+
   const filteredPlaces = places.filter(place => {
     const matchesSearch =
       place.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -86,13 +135,19 @@ export default function AdminPlaces() {
       (place.location || '').toLowerCase().includes(
         filterCity.toLowerCase().replace(' (abuja)', '')
       );
-    return matchesSearch && matchesType && matchesStatus && matchesCity;
+    // isSelfListed === false means someone listed it for another owner.
+    // Older places have no value and count as the owner's own.
+    const matchesOwner =
+      filterOwner === 'All' ||
+      (filterOwner === 'others' ? place.isSelfListed === false : place.isSelfListed !== false);
+    return matchesSearch && matchesType && matchesStatus && matchesCity && matchesOwner;
   });
 
   const publishedCount = places.filter(p => p.status === 'published').length;
   const draftCount = places.filter(p => p.status === 'draft').length;
   const campusCount = places.filter(p => p.eventType === 'campus').length;
   const regularCount = places.filter(p => p.eventType === 'regular').length;
+  const othersCount = places.filter(p => p.isSelfListed === false).length;
 
   return (
     <div className="flex h-screen bg-gray-50">
@@ -132,6 +187,25 @@ export default function AdminPlaces() {
             </div>
           </div>
 
+          {claims.length > 0 && (
+            <div className="mt-4 bg-amber-50 border border-amber-200 rounded-xl p-4">
+              <p className="font-bold text-amber-900 text-sm mb-3">Ownership claims waiting ({claims.length})</p>
+              <div className="space-y-3">
+                {claims.map(c => (
+                  <div key={c.id} className="bg-white rounded-lg p-3 text-sm">
+                    <p className="font-bold text-gray-900">{c.placeTitle}</p>
+                    <p className="text-gray-600">{c.name} · {c.phone}{c.email ? ` · ${c.email}` : ''}</p>
+                    <p className="text-gray-500 mt-1 break-words">Proof: {c.proof}</p>
+                    <div className="flex gap-2 mt-2">
+                      <button onClick={() => decideClaim(c, true)} className="px-3 py-1.5 rounded-lg bg-emerald-500 text-white text-xs font-bold">Approve</button>
+                      <button onClick={() => decideClaim(c, false)} className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-bold">Reject</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Filters */}
           <div className="mt-4 flex flex-col sm:flex-row gap-3">
             <div className="flex-1 relative">
@@ -161,6 +235,16 @@ export default function AdminPlaces() {
               <option value="All">All Status</option>
               <option value="published">Published</option>
               <option value="draft">Draft</option>
+            </select>
+            {/* ✅ NEW — owner filter */}
+            <select
+              value={filterOwner}
+              onChange={(e) => setFilterOwner(e.target.value)}
+              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-400 outline-none text-sm"
+            >
+              <option value="All">All owners</option>
+              <option value="others">Listed for someone else ({othersCount})</option>
+              <option value="mine">Owner's own</option>
             </select>
             {/* ✅ NEW — city filter */}
             <select
@@ -241,6 +325,14 @@ export default function AdminPlaces() {
                             />
                             <div>
                               <p className="font-medium text-gray-900 text-sm line-clamp-1">{place.title}</p>
+                              {place.isSelfListed === false ? (
+                                <p className="text-xs text-amber-600 font-semibold">
+                                  Listed for someone else ·{' '}
+                                  <button onClick={() => handleToggleOwner(place)} className="underline font-normal">mark as owner's own</button>
+                                </p>
+                              ) : (
+                                <button onClick={() => handleToggleOwner(place)} className="text-xs text-gray-400 underline">mark as listed for someone else</button>
+                              )}
                               {place.university && (
                                 <p className="text-xs text-gray-400">🏛️ {place.university}</p>
                               )}

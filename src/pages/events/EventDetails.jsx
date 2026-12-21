@@ -547,6 +547,11 @@ function TicketTierSelector({ tiers, selectedTier, onSelect }) {
                     {isPaused && !isSoldOut && <span className="text-xs bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-semibold">Sales paused</span>}
                   </div>
                   {tier.benefits && <p className="text-xs text-gray-500 mt-0.5">{tier.benefits}</p>}
+                  {Array.isArray(tier.validDays) && tier.validDays.length > 0 && (
+                    <p className="text-xs text-cyan-700 font-semibold mt-0.5">
+                      Valid on: {tier.validDays.map(k => new Date(k + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })).join(', ')}
+                    </p>
+                  )}
                   {remaining != null && remaining <= 20 && !isSoldOut && (
                     <p className="text-xs text-orange-500 mt-0.5">⚡ Only {remaining} left</p>
                   )}

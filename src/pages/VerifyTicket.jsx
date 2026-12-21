@@ -200,6 +200,15 @@ export default function VerifyTicket() {
   const todayKey = getTodayKey();
   const checkedInToday = (ticket.checkedInDates || []).includes(todayKey);
 
+  // ✅ NEW — day-based tickets. validDays is empty/missing for tickets that
+  // work on every day. Otherwise the ticket only works on the listed days.
+  const validDays = !isBooking && Array.isArray(ticket.validDays) ? ticket.validDays : [];
+  const hasDayLimit = multiDayEvent && validDays.length > 0;
+  const wrongDay = hasDayLimit && !validDays.includes(todayKey);
+  const allDaysPassed = hasDayLimit && validDays.every(k => k < todayKey);
+  const dayLabel = (k) => new Date(k + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const validDaysText = validDays.map(dayLabel).join(', ');
+
   // ✅ CHANGED — "is this fully over" now reads the real end date from
   // the fetched event doc when available (accurate for a multi-day
   // event, which previously could show "Event Has Ended" the instant
@@ -210,7 +219,7 @@ export default function VerifyTicket() {
   const realEndDate = !isBooking && eventData
     ? (toJsDate(eventData.endDate) || toJsDate(eventData.date || eventData.startDate))
     : null;
-  const eventOver = realEndDate
+  const eventOver = allDaysPassed ? true : realEndDate
     ? (() => {
         const d = new Date(realEndDate);
         d.setHours(0, 0, 0, 0);
@@ -237,6 +246,7 @@ export default function VerifyTicket() {
 
   const getStatus = () => {
     if (eventOver) return 'expired';
+    if (wrongDay) return 'wrongday';
     if (isValid) return 'valid';
     if (isUsed) return 'used';
     return 'invalid';
@@ -262,6 +272,11 @@ export default function VerifyTicket() {
           ? 'This ticket was checked in earlier today. It becomes valid again on the next day of the event.'
           : 'This ticket has already been scanned for entry.',
       badge: multiDayEvent ? 'Used today' : 'Used',
+    },
+    wrongday: {
+      label: 'Wrong day',
+      description: `This ticket is only valid on: ${validDaysText}. Do not let this guest in today.`,
+      badge: 'Not today',
     },
     expired: {
       label: isBooking ? 'Session has passed' : 'Event has ended',
@@ -322,6 +337,9 @@ export default function VerifyTicket() {
           description={config.description}
           badge={config.badge}
         >
+          {hasDayLimit && (
+            <span className="vt-pill">Valid: {validDaysText}</span>
+          )}
           {hasTier && (
             <span className="vt-pill">
               <Ticket size={13} aria-hidden="true" />
@@ -478,6 +496,7 @@ const STATUS_THEME = {
   valid:   { from: '#14B88A', to: '#047857' },
   used:    { from: '#F5A524', to: '#C2410C' },
   expired: { from: '#6B7C8F', to: '#1F2D3D' },
+  wrongday: { from: '#F5A524', to: '#B91C1C' },
   invalid: { from: '#FB6F84', to: '#9F1239' },
 };
 
@@ -485,6 +504,7 @@ const GLYPHS = {
   valid:   'M30 50 L43 63 L67 36',
   used:    'M48 28 V55 M48 67 V68',
   expired: 'M48 28 V49 L62 58',
+  wrongday: 'M48 28 V55 M48 67 V68',
   invalid: 'M34 34 L62 62 M62 34 L34 62',
 };
 
@@ -561,10 +581,11 @@ function DayTrack({ eventData, ticket, todayKey }) {
           const k = keyOf(d);
           const checked = checkedDates.includes(k);
           const isToday = k === todayKey;
+          const allowed = !(ticket.validDays || []).length || ticket.validDays.includes(k);
           return (
             <li
               key={k}
-              className={`vt-day${checked ? ' is-checked' : ''}${isToday ? ' is-today' : ''}`}
+              className={`vt-day${checked ? ' is-checked' : ''}${isToday ? ' is-today' : ''}${allowed ? '' : ' is-off'}`}
               aria-label={`${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}${checked ? ', checked in' : ''}${isToday ? ', today' : ''}`}
             >
               <span className="vt-day-wk">{d.toLocaleDateString('en-US', { weekday: 'short' })}</span>
@@ -686,6 +707,7 @@ const VT_CSS = `
 .vt-day.is-checked { background: #10B981; color: rgba(255, 255, 255, .9); }
 .vt-day.is-checked .vt-day-num, .vt-day.is-checked .vt-day-tick { color: #fff; }
 .vt-day.is-checked.is-today { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #10B981; }
+.vt-day.is-off { opacity: .35; text-decoration: line-through; }
 .vt-days-note { margin: 12px 0 0; font-size: 13px; color: var(--vt-muted); }
 
 /* ── perforation ── */

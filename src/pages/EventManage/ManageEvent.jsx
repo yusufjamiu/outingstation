@@ -343,6 +343,14 @@ export default function ManageEvent() {
         const existingDates = ticket?.checkedInDates || [];
         const todayKey = getTodayKey();
         const alreadyToday = existingDates.includes(todayKey);
+        // ✅ NEW — day-based tickets: a ticket bought for specific days
+        // can't be checked in on any other day.
+        const allowedDays = ticket?.validDays || [];
+        if (!alreadyToday && allowedDays.length > 0 && !allowedDays.includes(todayKey)) {
+          const list = allowedDays.map(k => new Date(k + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })).join(', ');
+          toast.error(`Wrong day — this ticket is only valid on: ${list}`);
+          return;
+        }
         const updatedDates = alreadyToday
           ? existingDates.filter(d => d !== todayKey)
           : [...existingDates, todayKey];

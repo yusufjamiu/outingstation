@@ -4,7 +4,7 @@ import { db } from '../firebase';
 import { Link } from 'react-router-dom';
 import {
   Search, SlidersHorizontal, X, MapPin,
-  ChevronLeft, ChevronRight, Heart, Clock, Tag
+  ChevronLeft, ChevronRight, Heart, Clock, Tag, BadgeCheck
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import Navbar from '../components/Navbar';
@@ -75,7 +75,14 @@ export default function PlacesPage() {
           e.subCategory === 'places' &&
           e.eventType !== 'campus'
         )
-        .sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+        // Owner-listed places first, then places listed for someone else.
+        // Inside each group, A to Z.
+        .sort((a, b) => {
+          const ao = a.isSelfListed !== false ? 0 : 1;
+          const bo = b.isSelfListed !== false ? 0 : 1;
+          if (ao !== bo) return ao - bo;
+          return (a.title || '').localeCompare(b.title || '');
+        });
       setPlaces(all);
     } catch (err) {
       console.error('Error loading places:', err);
@@ -279,6 +286,13 @@ export default function PlacesPage() {
                         >
                           <Heart size={14} className={isSaved ? 'fill-red-500 text-red-500' : 'text-gray-400'} />
                         </button>
+                      )}
+                      {place.isSelfListed !== false && (
+                        <div className="absolute top-3 left-3">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-cyan-500 text-white shadow">
+                            <BadgeCheck size={11} /> Verified Owner
+                          </span>
+                        </div>
                       )}
                       <div className="absolute bottom-3 left-3">
                         <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${

@@ -137,6 +137,7 @@ export default function AdminPlaceForm() {
     organizerEmail: '',
     organizerPhone: '',
     organizerWebsite: '',
+    isSelfListed: true,
   });
 
   useEffect(() => {
@@ -187,6 +188,7 @@ export default function AdminPlaceForm() {
           organizerEmail: data.organizerEmail || '',
           organizerPhone: data.organizerPhone || '',
           organizerWebsite: data.organizerWebsite || '',
+          isSelfListed: data.isSelfListed !== false,
         });
         if (data.socialLinks) setSocial(prev => ({ ...prev, ...data.socialLinks }));
       }
@@ -294,6 +296,8 @@ export default function AdminPlaceForm() {
         university: isCampus ? form.university : null,
         price: form.isFree ? 0 : Number(form.price) || 0,
         socialLinks: buildSocialLinks(social),
+        // false = listed on behalf of someone else (owner can claim it later)
+        isSelfListed: form.isSelfListed !== false,
         updatedAt: serverTimestamp(),
       };
 
@@ -795,6 +799,16 @@ await updateDoc(newRef, { slug: makeSlug(form.title, newRef.id) });
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-400 outline-none text-sm"
                     />
                   </div>
+
+                  <label className="flex items-start gap-3 p-3 bg-amber-50 border border-amber-200 rounded-lg cursor-pointer">
+                    <input type="checkbox" checked={form.isSelfListed === false}
+                      onChange={(e) => handleChange('isSelfListed', !e.target.checked)}
+                      className="mt-1 w-4 h-4 accent-amber-500" />
+                    <span className="text-sm text-amber-900">
+                      <span className="font-semibold">I'm listing this for someone else</span>
+                      <span className="block text-xs text-amber-700">Not owned by us — the real owner can claim it later.</span>
+                    </span>
+                  </label>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>

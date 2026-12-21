@@ -128,7 +128,25 @@ const resolveCityAndAddress = (rawLocation, existingAddress) => {
   return { city: matchedCity, address: existingAddress || leftover };
 };
 
-function TicketTierBuilder({ tiers, onChange }) {
+// ─── Day options for multi-day events (day-based tickets) ───────────────────
+// Returns [{ key: 'YYYY-MM-DD', label: 'Fri 25 Dec' }, ...] — empty unless the
+// event really spans 2–10 days. A tier with no validDays works on every day.
+function buildDayOptions(startDate, endDate) {
+  if (!startDate || !endDate || startDate === endDate) return [];
+  const start = new Date(startDate + 'T00:00:00');
+  const end = new Date(endDate + 'T00:00:00');
+  if (isNaN(start) || isNaN(end) || end <= start) return [];
+  const out = [];
+  const cur = new Date(start);
+  while (cur <= end && out.length < 11) {
+    const key = cur.toLocaleDateString('en-CA');
+    out.push({ key, label: cur.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) });
+    cur.setDate(cur.getDate() + 1);
+  }
+  return out.length >= 2 && out.length <= 10 ? out : [];
+}
+
+function TicketTierBuilder({ tiers, onChange, dayOptions = [] }) {
   const addTier = () => {
     if (tiers.length >= 5) return;
     onChange([...tiers, {
@@ -138,6 +156,7 @@ function TicketTierBuilder({ tiers, onChange }) {
       benefits: '',
       quantity: '',
       saleEndDate: '',
+      validDays: [],
     }]);
   };
 
@@ -217,6 +236,28 @@ function TicketTierBuilder({ tiers, onChange }) {
                 onChange={(e) => updateTier(index, 'saleEndDate', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-cyan-400 outline-none" />
             </div>
+            {dayOptions.length > 0 && (
+              <div className="col-span-2">
+                <label className="block text-xs font-medium text-gray-600 mb-1">Valid on <span className="text-gray-400">(multi-day event — leave empty for all days)</span></label>
+                <div className="flex flex-wrap gap-2">
+                  {dayOptions.map(d => {
+                    const on = (tier.validDays || []).includes(d.key);
+                    return (
+                      <button key={d.key} type="button"
+                        onClick={() => updateTier(index, 'validDays', on
+                          ? (tier.validDays || []).filter(k => k !== d.key)
+                          : [...(tier.validDays || []), d.key])}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border-2 transition ${on ? 'border-cyan-500 bg-cyan-50 text-cyan-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}>
+                        {d.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-xs text-gray-400 mt-1">
+                  {(tier.validDays || []).length === 0 ? 'This ticket works on all days.' : `This ticket works on ${(tier.validDays || []).length} day(s) only.`}
+                </p>
+              </div>
+            )}
           </div>
         </div>
       ))}
@@ -381,6 +422,7 @@ export default function AdminEventForm() {
                 benefits: t.benefits || '',
                 quantity: t.quantity || '',
                 saleEndDate: t.saleEndDate || '',
+                validDays: Array.isArray(t.validDays) ? t.validDays : [],
               })));
             }
             // ✅ NEW — hydrate free registration config on edit
@@ -518,6 +560,7 @@ export default function AdminEventForm() {
 
     setLoading(true);
     try {
+      const allowedDayKeys = buildDayOptions(formData.startDate, formData.endDate).map(d => d.key);
       const tiersData = useTicketTiers && ticketingOption === 'outingstation'
         ? ticketTiers.map((t, i) => ({
             id: `tier_${i + 1}`,
@@ -529,6 +572,9 @@ export default function AdminEventForm() {
               ? (formData.ticketTiers?.find(et => et.name === t.name)?.sold ?? 0)
               : 0,
             saleEndDate: t.saleEndDate || null,
+            validDays: (t.validDays || []).filter(k => allowedDayKeys.includes(k)),
+            // keep a pause the organizer set from the manage page
+            paused: isEdit ? (formData.ticketTiers?.find(et => et.name === t.name)?.paused === true) : false,
           }))
         : [];
 
@@ -589,6 +635,8 @@ export default function AdminEventForm() {
         campusEventCategory: formData.eventType === 'campus' && formData.subCategory !== 'places'
           ? (formData.campusEventCategory || '') : '',
         socialLinks: buildSocialLinks(social),
+        // false = listed on behalf of someone else (owner can claim it later)
+        isSelfListed: formData.isSelfListed !== false,
         whatsappGroupLink: isOpportunity ? null : normalizeWhatsAppGroup(formData.whatsappGroupLink),
         updatedAt: serverTimestamp()
       };
@@ -892,7 +940,7 @@ export default function AdminEventForm() {
                           {useTicketTiers ? (
                             <div>
                               <p className="text-sm font-medium text-gray-700 mb-3">Configure ticket tiers (max 5):</p>
-                              <TicketTierBuilder tiers={ticketTiers} onChange={setTicketTiers} />
+                              <TicketTierBuilder tiers={ticketTiers} onChange={setTicketTiers} dayOptions={buildDayOptions(formData.startDate, formData.endDate)} />
 
                               {ticketTiers.some(t => t.price) && (
                                 <div className="mt-4 bg-cyan-50 p-4 rounded-lg text-sm border border-cyan-200">
@@ -1127,6 +1175,16 @@ export default function AdminEventForm() {
                 </h3>
                 <div className="space-y-4">
                   <input type="text" name="organizerName" value={formData.organizerName} onChange={handleChange} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-400 outline-none" placeholder={isOpportunity ? 'Organization offering this (e.g. MTN Foundation)' : 'Organizer name'} />
+
+                  <label className="flex items-start gap-3 p-3 bg-amber-50 border border-amber-200 rounded-lg cursor-pointer">
+                    <input type="checkbox" checked={formData.isSelfListed === false}
+                      onChange={(e) => setFormData(prev => ({ ...prev, isSelfListed: !e.target.checked }))}
+                      className="mt-1 w-4 h-4 accent-amber-500" />
+                    <span className="text-sm text-amber-900">
+                      <span className="font-semibold">I'm listing this for someone else</span>
+                      <span className="block text-xs text-amber-700">Not owned by us — the real owner can claim it later.</span>
+                    </span>
+                  </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <input type="tel" name="organizerPhone" value={formData.organizerPhone} onChange={handleChange} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-400 outline-none" placeholder="Phone number" />
                     <input type="email" name="organizerEmail" value={formData.organizerEmail} onChange={handleChange} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-400 outline-none" placeholder="Email address" />

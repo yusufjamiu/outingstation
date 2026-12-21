@@ -339,6 +339,8 @@ export default function EventSubmissionsPage() {
       organizationName: submission.organizationName || null,
       // ✅ NEW — carried over from the submission so they show on the live page
       socialLinks: submission.socialLinks || {},
+      // false = listed for someone else; old submissions have no value = owner's own
+      isSelfListed: submission.isSelfListed !== false,
       whatsappGroupLink: submission.whatsappGroupLink || null,
       university: submission.universityName || null,
       isUniversityEvent: submission.isUniversityEvent || false,
@@ -447,6 +449,7 @@ export default function EventSubmissionsPage() {
           quantity: t.quantity ? parseInt(t.quantity) : null,
           sold: 0,
           saleEndDate: t.saleEndDate || null,
+          validDays: Array.isArray(t.validDays) ? t.validDays : [],
         }));
         eventDoc.ticketPrice = Math.min(...eventDoc.ticketTiers.map(t => t.price));
         eventDoc.ticketsAvailable = eventDoc.ticketTiers.reduce((sum, t) => sum + (t.quantity || 0), 0) || parseInt(ticketingOverride.available) || 100;
@@ -535,6 +538,7 @@ export default function EventSubmissionsPage() {
           benefits: t.benefits || '',
           quantity: t.quantity || '',
           saleEndDate: t.saleEndDate || '',
+          validDays: Array.isArray(t.validDays) ? t.validDays : [],
         })) : [],
       });
       setShowTicketingModal(true);
@@ -743,7 +747,7 @@ export default function EventSubmissionsPage() {
     if (ticketSetup.tiers.length >= 5) return;
     setTicketSetup(prev => ({
       ...prev,
-      tiers: [...prev.tiers, { name: '', price: '', benefits: '', quantity: '', saleEndDate: '' }]
+      tiers: [...prev.tiers, { name: '', price: '', benefits: '', quantity: '', saleEndDate: '', validDays: [] }]
     }));
   };
 
@@ -1052,6 +1056,11 @@ export default function EventSubmissionsPage() {
                     {isPrivate && (
                       <span className="inline-flex items-center gap-1 bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-sm font-semibold">
                         🔒 Private · {selectedSubmission.privacyMode === 'invite_only' ? 'Invite-only' : selectedSubmission.privacyMode === 'code_gated' ? 'Code-gated' : 'Unlisted'}
+                      </span>
+                    )}
+                    {selectedSubmission.isSelfListed === false && (
+                      <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-sm font-semibold">
+                        Listed for someone else
                       </span>
                     )}
                     {isFreeReg && (

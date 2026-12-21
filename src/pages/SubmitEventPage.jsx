@@ -304,10 +304,28 @@ function MultiImageUploader({ images, onAdd, onRemove, maxImages = 10, folder = 
 
 // ─── Ticket Tier Builder ──────────────────────────────────────────────────────
 
-function TicketTierBuilder({ tiers, onChange, errors }) {
+// ─── Day options for multi-day events (day-based tickets) ───────────────────
+// Returns [{ key: 'YYYY-MM-DD', label: 'Fri 25 Dec' }, ...] — empty unless the
+// event really spans 2–10 days. A tier with no validDays works on every day.
+function buildDayOptions(startDate, endDate) {
+  if (!startDate || !endDate || startDate === endDate) return [];
+  const start = new Date(startDate + 'T00:00:00');
+  const end = new Date(endDate + 'T00:00:00');
+  if (isNaN(start) || isNaN(end) || end <= start) return [];
+  const out = [];
+  const cur = new Date(start);
+  while (cur <= end && out.length < 11) {
+    const key = cur.toLocaleDateString('en-CA');
+    out.push({ key, label: cur.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) });
+    cur.setDate(cur.getDate() + 1);
+  }
+  return out.length >= 2 && out.length <= 10 ? out : [];
+}
+
+function TicketTierBuilder({ tiers, onChange, errors, dayOptions = [] }) {
   const addTier = () => {
     if (tiers.length >= 5) return;
-    onChange([...tiers, { id: `tier_${Date.now()}`, name: '', price: '', benefits: '', quantity: '', saleEndDate: '' }]);
+    onChange([...tiers, { id: `tier_${Date.now()}`, name: '', price: '', benefits: '', quantity: '', saleEndDate: '', validDays: [] }]);
   };
   const removeTier = (index) => onChange(tiers.filter((_, i) => i !== index));
   const updateTier = (index, field, value) => onChange(tiers.map((t, i) => i === index ? { ...t, [field]: value } : t));
@@ -382,6 +400,28 @@ function TicketTierBuilder({ tiers, onChange, errors }) {
               <input type="date" value={tier.saleEndDate} onChange={(e) => updateTier(index, 'saleEndDate', e.target.value)}
                 className="w-full px-3 py-2.5 border-2 border-gray-200 rounded-xl text-sm focus:outline-none focus:border-cyan-500 transition" />
             </div>
+            {dayOptions.length > 0 && (
+              <div className="col-span-2">
+                <label className="block text-xs font-bold text-gray-700 mb-1">Valid on <span className="text-gray-400">(multi-day event — leave empty for all days)</span></label>
+                <div className="flex flex-wrap gap-2">
+                  {dayOptions.map(d => {
+                    const on = (tier.validDays || []).includes(d.key);
+                    return (
+                      <button key={d.key} type="button"
+                        onClick={() => updateTier(index, 'validDays', on
+                          ? (tier.validDays || []).filter(k => k !== d.key)
+                          : [...(tier.validDays || []), d.key])}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border-2 transition ${on ? 'border-cyan-500 bg-cyan-50 text-cyan-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}>
+                        {d.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-xs text-gray-400 mt-1">
+                  {(tier.validDays || []).length === 0 ? 'This ticket works on all days.' : `This ticket works on ${(tier.validDays || []).length} day(s) only.`}
+                </p>
+              </div>
+            )}
           </div>
         </div>
       ))}
@@ -593,6 +633,7 @@ const SubmitEventPage = () => {
 
   const [form, setForm] = useState({
     organizerName: '', organizerEmail: '', organizerPhone: '',
+    isSelfListed: 'yes',
     socialInstagram: '', socialTiktok: '', socialX: '', socialFacebook: '', socialYoutube: '',
     organizationName: '', referralCode: '',
     eventTitle: '', eventCategory: '', customCategory: '',
@@ -845,10 +886,12 @@ const SubmitEventPage = () => {
           : (form.eventCategory === 'Other' && form.customCategory.trim() ? form.customCategory.trim() : form.eventCategory);
         const finalCity = form.city === 'Others' && form.customCity.trim() ? form.customCity.trim() : form.city;
         const hasTiers = isEvent && form.isFree === 'no' && form.wantOutingstationTicketing === 'yes' && form.useTicketTiers && ticketTiers.length > 0;
+        const dayKeysAllowed = buildDayOptions(form.startDate, form.endDate).map(d => d.key);
         const tiersData = hasTiers ? ticketTiers.map((t, i) => ({
           id: `tier_${i + 1}`, name: t.name.trim(), price: parseFloat(t.price) || 0,
           benefits: t.benefits.trim() || null, quantity: t.quantity ? parseInt(t.quantity) : null,
           sold: 0, saleEndDate: t.saleEndDate || null,
+          validDays: (t.validDays || []).filter(k => dayKeysAllowed.includes(k)),
         })) : [];
 
         const isFreeRegistration = isEvent && form.isFree === 'yes' && form.useFreeRegistration;
@@ -871,6 +914,8 @@ const SubmitEventPage = () => {
         const submissionRef = await addDoc(collection(db, 'event_submissions'), {
           organizerName: form.organizerName, organizerEmail: form.organizerEmail,
           organizerPhone: form.organizerPhone, organizationName: form.organizationName || null,
+          // false = the person is listing this for someone else (owner can claim it later)
+          isSelfListed: form.isSelfListed !== 'no',
           socialLinks: buildSocialLinks(form),
           referralCode: form.referralCode.trim().toUpperCase() || null,
           listingType, subCategory: isPlace ? 'places' : (form.isUniversityEvent ? 'campus' : 'events'),
@@ -1156,6 +1201,22 @@ const SubmitEventPage = () => {
               <FormField label="Phone Number" required error={errors.organizerPhone}>
                 <StyledInput type="tel" name="organizerPhone" value={form.organizerPhone} onChange={handle} error={errors.organizerPhone} placeholder="+234 801 234 5678" />
               </FormField>
+              {!isVendor && (
+                <FormField label={listingType === 'place' ? 'Is this place yours?' : 'Is this event yours?'}>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[{ v: 'yes', t: "Yes, it's mine" }, { v: 'no', t: "No, I'm listing it for someone else" }].map(o => (
+                      <button key={o.v} type="button"
+                        onClick={() => setForm(prev => ({ ...prev, isSelfListed: o.v }))}
+                        className={`px-3 py-3 rounded-xl border-2 text-sm font-semibold transition ${form.isSelfListed === o.v ? 'border-cyan-500 bg-cyan-50 text-cyan-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}>
+                        {o.t}
+                      </button>
+                    ))}
+                  </div>
+                  {form.isSelfListed === 'no' && (
+                    <p className="text-xs text-gray-500 mt-2">Fine — we'll review it. The real owner will be able to claim it later.</p>
+                  )}
+                </FormField>
+              )}
               {!isVendor && (
                 <FormField label="Organization Name" hint="Optional — company, school, or group name">
                   <StyledInput name="organizationName" value={form.organizationName} onChange={handle} placeholder="Company Ltd (optional)" />
@@ -1590,7 +1651,7 @@ const SubmitEventPage = () => {
                           <input type="checkbox" checked={form.useTicketTiers} onChange={(e) => {
                             set('useTicketTiers', e.target.checked);
                             if (e.target.checked && ticketTiers.length === 0) {
-                              setTicketTiers([{ id: `tier_${Date.now()}`, name: 'Regular', price: '', benefits: '', quantity: '', saleEndDate: '' }]);
+                              setTicketTiers([{ id: `tier_${Date.now()}`, name: 'Regular', price: '', benefits: '', quantity: '', saleEndDate: '', validDays: [] }]);
                             }
                           }} className="sr-only peer" />
                           <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cyan-600"></div>
@@ -1598,7 +1659,7 @@ const SubmitEventPage = () => {
                       </div>
                       {form.useTicketTiers ? (
                         <>
-                          <TicketTierBuilder tiers={ticketTiers} onChange={setTicketTiers} errors={errors} />
+                          <TicketTierBuilder tiers={ticketTiers} onChange={setTicketTiers} errors={errors} dayOptions={buildDayOptions(form.startDate, form.endDate)} />
                           {errors.ticketTiers && <p className="text-xs text-red-500 mt-2 font-semibold">{errors.ticketTiers}</p>}
                         </>
                       ) : (

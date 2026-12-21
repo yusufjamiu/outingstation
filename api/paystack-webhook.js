@@ -1784,6 +1784,7 @@ export default async function handler(req, res) {
 
     let serverTicketPrice = metadata.ticketPrice;
     let flaggedReason = null;
+    let ticketValidDays = [];
     const tiersOnEvent = eventData.ticketTiers || [];
     if (eventData.hasTicketTiers && tiersOnEvent.length > 0) {
       const matchedTier = tiersOnEvent.find(t =>
@@ -1792,6 +1793,7 @@ export default async function handler(req, res) {
       );
       if (matchedTier) {
         serverTicketPrice = Number(matchedTier.price) || 0;
+        ticketValidDays = Array.isArray(matchedTier.validDays) ? matchedTier.validDays : [];
         // Organizer paused this ticket type — payment already went through,
         // so we still issue the ticket but flag it for the organizer/admin.
         if (matchedTier.paused === true) flaggedReason = 'paused_tier';
@@ -1897,6 +1899,8 @@ export default async function handler(req, res) {
       quantity: metadata.quantity,
       ticketPrice: serverTicketPrice,
       originalPrice,
+      // day-based tickets: empty = valid on every day of the event
+      validDays: ticketValidDays,
       discountCode: appliedCode,
       discountAmount: discountPerTicket * (metadata.quantity || 1),
       flagged: flaggedReason || null,
