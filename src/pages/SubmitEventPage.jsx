@@ -15,6 +15,19 @@ const makeSlug = (title, id) =>
     .replace(/^-|-$/g, '')
   + '-' + id.slice(0, 5);
 
+// Tells every admin (by email) that something new is waiting for review.
+// Fire-and-forget: the submission is already saved, so a failed email must
+// never block or undo it.
+const notifyAdminsOfSubmission = (payload) => {
+  try {
+    fetch('/api/notify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'listing_submitted', ...payload }),
+    }).catch(() => {});
+  } catch (_) { /* ignore */ }
+};
+
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const NIGERIAN_BANKS = [
@@ -762,7 +775,7 @@ const SubmitEventPage = () => {
       if (isVendor) {
         const [imageUrl = '', ...additionalImages] = vendorImages;
         const finalUniversity = form.vendorUniversity === 'Other' ? form.vendorUniversityOther : form.vendorUniversity;
-        await addDoc(collection(db, 'vendor_submissions'), {
+        const vendorRef = await addDoc(collection(db, 'vendor_submissions'), {
           organizerName: form.organizerName, organizerEmail: form.organizerEmail,
           organizerPhone: form.organizerPhone, shopName: form.shopName,
           category: form.vendorCategory, university: finalUniversity,
@@ -771,6 +784,14 @@ const SubmitEventPage = () => {
           referralCode: form.referralCode.trim().toUpperCase() || null,
           ownerId: currentUser?.uid || null,
           status: 'pending', submittedAt: serverTimestamp(),
+        });
+        notifyAdminsOfSubmission({
+          listingKind: 'Campus vendor',
+          title: form.shopName,
+          submittedBy: form.organizerName,
+          submitterEmail: form.organizerEmail,
+          city: finalUniversity,
+          listingId: vendorRef.id,
         });
       } else {
         const [imageUrl = '', ...additionalImages] = eventImages;
@@ -802,7 +823,7 @@ const SubmitEventPage = () => {
           ? parseEmailList(form.inviteEmailsText)
           : [];
 
-        await addDoc(collection(db, 'event_submissions'), {
+        const submissionRef = await addDoc(collection(db, 'event_submissions'), {
           organizerName: form.organizerName, organizerEmail: form.organizerEmail,
           organizerPhone: form.organizerPhone, organizationName: form.organizationName || null,
           referralCode: form.referralCode.trim().toUpperCase() || null,
@@ -858,6 +879,14 @@ const SubmitEventPage = () => {
             setSubmittedGroupCodes(generated);
             return generated;
           })(),
+        });
+        notifyAdminsOfSubmission({
+          listingKind: isPlace ? 'Place' : (isPrivateEvent ? 'Private event' : 'Event'),
+          title: form.eventTitle,
+          submittedBy: form.organizerName,
+          submitterEmail: form.organizerEmail,
+          city: finalCity,
+          listingId: submissionRef.id,
         });
       }
       setSubmitSuccess(true);

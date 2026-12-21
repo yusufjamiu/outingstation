@@ -143,6 +143,42 @@ function buildDriverAssignedEmail({ guestEmail, listingTitle, driverName, driver
   };
 }
 
+// NEW — alerts admin when someone submits an event, place, or any listing
+// for review. Recipient is always the fixed admin inbox (never taken from
+// the request), and every submitted value is HTML-escaped so a listing
+// title can't inject markup into the email.
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function buildListingSubmittedEmail({ listingKind, title, submittedBy, submitterEmail, city, listingId, ownedByUser }) {
+  const kind = esc(listingKind || 'Listing');
+  return {
+    to: ADMIN_EMAIL, // replaced with the full admin list in the handler
+    from: `"OutingStation Alerts" <${process.env.GMAIL_USER}>`,
+    subject: `🆕 New ${listingKind || 'listing'} submitted — ${String(title || 'Untitled').slice(0, 80)}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
+        <div style="background: #ECFEFF; border: 2px solid #A5F3FC; border-radius: 12px; padding: 20px;">
+          <p style="margin: 0 0 4px; color: #0891B2; font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: 1px;">New ${kind} submitted</p>
+          <h2 style="margin: 0 0 16px; color: #0F172A; font-size: 18px;">${esc(title || 'Untitled')}</h2>
+          <table cellpadding="0" cellspacing="0" style="width: 100%; font-size: 13px; color: #374151;">
+            <tr><td style="padding: 4px 0; font-weight: 700; width: 120px;">Type:</td><td>${kind}</td></tr>
+            <tr><td style="padding: 4px 0; font-weight: 700;">Submitted by:</td><td>${esc(submittedBy || 'Unknown')}</td></tr>
+            <tr><td style="padding: 4px 0; font-weight: 700;">Email:</td><td>${esc(submitterEmail || 'Unknown')}</td></tr>
+            ${city ? `<tr><td style="padding: 4px 0; font-weight: 700;">City:</td><td>${esc(city)}</td></tr>` : ''}
+            ${ownedByUser === false ? `<tr><td style="padding: 4px 0; font-weight: 700;">Ownership:</td><td>Listed by a user, not theirs (claimable later)</td></tr>` : ''}
+            ${listingId ? `<tr><td style="padding: 4px 0; font-weight: 700;">ID:</td><td style="font-family: monospace;">${esc(listingId)}</td></tr>` : ''}
+          </table>
+          <p style="margin: 16px 0 0; font-size: 12px; color: #0E7490;">
+            Open the admin dashboard to review and approve it.
+          </p>
+        </div>
+      </div>
+    `,
+  };
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -185,6 +221,29 @@ export default async function handler(req, res) {
         email = buildDriverAssignedEmail(req.body);
         break;
       }
+      case 'listing_submitted': {
+        const { title } = req.body;
+        if (!title) {
+          return res.status(400).json({ error: 'Missing required fields' });
+        }
+        email = buildListingSubmittedEmail(req.body);
+        // Every admin gets it automatically: anyone whose user doc has
+        // role == "admin" (same rule the Firestore rules use), plus the
+        // main inbox. If the lookup fails, the main inbox still gets it.
+        try {
+          const { db, collection, query, where, getDocs } = await import('./_lib/fsCompat.js');
+          const snap = await getDocs(query(collection(db, 'users'), where('role', '==', 'admin')));
+          const emails = new Set([ADMIN_EMAIL]);
+          snap.forEach((d) => {
+            const e = d.data().email;
+            if (typeof e === 'string' && e.includes('@')) emails.add(e.trim().toLowerCase());
+          });
+          email.to = [...emails];
+        } catch (err) {
+          console.error('Could not load admin list, sending to main inbox only:', err.message);
+        }
+        break;
+      }
       default:
         return res.status(400).json({ error: `Unknown notification type: ${type}` });
     }
@@ -201,7 +260,7 @@ export default async function handler(req, res) {
       html: email.html,
     });
 
-    console.log(`✅ Notification sent (${type}) to: ${email.to}`);
+    console.log(`✅ Notification sent (${type}) to: ${[].concat(email.to).join(', ')}`);
     return res.status(200).json({ success: true });
   } catch (error) {
     console.error(`❌ notify.js error (type: ${type}):`, error);
@@ -219,3 +278,4 @@ export default async function handler(req, res) {
 // { type: 'dispute_resolved', bookingId, listingTitle, guestEmail, amount, decision }
 // { type: 'business_approved', ownerEmail, businessName, businessType }
 // { type: 'driver_assigned', guestEmail, listingTitle, driverName, driverPhone }
+// { type: 'listing_submitted', listingKind, title, submittedBy, submitterEmail, city, listingId, ownedByUser }
