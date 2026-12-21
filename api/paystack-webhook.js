@@ -943,6 +943,19 @@ const SUPPORT_WHATSAPP_DISPLAY = '+234 814 545 9384';
 const SUPPORT_WHATSAPP_LINK = 'https://wa.me/2348145459384';
 const SUPPORT_LINE_HTML = `<p style="margin: 12px 0 0; font-size: 13px; color: #374151;">Questions? Message us on WhatsApp: <a href="${SUPPORT_WHATSAPP_LINK}" style="color: #0891B2; font-weight: bold;">${SUPPORT_WHATSAPP_DISPLAY}</a></p>`;
 
+// Formats a Firestore Timestamp for the owner's booking alert (Lagos time).
+function ownerDateFmt(ts, withTime = false) {
+  try {
+    const d = ts?.toDate ? ts.toDate() : null;
+    if (!d) return '';
+    return d.toLocaleString('en-GB', {
+      timeZone: 'Africa/Lagos',
+      day: 'numeric', month: 'short', year: 'numeric',
+      ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}),
+    });
+  } catch { return ''; }
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -1611,10 +1624,24 @@ export default async function handler(req, res) {
                 <div style="background: #ECFEFF; border-radius: 16px; padding: 24px;">
                   <p style="margin: 0 0 4px; color: #0891B2; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">New Booking</p>
                   <h2 style="margin: 0 0 16px; color: #0F172A; font-size: 20px;">${bookingData.listingTitle}</h2>
-                  <p style="margin: 0 0 16px; font-size: 14px; color: #374151;">
-                    A guest just paid ₦${Number(amountPaid).toLocaleString()} — you'll receive ₦${Number(ownerPayout).toLocaleString()} once the booking is confirmed.
+                  <table style="width: 100%; margin: 0 0 16px; font-size: 14px; color: #374151; border-collapse: collapse;">
+                    ${isShortlet
+                      ? `<tr><td style="padding: 3px 0;">Check-in</td><td align="right" style="padding: 3px 0; font-weight: 600;">${ownerDateFmt(bookingData.checkInDate)}</td></tr>
+                         <tr><td style="padding: 3px 0;">Check-out</td><td align="right" style="padding: 3px 0; font-weight: 600;">${ownerDateFmt(bookingData.checkOutDate)}</td></tr>
+                         <tr><td style="padding: 3px 0;">Nights</td><td align="right" style="padding: 3px 0; font-weight: 600;">${bookingData.nights || ''}</td></tr>`
+                      : `<tr><td style="padding: 3px 0;">Trip date</td><td align="right" style="padding: 3px 0; font-weight: 600;">${ownerDateFmt(bookingData.tripDateTime, true)}</td></tr>`}
+                    ${bookingData.guestName ? `<tr><td style="padding: 3px 0;">Guest</td><td align="right" style="padding: 3px 0; font-weight: 600;">${bookingData.guestName}</td></tr>` : ''}
+                    ${bookingData.guestPhone ? `<tr><td style="padding: 3px 0;">Guest phone</td><td align="right" style="padding: 3px 0; font-weight: 600;">${bookingData.guestPhone}</td></tr>` : ''}
+                    <tr><td style="padding: 8px 0 3px; border-top: 1px solid #CFFAFE;">You will receive</td><td align="right" style="padding: 8px 0 3px; border-top: 1px solid #CFFAFE; font-weight: 700; color: #0891B2;">₦${Number(ownerPayout).toLocaleString()}</td></tr>
+                  </table>
+                  <p style="margin: 0 0 16px; font-size: 13px; color: #64748B;">
+                    The guest has paid and the money is held safely by OutingStation. It is released to you after the guest confirms their stay, or automatically 48 hours after the confirmation window opens.
                   </p>
                   ${!isShortlet ? '<p style="margin: 0 0 16px; font-size: 13px; color: #92400E; background: #FFFBEB; padding: 10px 14px; border-radius: 8px;">Don\'t forget to assign a driver from your OSB Bookings tab.</p>' : ''}
+                  <a href="https://www.outingstation.com/business?business=${bookingData.agencyId}&section=bookings" style="display: inline-block; background: #0891B2; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 14px; padding: 10px 18px; border-radius: 10px; margin: 0 0 16px;">View this booking</a>
+                  <p style="margin: 0 0 8px; font-size: 13px; color: #B91C1C;">
+                    <b>Can't host?</b> Open the booking and tap <b>"Can't host? Decline this booking"</b>. The guest is refunded in full and you will not be paid for it. Please decline as early as you can.
+                  </p>
                   <p style="margin: 0; font-size: 12px; color: #64748B;">View full details under Bookings in your OSB dashboard.</p>
                 </div>
               </div>

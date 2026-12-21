@@ -477,6 +477,8 @@ export default function OSBDashboard() {
   };
 
   const switchTimeoutRef = useRef(null);
+  // Lets an email link open a specific tab once (e.g. ?section=bookings).
+  const initialSectionRef = useRef(searchParams.get('section'));
 
   const selectBusiness = (id, list = businesses, immediate = false, onDone = null) => {
     const b = list.find(x => x.id === id);
@@ -493,7 +495,8 @@ export default function OSBDashboard() {
 
     const applySwitch = () => {
       setSelectedId(id);
-      setActiveSection('overview');
+      setActiveSection(initialSectionRef.current || 'overview');
+      initialSectionRef.current = null;
       setPricingTiers(b?.pricingTiers || []);
       setHourlyPackages(b?.hourlyPackages || []);
       setSettingsForm(b ? {
