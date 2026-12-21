@@ -303,7 +303,9 @@ function ShortletBookingModal({ shortlet: s, onClose }) {
         createdAt: serverTimestamp(),
       });
       const reference = `SHORTLET-${bookingRef.id}-${Date.now()}`;
-      setPendingBooking({ id: bookingRef.id, reference });
+      // amount is frozen here so the Paystack charge always equals the saved booking,
+      // even if the guest edits the dates/hours after this point.
+      setPendingBooking({ id: bookingRef.id, reference, amount: total });
     } catch (err) {
       console.error('Error creating booking:', err);
       alert('Something went wrong. Please try again.');
@@ -314,7 +316,7 @@ function ShortletBookingModal({ shortlet: s, onClose }) {
   const paystackConfig = pendingBooking ? {
     reference: pendingBooking.reference,
     email: currentUser?.email || '',
-    amount: total * 100,
+    amount: pendingBooking.amount * 100,
     publicKey: import.meta.env.VITE_PAYSTACK_PUBLIC_KEY,
     metadata: {
       custom_fields: [

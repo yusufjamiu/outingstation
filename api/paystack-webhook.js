@@ -938,6 +938,11 @@ function generateBookingConfirmationEmail(bookingData, listingData, type) {
 </html>`;
 }
 
+// Support WhatsApp shown to guests in payment-problem emails. Change here only.
+const SUPPORT_WHATSAPP_DISPLAY = '+234 814 545 9384';
+const SUPPORT_WHATSAPP_LINK = 'https://wa.me/2348145459384';
+const SUPPORT_LINE_HTML = `<p style="margin: 12px 0 0; font-size: 13px; color: #374151;">Questions? Message us on WhatsApp: <a href="${SUPPORT_WHATSAPP_LINK}" style="color: #0891B2; font-weight: bold;">${SUPPORT_WHATSAPP_DISPLAY}</a></p>`;
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -1276,7 +1281,15 @@ export default async function handler(req, res) {
           ? Math.round(Number(bookingData.subtotal))
           : Math.round(amountPaid / 1.08)
       );
-      const platformFee = amountPaid - subtotal;
+      const claimedAmount = Number(bookingData.amount) || 0;
+      // Overpayment: the guest paid more than the booking says it costs.
+      // The booking still confirms, but the extra is NOT counted as our
+      // fee; it is recorded as owed back to the guest and admin is emailed.
+      const OVERPAY_TOLERANCE = 50;
+      const overpaidBy = (claimedAmount > 0 && amountPaid - claimedAmount > OVERPAY_TOLERANCE)
+        ? amountPaid - claimedAmount
+        : 0;
+      const platformFee = amountPaid - overpaidBy - subtotal;
       const ownerPayout = subtotal;
 
       // ─── Underpayment guard ─────────────────────────────────────────
@@ -1285,7 +1298,6 @@ export default async function handler(req, res) {
       // the booking paid: record the problem and tell admin, who decides
       // (refund, or ask the guest to top up).
       const expectedTotal = subtotal + Math.round(subtotal * MIN_SERVICE_FEE_RATE);
-      const claimedAmount = Number(bookingData.amount) || 0;
       const underpaid = amountPaid < expectedTotal - 2 || (claimedAmount > 0 && amountPaid < claimedAmount - 2);
       if (underpaid) {
         console.error(`⚠️ UNDERPAYMENT on booking ${metadata.bookingId}: charged ₦${amountPaid}, expected ₦${expectedTotal} (booking says ₦${claimedAmount}). NOT marked paid.`);
@@ -1319,6 +1331,36 @@ export default async function handler(req, res) {
           });
         } catch (mailErr) {
           console.error('❌ Failed to send mismatch alert email:', mailErr);
+        }
+        // Tell the guest plainly what happened and what to do next.
+        try {
+          const guestMail = nodemailer.createTransport({
+            service: 'gmail',
+            auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD }
+          });
+          await guestMail.sendMail({
+            from: `"OutingStation" <${process.env.GMAIL_USER}>`,
+            replyTo: 'admin@outingstation.com',
+            to: paymentData.customer.email,
+            subject: `Your payment for ${bookingData.listingTitle || 'your booking'} needs attention`,
+            html: `
+              <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
+                <div style="background: #FEF2F2; border-radius: 16px; padding: 24px;">
+                  <h2 style="margin: 0 0 12px; color: #0F172A; font-size: 18px;">Your booking was not confirmed</h2>
+                  <p style="margin: 0 0 12px; font-size: 14px; color: #374151; line-height: 1.6;">
+                    We received a payment of <b>₦${amountPaid.toLocaleString()}</b>, but the booking costs <b>₦${Math.max(expectedTotal, claimedAmount).toLocaleString()}</b>, so we could not confirm it.
+                  </p>
+                  <p style="margin: 0 0 12px; font-size: 14px; color: #374151; line-height: 1.6;">
+                    <b>Your money is safe.</b> Please reply to this email <b>within 7 days</b> with your bank name, account number and account name. We will refund the full ₦${amountPaid.toLocaleString()} within 1 to 3 working days after we receive your details. You can then book again at the correct price.
+                  </p>
+                  ${SUPPORT_LINE_HTML}
+                  <p style="margin: 0; font-size: 12px; color: #64748B;">Booking reference: ${metadata.bookingId}</p>
+                </div>
+              </div>
+            `,
+          });
+        } catch (guestMailErr) {
+          console.error('❌ Failed to send underpayment email to guest:', guestMailErr);
         }
         return res.status(200).json({ success: true, flagged: 'amount_mismatch', bookingId: metadata.bookingId });
       }
@@ -1448,7 +1490,56 @@ export default async function handler(req, res) {
         ownerPayout,
         paymentReference: paymentData.reference,
         paidAt: serverTimestamp(),
+        ...(overpaidBy > 0 ? { overpaidAmount: overpaidBy, overpaymentRefundStatus: 'owed' } : {}),
       });
+      if (overpaidBy > 0) {
+        console.error(`⚠️ OVERPAYMENT on booking ${metadata.bookingId}: paid ₦${amountPaid}, booking ₦${claimedAmount}, extra ₦${overpaidBy}`);
+        try {
+          const om = nodemailer.createTransport({
+            service: 'gmail',
+            auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD }
+          });
+          await om.sendMail({
+            from: `"OutingStation Alerts" <${process.env.GMAIL_USER}>`,
+            to: 'admin@outingstation.com',
+            subject: `💸 Guest overpaid ₦${overpaidBy.toLocaleString()} — ${bookingData.listingTitle || metadata.bookingId}`,
+            html: `
+              <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
+                <div style="background: #FFFBEB; border-radius: 16px; padding: 24px;">
+                  <h2 style="margin: 0 0 12px; color: #0F172A; font-size: 18px;">Booking confirmed, but the guest paid too much</h2>
+                  <p style="margin: 0 0 6px; font-size: 14px; color: #374151;">Booking ID: ${metadata.bookingId}</p>
+                  <p style="margin: 0 0 6px; font-size: 14px; color: #374151;">Guest: ${paymentData.customer.email}</p>
+                  <p style="margin: 0 0 6px; font-size: 14px; color: #374151;">Booking price: ₦${claimedAmount.toLocaleString()}</p>
+                  <p style="margin: 0 0 6px; font-size: 14px; color: #374151;">Paystack charged: ₦${amountPaid.toLocaleString()}</p>
+                  <p style="margin: 0 0 6px; font-size: 16px; color: #B45309; font-weight: bold;">Refund the extra: ₦${overpaidBy.toLocaleString()}</p>
+                  <p style="margin: 12px 0 0; font-size: 12px; color: #64748B;">The booking is confirmed and the owner payout is unchanged. The guest has been emailed to send their bank details; refund the extra by bank transfer.</p>
+                </div>
+              </div>
+            `,
+          });
+          await om.sendMail({
+            from: `"OutingStation" <${process.env.GMAIL_USER}>`,
+            replyTo: 'admin@outingstation.com',
+            to: paymentData.customer.email,
+            subject: `We will refund the extra you paid — ${bookingData.listingTitle || 'your booking'}`,
+            html: `
+              <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
+                <div style="background: #F0F9FF; border-radius: 16px; padding: 24px;">
+                  <p style="margin: 0 0 12px; font-size: 14px; color: #374151; line-height: 1.6;">
+                    Your booking is confirmed. You paid <b>₦${amountPaid.toLocaleString()}</b> but it costs <b>₦${claimedAmount.toLocaleString()}</b>, so <b>₦${overpaidBy.toLocaleString()}</b> is owed back to you.
+                  </p>
+                  <p style="margin: 0; font-size: 14px; color: #374151; line-height: 1.6;">
+                    Please reply to this email <b>within 7 days</b> with your bank name, account number and account name, and we will refund it within 1 to 3 working days after we receive your details.
+                  </p>
+                  ${SUPPORT_LINE_HTML}
+                </div>
+              </div>
+            `,
+          });
+        } catch (overMailErr) {
+          console.error('❌ Failed to send overpayment emails:', overMailErr);
+        }
+      }
       console.log(`✅ Booking ${metadata.bookingId} marked paid — escrow held, agency owed ₦${ownerPayout} once released, platform fee ₦${platformFee}`);
 
       // Confirmation email — fetch the listing for its title/agency
