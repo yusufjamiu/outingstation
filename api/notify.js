@@ -186,6 +186,19 @@ export default async function handler(req, res) {
 
   const { type } = req.body;
 
+  // Map link lookup shares this route too (turns a Google Maps share link
+  // into coordinates for the map card on the website).
+  if (type === 'resolve_map_link') {
+    try {
+      const { resolveMapLink } = await import('./_lib/mapLink.js');
+      const point = await resolveMapLink(req.body.url);
+      return res.status(200).json({ success: !!point, ...(point || {}) });
+    } catch (err) {
+      console.error('❌ resolve_map_link error:', err);
+      return res.status(200).json({ success: false });
+    }
+  }
+
   // Discount codes share this route (keeps us under Vercel's 12-function limit)
   if (typeof type === 'string' && type.startsWith('discount_')) {
     try {

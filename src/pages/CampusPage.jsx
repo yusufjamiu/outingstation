@@ -483,6 +483,9 @@ export default function CampusPage() {
           <p className="text-gray-500 ml-13">
             Events, places, vendors and everything happening on and off campus
           </p>
+          <Link to="/campus-hostels" className="inline-flex items-center gap-2 mt-3 ml-13 px-4 py-2 rounded-xl bg-cyan-50 text-cyan-700 text-sm font-semibold hover:bg-cyan-100 transition">
+            🏠 Private hostels near campus →
+          </Link>
 
           {/* Search */}
           <div className="mt-6 flex gap-3">

@@ -35,6 +35,7 @@ const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
 const GenericCategoryPage = lazy(() => import('./pages/categories/GenericCategoryPage'));
 const CategoryBrowsePage = lazy(() => import('./pages/categories/CategoryBrowsePage'));
 const CampusPage = lazy(() => import('./pages/CampusPage'));
+const CampusHostelsPage = lazy(() => import('./pages/CampusHostelsPage'));
 const CampusEventsPage = lazy(() => import('./pages/categories/CampusEventsPage'));
 const WebinarEventsPage = lazy(() => import('./pages/categories/WebinarEventsPage'));
 const CampusPlacesPage = lazy(() => import('./pages/categories/CampusPlacesPage'));
@@ -89,6 +90,7 @@ const AmbassadorDashboard = lazy(() => import('./pages/ambassador/AmbassadorDash
 const AmbassadorEventForm = lazy(() => import('./pages/ambassador/AmbassadorEventForm'));
 const AmbassadorEvents = lazy(() => import('./pages/ambassador/AmbassadorEvents'));
 const AmbassadorPlaces = lazy(() => import('./pages/ambassador/AmbassadorPlaces'));
+const AmbassadorHostels = lazy(() => import('./pages/ambassador/AmbassadorHostels'));
 const AmbassadorPlaceForm = lazy(() => import('./pages/ambassador/AmbassadorPlaceForm'));
 const AmbassadorVendors = lazy(() => import('./pages/ambassador/AmbassadorVendors'));
 const AmbassadorVendorForm = lazy(() => import('./pages/ambassador/AmbassadorVendorForm'));
@@ -188,6 +190,7 @@ function App() {
                 <Route path="/category/:slug" element={<GenericCategoryPage />} />
                 <Route path="/categories" element={<CategoryBrowsePage />} />
                 <Route path="/campus" element={<CampusPage />} />
+                <Route path="/campus-hostels" element={<CampusHostelsPage />} />
                 <Route path="/campus-events" element={<CampusEventsPage />} />
                 <Route path="/webinar-events" element={<WebinarEventsPage />} />
                 <Route path="/campus-places" element={<CampusPlacesPage />} />
@@ -300,6 +303,12 @@ function App() {
                 <Route path="/ambassador/places" element={
                   <AmbassadorRoute>
                     <AmbassadorPlaces />
+                  </AmbassadorRoute>
+                } />
+
+                <Route path="/ambassador/hostels" element={
+                  <AmbassadorRoute>
+                    <AmbassadorHostels />
                   </AmbassadorRoute>
                 } />
 

@@ -18,6 +18,7 @@ import Footer from '../../components/Footer';
 import VendorStandsSection from '../../components/VendorStandsSection';
 import FreeRegistrationSection from '../../components/FreeRegistrationSection';
 import SessionBookingSection from '../../components/SessionBookingSection';
+import LocationMapCard from '../../components/LocationMapCard';
 import { formatEventDateFull, formatEventTime } from '../../utils/dateTimeHelpers';
 import { PaystackButton } from 'react-paystack';
 import {
@@ -2171,6 +2172,18 @@ export default function EventDetails() {
                       )}
                     </div>
                   </div>
+                  {/* Map preview with distance, walking and driving time.
+                      Hidden for online events, webinars and shortlets (a
+                      shortlet's exact address stays private until booked),
+                      and hides itself if no location can be found. */}
+                  {event.location?.toLowerCase() !== 'online' && event.eventType !== 'webinar' && event.category !== 'Shortlet' &&
+                    (event.mapLocation || event.address || event.location) && (
+                    <LocationMapCard
+                      mapsLink={event.mapLocation}
+                      address={event.address}
+                      city={[event.location, event.city].filter((v, i, a) => v && a.indexOf(v) === i).join(', ')}
+                    />
+                  )}
                   <div className="flex items-start gap-3">
                     <DollarSign size={20} className="text-cyan-500 mt-1 flex-shrink-0" />
                     <div className="flex-1">
