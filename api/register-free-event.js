@@ -1,23 +1,8 @@
-import { initializeApp, getApps } from 'firebase/app';
-import {
-  getFirestore, doc, getDoc, setDoc, updateDoc,
-  increment, serverTimestamp, collection, query, where, getDocs,
-  runTransaction
-} from 'firebase/firestore';
+// Firestore through the dedicated server login (see api/_lib/fsCompat.js)
+import { db, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp, collection, query, where, getDocs, runTransaction } from './_lib/fsCompat.js';
 import { createMailer, sendTicketEmail } from './_lib/ticket-email.js';
 import { resendHandler } from './_lib/resend-tickets.js';
 
-const firebaseConfig = {
-  apiKey: process.env.VITE_FIREBASE_API_KEY,
-  authDomain: process.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.VITE_FIREBASE_APP_ID
-};
-
-const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
-const db = getFirestore(app);
 
 function generateTicketId() {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';

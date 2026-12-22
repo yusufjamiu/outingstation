@@ -891,7 +891,7 @@ const SubmitEventPage = () => {
           if (isPlace && !form.externalTicketLink.trim()) e.externalTicketLink = 'Ticket link is required';
         }
       }
-      if (isPrivateEvent) {
+      if (isPrivateEvent || (isEvent && form.isFree === 'no' && form.wantOutingstationTicketing === 'yes')) {
         customQuestions.forEach((q, i) => {
           if (!q.label?.trim()) e[`question_${i}_label`] = 'Question text is required';
           if (q.type === 'select' && (!q.options || q.options.filter(o => o.trim()).length === 0)) e[`question_${i}_options`] = 'Add at least one option';
@@ -963,7 +963,7 @@ const SubmitEventPage = () => {
         })) : [];
 
         const isFreeRegistration = isEvent && form.isFree === 'yes' && form.useFreeRegistration;
-        const questionsApply = isFreeRegistration || isPrivateEvent;
+        const questionsApply = isFreeRegistration || isPrivateEvent || (isEvent && form.isFree === 'no' && form.wantOutingstationTicketing === 'yes');
         const questionsData = questionsApply ? customQuestions.map((q, i) => ({
           id: q.id || `q_${i + 1}`, label: q.label.trim(), type: q.type,
           options: (q.options || []).map(o => o.trim()).filter(Boolean), required: !!q.required,
@@ -1679,6 +1679,12 @@ const SubmitEventPage = () => {
                     </FormField>
                   )}
 
+                  {isEvent && form.wantOutingstationTicketing === 'yes' && !isPrivateEvent && (
+                    <FormField label="Questions for buyers" hint="Optional — ask buyers anything extra before they pay (e.g. T-shirt size, dietary needs)">
+                      <CustomQuestionBuilder questions={customQuestions} onChange={setCustomQuestions} />
+                    </FormField>
+                  )}
+
                   {isEvent && form.wantOutingstationTicketing === 'yes' && (
                     <div className="border-2 border-emerald-100 rounded-2xl p-5 bg-gradient-to-br from-emerald-50/50 to-cyan-50/50 space-y-4">
                       <div className="flex items-center gap-2 mb-1">
@@ -1859,7 +1865,7 @@ const SubmitEventPage = () => {
                 </div>
               )}
 
-              {(isPrivateEvent || (isEvent && form.isFree === 'yes' && form.useFreeRegistration)) && customQuestions.length > 0 && (
+              {(isPrivateEvent || (isEvent && form.isFree === 'yes' && form.useFreeRegistration) || (isEvent && form.isFree === 'no' && form.wantOutingstationTicketing === 'yes')) && customQuestions.length > 0 && (
                 <div className="border-2 border-cyan-100 rounded-2xl p-4">
                   <p className="text-sm font-black text-gray-800 mb-3 flex items-center gap-2">
                     <UserPlus size={16} className="text-cyan-600" /> {isPrivateEvent ? 'Guest Questions' : 'Custom Questions'}

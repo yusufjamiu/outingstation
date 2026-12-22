@@ -312,6 +312,17 @@ async function distributeAmbassadorCommission(eventData, eventId, serviceFee, qu
 // (string fallback / custom_fields array / flat object) — experience
 // fields added to all three so extraction stays consistent regardless
 // of how Paystack happens to serialize a given payload.
+// Buyer's answers to the organizer's questions (paid events). Keep only
+// plain short strings so nothing odd ends up on the ticket.
+function cleanAnswers(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (typeof v === 'string' && v.trim()) out[String(k).slice(0, 40)] = v.trim().slice(0, 300);
+  }
+  return Object.keys(out).length ? out : null;
+}
+
 function extractMetadata(paymentData) {
   let rawMetadata = paymentData.metadata || {};
 
@@ -447,6 +458,7 @@ function extractMetadata(paymentData) {
       bookingId,
       guestCount: parseInt(guestCount) || 1,
       pricePerPerson: parseInt(pricePerPerson) || 0,
+      customAnswers: cleanAnswers(rawMetadata.custom_answers),
     };
   }
 
@@ -480,6 +492,7 @@ function extractMetadata(paymentData) {
     bookingId: rawMetadata.booking_id || rawMetadata.bookingId || null,
     guestCount: parseInt(rawMetadata.guest_count || rawMetadata.guestCount) || 1,
     pricePerPerson: parseInt(rawMetadata.price_per_person || rawMetadata.pricePerPerson) || 0,
+    customAnswers: cleanAnswers(rawMetadata.custom_answers),
   };
 }
 
@@ -1929,6 +1942,7 @@ export default async function handler(req, res) {
       // only set for group-code purchases). Stamped here so "My Tickets"
       // can split Public vs Private cleanly without a second lookup.
       isPrivateEvent: eventData.visibility === 'private',
+      customAnswers: metadata.customAnswers || {},
     };
 
     await setDoc(doc(db, 'tickets', ticketId), ticketData);

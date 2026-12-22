@@ -591,7 +591,7 @@ export default function ManageEvent() {
 
     const headers = isFreeRegistration
       ? ['Ticket ID', 'Buyer Name', 'Email', 'Phone', 'Group Size', 'Guest Names', ...customQuestions.map(q => q.label), 'Registered On', 'Checked In']
-      : ['Ticket ID', 'Buyer Name', 'Email', 'Tier', 'Quantity', 'Ticket Price', 'Service Fee', 'Total Paid', 'Purchase Date', 'Checked In'];
+      : ['Ticket ID', 'Buyer Name', 'Email', 'Tier', 'Quantity', 'Ticket Price', 'Service Fee', 'Total Paid', 'Purchase Date', 'Checked In', ...customQuestions.map(q => q.label)];
 
     const rows = filteredTickets.map(ticket => {
       if (isFreeRegistration) {
@@ -621,7 +621,8 @@ export default function ManageEvent() {
         ticket.purchasedAt?.seconds
           ? new Date(ticket.purchasedAt.seconds * 1000).toLocaleDateString()
           : 'N/A',
-        ticket.checkedIn ? 'Yes' : 'No'
+        ticket.checkedIn ? 'Yes' : 'No',
+        ...customQuestions.map(q => ticket.customAnswers?.[q.id] || '')
       ];
     });
 
@@ -1566,7 +1567,7 @@ export default function ManageEvent() {
                   {/* ✅ NEW — one column per custom question, so every
                       attendee's answers are visible directly in the table
                       without needing to click anything */}
-                  {isFreeRegistration && (event.customQuestions || []).map(q => (
+                  {(event.customQuestions || []).length > 0 && (event.customQuestions || []).map(q => (
                     <th key={q.id} className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider max-w-[160px]">
                       {q.label}
                     </th>
@@ -1594,7 +1595,7 @@ export default function ManageEvent() {
                   <tr>
                     <td colSpan={
                       2 // Ticket ID + Buyer Info
-                      + (isFreeRegistration ? (event.customQuestions || []).length : 0)
+                      + (event.customQuestions || []).length
                       + (hasTierData ? 1 : 0)
                       + 1 // Quantity/Group Size
                       + (!isFreeRegistration ? 1 : 0) // Total Paid
@@ -1639,7 +1640,7 @@ export default function ManageEvent() {
                       </td>
                       {/* ✅ NEW — one answer cell per custom question, always
                           visible for every attendee (no toggle needed) */}
-                      {isFreeRegistration && (event.customQuestions || []).map(q => (
+                      {(event.customQuestions || []).map(q => (
                         <td key={q.id} className="px-6 py-4 max-w-[160px]">
                           <span className="text-sm text-gray-700">
                             {ticket.customAnswers?.[q.id] || <span className="text-gray-300 italic">—</span>}

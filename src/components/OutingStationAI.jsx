@@ -211,7 +211,7 @@ async function fetchAllCatalog(userCity) {
 
   // Services (Event Hall, DJ, MC, Caterer, Decorator, Photographer, Musician, etc.)
   try {
-    const bizSnap = await getDocs(collection(db, 'businesses'));
+    const bizSnap = await getDocs(query(collection(db, 'businesses'), where('status', '==', 'approved')));
     const allBiz = bizSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(b => b.status === 'approved');
 
     catalogCache.services = allBiz

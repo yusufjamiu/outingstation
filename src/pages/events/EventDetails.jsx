@@ -16,7 +16,7 @@ import { useAuth } from '../../context/AuthContext';
 import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
 import VendorStandsSection from '../../components/VendorStandsSection';
-import FreeRegistrationSection from '../../components/FreeRegistrationSection';
+import FreeRegistrationSection, { CustomQuestionField } from '../../components/FreeRegistrationSection';
 import SessionBookingSection from '../../components/SessionBookingSection';
 import LocationMapCard from '../../components/LocationMapCard';
 import { formatEventDateFull, formatEventTime } from '../../utils/dateTimeHelpers';
@@ -579,6 +579,8 @@ const TicketPurchaseSection = ({ event, currentUser, navigate, onPurchaseComplet
   const [buyerEmail, setBuyerEmail] = useState(currentUser?.email || '');
   const [buyerPhone, setBuyerPhone] = useState('');
   const [quantity, setQuantity] = useState(1);
+  const buyerQuestions = event.customQuestions || [];
+  const [answers, setAnswers] = useState({});
   // Discount code (checked by the server at /api/notify)
   const [discountInput, setDiscountInput] = useState('');
   const [discount, setDiscount] = useState(null); // { code, perTicket }
@@ -761,6 +763,13 @@ const TicketPurchaseSection = ({ event, currentUser, navigate, onPurchaseComplet
       toast.error('Please enter your name, email, and phone number');
       return;
     }
+    for (const q of buyerQuestions) {
+      const a = (answers[q.id] || '').trim();
+      if (q.required && !a) { toast.error(`Please answer: ${q.label}`); return; }
+      if (a && q.type === 'email' && !/^\S+@\S+\.\S+$/.test(a)) { toast.error(`Please enter a valid email for: ${q.label}`); return; }
+      if (a && q.type === 'phone' && a.replace(/\D/g, '').length < 7) { toast.error(`Please enter a valid phone number for: ${q.label}`); return; }
+      if (a && q.type === 'number' && Number.isNaN(Number(a))) { toast.error(`Please enter a number for: ${q.label}`); return; }
+    }
     if (quantity < 1) { toast.error('Please select at least 1 ticket'); return; }
     if (quantity > ticketsRemaining) {
       toast.error(`Only ${ticketsRemaining} tickets remaining`);
@@ -797,6 +806,11 @@ const TicketPurchaseSection = ({ event, currentUser, navigate, onPurchaseComplet
       total_amount: finalTotal,
       discount_code: discount ? discount.code : null,
       group_code: invitedGroup ? invitedGroup.code : null,
+      custom_answers: buyerQuestions.length > 0
+        ? Object.fromEntries(buyerQuestions
+            .filter(q => (answers[q.id] || '').trim())
+            .map(q => [q.id, String(answers[q.id]).trim().slice(0, 300)]))
+        : null,
     },
   };
 
@@ -875,6 +889,15 @@ const TicketPurchaseSection = ({ event, currentUser, navigate, onPurchaseComplet
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-400 focus:border-transparent" />
           </div>
         </div>
+
+        {buyerQuestions.length > 0 && (
+          <div className="space-y-3 mb-4 pt-3 border-t border-gray-100">
+            {buyerQuestions.map(q => (
+              <CustomQuestionField key={q.id} question={q} value={answers[q.id]}
+                onChange={(v) => setAnswers(prev => ({ ...prev, [q.id]: v }))} />
+            ))}
+          </div>
+        )}
 
         {creditsMessage && (
           <>
@@ -1517,7 +1540,7 @@ export default function EventDetails() {
           // fetch by that string never matches.
           if (!bizDoc.exists() && slug) {
             const shareCode = slug.includes('-') ? slug.split('-').pop() : slug;
-            const codeQuery = await getDocs(query(collection(db, 'businesses'), where('shareCode', '==', shareCode)));
+            const codeQuery = await getDocs(query(collection(db, 'businesses'), where('shareCode', '==', shareCode), where('status', '==', 'approved')));
             if (!codeQuery.empty) bizDoc = codeQuery.docs[0];
           }
           if (bizDoc.exists()) {
@@ -2181,6 +2204,7 @@ export default function EventDetails() {
                     <LocationMapCard
                       mapsLink={event.mapLocation}
                       address={event.address}
+                      name={event.title}
                       city={[event.location, event.city].filter((v, i, a) => v && a.indexOf(v) === i).join(', ')}
                     />
                   )}

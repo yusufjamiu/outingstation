@@ -8,6 +8,7 @@
 const ALLOWED_HOSTS = [
   'maps.app.goo.gl', 'goo.gl', 'g.co',
   'google.com', 'www.google.com', 'maps.google.com', 'google.com.ng', 'www.google.com.ng',
+  'consent.google.com',
 ];
 
 function parseCoords(url) {
@@ -57,6 +58,13 @@ export async function resolveMapLink(link) {
     if (!loc) return null;
     url = new URL(loc, url).toString();
     if (!hostAllowed(url)) return null;
+    // Google sometimes sends a cookie-consent page first; the real map
+    // link is inside its "continue" parameter.
+    if (new URL(url).hostname === 'consent.google.com') {
+      const cont = new URL(url).searchParams.get('continue');
+      if (!cont || !hostAllowed(cont)) return null;
+      url = cont;
+    }
     const p = parseCoords(url);
     if (p) return p;
   }

@@ -579,7 +579,7 @@ export default function AdminEventForm() {
         : [];
 
       // ✅ NEW — normalize custom questions for storage
-      const questionsData = ticketingOption === 'free_registration'
+      const questionsData = (ticketingOption === 'free_registration' || ticketingOption === 'outingstation')
         ? customQuestions.map((q, i) => ({
             id: q.id || `q_${i + 1}`,
             label: q.label.trim(),
@@ -629,7 +629,7 @@ export default function AdminEventForm() {
         ticketTiers: tiersData,
         // ✅ NEW — free registration fields
         maxGroupSize: !isOpportunity && ticketingOption === 'free_registration' ? maxGroupSize : null,
-        customQuestions: !isOpportunity && ticketingOption === 'free_registration' ? questionsData : [],
+        customQuestions: !isOpportunity && (ticketingOption === 'free_registration' || ticketingOption === 'outingstation') ? questionsData : [],
         campusSubCategory: formData.eventType === 'campus' && formData.subCategory === 'places'
           ? (formData.campusSubCategory || '') : '',
         campusEventCategory: formData.eventType === 'campus' && formData.subCategory !== 'places'
@@ -1023,6 +1023,13 @@ export default function AdminEventForm() {
                     </div>
                   </label>
                 </div>
+
+                {ticketingOption === 'outingstation' && (
+                  <div className="mb-3 p-4 border rounded-lg bg-gray-50">
+                    <label className="block text-sm font-medium mb-2">Questions for buyers (optional)</label>
+                    <CustomQuestionBuilder questions={customQuestions} onChange={setCustomQuestions} />
+                  </div>
+                )}
 
                 {/* ✅ NEW — Free Registration option */}
                 <div className="mb-3">

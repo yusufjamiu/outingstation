@@ -57,7 +57,7 @@ async function pointFromLink(link) {
 
 async function pointFromAddress(query) {
   try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`);
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ng&q=${encodeURIComponent(query)}`);
     const list = await res.json();
     if (Array.isArray(list) && list.length) return { lat: parseFloat(list[0].lat), lng: parseFloat(list[0].lon) };
   } catch (e) {
@@ -103,7 +103,7 @@ const userIcon = L.divIcon({
   html: '<div style="width:20px;height:20px;border-radius:50%;background:#2563EB;border:3px solid #fff;box-shadow:0 0 6px rgba(0,0,0,.4)"></div>',
 });
 
-export default function LocationMapCard({ mapsLink, address, city, accent = '#06B6D4' }) {
+export default function LocationMapCard({ mapsLink, address, city, name, accent = '#06B6D4' }) {
   const [dest, setDest] = useState(null); // { lat, lng, exact }
   const [resolving, setResolving] = useState(true);
   const [user, setUser] = useState(null);
@@ -114,7 +114,7 @@ export default function LocationMapCard({ mapsLink, address, city, accent = '#06
   // ── find the pin ──
   useEffect(() => {
     let cancelled = false;
-    const key = `${mapsLink || ''}|${address || ''}|${city || ''}`;
+    const key = `${mapsLink || ''}|${address || ''}|${city || ''}|${name || ''}`;
     (async () => {
       if (memoryCache.has(key)) {
         if (!cancelled) { setDest(memoryCache.get(key)); setResolving(false); }
@@ -126,17 +126,35 @@ export default function LocationMapCard({ mapsLink, address, city, accent = '#06
         if (p) result = { ...p, exact: true };
       }
       if (!result) {
-        const q = [address, city, 'Nigeria'].filter((v) => v && String(v).trim()).join(', ');
-        if ((address || '').trim() || (city || '').trim()) {
+        // Try the most specific search first, then looser ones.
+        const clean = (v) => (v ? String(v).trim() : '');
+        const addr = clean(address);
+        const place = clean(name);
+        const town = clean(city);
+        const noNumber = addr.replace(/^\s*\d+[a-zA-Z]?\s*,?\s*/, '');
+        const tries = [
+          [addr, town],
+          [noNumber, town],
+          [place, addr],
+          [place, town],
+        ]
+          .map((parts) => parts.filter(Boolean).join(', '))
+          .filter((q, i, a) => q && a.indexOf(q) === i);
+        for (const q of tries) {
           const p = await pointFromAddress(q);
-          if (p) result = { ...p, exact: false };
+          if (p) { result = { ...p, exact: false }; break; }
+        }
+        // last resort: the town itself, clearly labelled as an area
+        if (!result && town) {
+          const p = await pointFromAddress(town);
+          if (p) result = { ...p, exact: false, area: true };
         }
       }
       memoryCache.set(key, result);
       if (!cancelled) { setDest(result); setResolving(false); }
     })();
     return () => { cancelled = true; };
-  }, [mapsLink, address, city]);
+  }, [mapsLink, address, city, name]);
 
   // ── where is the visitor ──
   const askLocation = () => {
@@ -190,7 +208,7 @@ export default function LocationMapCard({ mapsLink, address, city, accent = '#06
         <div ref={mapEl} style={{ height: 190, width: '100%' }} />
         {!dest.exact && (
           <span className="absolute top-2 left-2 z-[500] bg-white/90 text-gray-600 text-[11px] font-semibold px-2.5 py-1 rounded-full">
-            Approximate location
+            {dest.area ? 'Approximate area' : 'Approximate location'}
           </span>
         )}
       </div>

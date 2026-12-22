@@ -434,6 +434,7 @@ export default function EventSubmissionsPage() {
       eventDoc.ticketingEnabled = true;
       eventDoc.ticketingOption = 'outingstation';
       eventDoc.hasOutingStationTicketing = true;
+      eventDoc.customQuestions = submission.customQuestions || [];
       eventDoc.serviceFeeType = ticketingOverride.serviceFeeType || 'fixed';
       eventDoc.serviceFeeAmount = parseFloat(ticketingOverride.serviceFeeAmount) || 100;
 

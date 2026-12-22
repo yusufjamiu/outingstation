@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Menu, Plus, Edit, Trash2, Eye, EyeOff, MapPin, Search } from 'lucide-react';
 import { AdminSidebar } from '../../components/AdminSidebar';
-import { collection, getDocs, deleteDoc, doc, updateDoc, query, where, serverTimestamp } from 'firebase/firestore';
+import { collection, getDocs, deleteDoc, doc, updateDoc, addDoc, query, where, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
 
 // ✅ NEW — same Nigerian states list used across the app (mobile city
@@ -63,6 +63,35 @@ export default function AdminPlaces() {
       });
       setClaims(prev => prev.filter(x => x.id !== c.id));
       if (approve) loadPlaces();
+
+      // Tell the person who claimed it: in-app notification + email.
+      // Failures here never undo the decision.
+      try {
+        await addDoc(collection(db, 'notifications'), {
+          userId: c.userId,
+          title: approve ? 'Your claim was approved 🎉' : 'Your claim was not approved',
+          message: approve
+            ? `${c.placeTitle} is now yours. You can edit it any time.`
+            : `We could not confirm your claim for ${c.placeTitle}. Contact us if you think this is a mistake.`,
+          type: 'claim_decided',
+          eventId: c.placeId,
+          read: false,
+          createdAt: serverTimestamp(),
+        });
+      } catch (e) { console.error('claim notification failed:', e); }
+      if (c.email) {
+        fetch('/api/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'claim_decided',
+            claimantEmail: c.email,
+            claimantName: c.name || '',
+            placeTitle: c.placeTitle || 'your place',
+            approved: approve,
+          }),
+        }).catch(err => console.error('notify (claim_decided) failed:', err));
+      }
     } catch (err) {
       console.error(err);
       alert('Could not save. Try again.');

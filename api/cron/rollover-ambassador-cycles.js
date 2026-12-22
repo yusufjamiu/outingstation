@@ -1,20 +1,6 @@
-import { initializeApp, getApps } from 'firebase/app';
-import {
-  getFirestore, collection, query, where, getDocs,
-  doc, getDoc, updateDoc, setDoc, serverTimestamp
-} from 'firebase/firestore';
+// Firestore through the dedicated server login (see api/_lib/fsCompat.js)
+import { db, collection, query, where, getDocs, doc, getDoc, updateDoc, setDoc, serverTimestamp } from '../_lib/fsCompat.js';
 
-const firebaseConfig = {
-  apiKey: process.env.VITE_FIREBASE_API_KEY,
-  authDomain: process.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.VITE_FIREBASE_APP_ID
-};
-
-const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
-const db = getFirestore(app);
 
 // ✅ CHANGED — plan change: this is now pure referral tracking, not a
 // payout engine. No tiers, no ₦ amounts, no payment status. Ambassadors

@@ -90,6 +90,30 @@ function buildDisputeResolvedEmail({ bookingId, listingTitle, guestEmail, amount
   };
 }
 
+const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function buildClaimDecidedEmail({ claimantEmail, claimantName, placeTitle, approved }) {
+  const place = escHtml(placeTitle);
+  const name = escHtml(claimantName || 'there');
+  return {
+    to: claimantEmail,
+    from: `"OutingStation" <${process.env.GMAIL_USER}>`,
+    subject: approved ? `✅ ${placeTitle} is now yours on OutingStation` : `Update on your claim for ${placeTitle}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
+        <div style="background: #ECFEFF; border-radius: 16px; padding: 28px;">
+          <h1 style="margin: 0 0 10px; color: #0F172A; font-size: 22px;">${approved ? 'Your claim was approved 🎉' : 'Your claim was not approved'}</h1>
+          <p style="margin: 0 0 12px; color: #475569; font-size: 14px;">Hi ${name},</p>
+          <p style="margin: 0; color: #334155; font-size: 14px; line-height: 1.6;">
+            ${approved
+              ? `<strong>${place}</strong> is now linked to your account. Open OutingStation to update its photos, details and contacts any time.`
+              : `We could not confirm that you own <strong>${place}</strong>. If you think this is a mistake, reply to this email with proof of ownership and we will look again.`}
+          </p>
+        </div>
+      </div>`,
+  };
+}
+
 function buildBusinessApprovedEmail({ ownerEmail, businessName, businessType }) {
   const isListingType = businessType === 'Shortlet' || businessType === 'Ride Provider';
   const nextStepLabel = businessType === 'Shortlet'
@@ -236,6 +260,14 @@ export default async function handler(req, res) {
           return res.status(400).json({ error: 'Missing required fields' });
         }
         email = buildBusinessApprovedEmail(req.body);
+        break;
+      }
+      case 'claim_decided': {
+        const { claimantEmail, placeTitle } = req.body;
+        if (!claimantEmail || !placeTitle) {
+          return res.status(400).json({ error: 'Missing required fields' });
+        }
+        email = buildClaimDecidedEmail(req.body);
         break;
       }
       case 'driver_assigned': {

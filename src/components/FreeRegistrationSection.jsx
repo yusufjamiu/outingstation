@@ -30,7 +30,7 @@ function GuestBlock({ index, guest, onChange }) {
 
 // ─── Custom question field ────────────────────────────────────────────────
 
-function CustomQuestionField({ question, value, onChange }) {
+export function CustomQuestionField({ question, value, onChange }) {
   if (question.type === 'select') {
     return (
       <div>
