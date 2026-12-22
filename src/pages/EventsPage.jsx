@@ -61,6 +61,38 @@ const EmptyState = ({ onReset }) => (
   </div>
 );
 
+// ── helpers so every event shows up and every filter reads the right field ──
+const toDate = (v) => {
+  if (!v) return null;
+  const d = v.toDate ? v.toDate() : new Date(v);
+  return isNaN(d.getTime()) ? null : d;
+};
+const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const eventStart = (e) => toDate(e.date) || toDate(e.startDate);
+const eventEnd = (e) => toDate(e.endDate) || eventStart(e);
+const norm = (v) => String(v || '').toLowerCase().replace(/^#/, '').replace(/\s+/g, ' ').trim();
+
+// An event is still "on" if it hasn't finished yet. Multi-day events stay
+// until their LAST day; recurring/permanent events and events with no date
+// at all always show.
+const isStillOn = (e) => {
+  if (e.eventDuration === 'recurring' || e.eventDuration === 'permanent') return true;
+  const end = eventEnd(e);
+  if (!end) return true;
+  return startOfDay(end) >= startOfDay(new Date());
+};
+
+const eventPrice = (e) => {
+  const tiers = Array.isArray(e.ticketTiers) ? e.ticketTiers.map(t => Number(t.price) || 0) : [];
+  if (e.hasTicketTiers && tiers.length) return Math.min(...tiers);
+  if (typeof e.ticketPrice === 'number') return e.ticketPrice;
+  if (typeof e.price === 'number') return e.price;
+  return 0;
+};
+// Free = free registration, or marked free with no price.
+const isFreeEvent = (e) =>
+  e.ticketingOption === 'free_registration' || (e.isFree === true && eventPrice(e) <= 0);
+
 export default function EventsPage() {
   const { currentUser } = useAuth();
   const [events, setEvents] = useState([]);
@@ -99,10 +131,10 @@ export default function EventsPage() {
         )
         .map(e => ({
           ...e,
-          _date: e.date?.toDate ? e.date.toDate() : new Date(e.date),
+          _date: eventStart(e),
         }))
-        .filter(e => e._date >= new Date(new Date().setHours(0, 0, 0, 0)))
-        .sort((a, b) => a._date - b._date);
+        .filter(isStillOn)
+        .sort((a, b) => (a._date ? a._date.getTime() : Infinity) - (b._date ? b._date.getTime() : Infinity));
       setEvents(all);
     } catch (err) {
       console.error('Error loading events:', err);
@@ -144,23 +176,28 @@ export default function EventsPage() {
     // city filter, so "FCT (Abuja)" still matches an event whose city is
     // just "Abuja".
     if (city !== 'All Cities') {
+      // the city can be stored in city, location or address, so look in all
       const q = city.toLowerCase().replace(' (abuja)', '');
-      result = result.filter(e => (e.city || '').toLowerCase().includes(q));
+      result = result.filter(e =>
+        [e.city, e.location, e.address].some(v => String(v || '').toLowerCase().includes(q)) ||
+        (city === 'FCT (Abuja)' && [e.city, e.location, e.address].some(v => /abuja|fct/i.test(String(v || ''))))
+      );
     }
-    if (category !== 'All') result = result.filter(e => e.category === category || e.eventCategory === category);
-    if (price === 'Free') result = result.filter(e => {
-      const hasTicketing = e.ticketingOption === 'external' || e.hasOutingStationTicketing === true || e.ticketingEnabled === true;
-      const hasPrice = (typeof e.ticketPrice === 'number' && e.ticketPrice > 0) || (typeof e.price === 'number' && e.price > 0);
-      return !hasTicketing && !hasPrice && e.isFree === true;
-    });
-    if (price === 'Paid') result = result.filter(e => {
-      const hasTicketing = e.ticketingOption === 'external' || e.hasOutingStationTicketing === true || e.ticketingEnabled === true;
-      const hasPrice = (typeof e.ticketPrice === 'number' && e.ticketPrice > 0) || (typeof e.price === 'number' && e.price > 0);
-      return hasTicketing || hasPrice || e.isFree !== true;
-    });
+    if (category !== 'All') {
+      const c = norm(category);
+      result = result.filter(e => [e.category, e.eventCategory].some(v => norm(v) === c));
+    }
+    if (price === 'Free') result = result.filter(isFreeEvent);
+    if (price === 'Paid') result = result.filter(e => !isFreeEvent(e));
     if (date) {
-      const selected = new Date(date);
-      result = result.filter(e => e._date?.toDateString() === selected.toDateString());
+      // match the picked day, including any day inside a multi-day event
+      const picked = startOfDay(new Date(date + 'T00:00:00'));
+      result = result.filter(e => {
+        const start = eventStart(e);
+        const end = eventEnd(e);
+        if (!start) return false;
+        return startOfDay(start) <= picked && picked <= startOfDay(end || start);
+      });
     }
     setFiltered(result);
     setPage(1);
@@ -276,6 +313,9 @@ export default function EventsPage() {
                 let isFree = false;
                 if (priceValue !== null) {
                   priceLabel = `₦${Number(priceValue).toLocaleString()}`;
+                } else if (isFreeEvent(event)) {
+                  priceLabel = 'Free';
+                  isFree = true;
                 } else if (hasTicketing) {
                   priceLabel = 'Get Ticket';
                 } else if (event.isFree === true) {
