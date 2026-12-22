@@ -699,6 +699,74 @@ const SubmitEventPage = () => {
 
   const totalSteps = S.total;
 
+  // ─── Drafts (saved on this device, so a half-filled form isn't lost) ──
+  // Bank details are never saved in the draft.
+  const DRAFT_KEY = 'osb_submit_draft_v1';
+  const [pendingDraft, setPendingDraft] = useState(() => {
+    try {
+      const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+      if (!d || !d.listingType || Date.now() - (d.savedAt || 0) > 14 * 24 * 3600 * 1000) return null;
+      return d;
+    } catch { return null; }
+  });
+  const [draftSavedAt, setDraftSavedAt] = useState(0);
+
+  const continueDraft = () => {
+    const d = pendingDraft;
+    if (!d) return;
+    setListingType(d.listingType);
+    setForm(p => ({ ...p, ...(d.form || {}), agreedToTerms: false }));
+    setEventImages(d.eventImages || []);
+    setVendorImages(d.vendorImages || []);
+    setSchoolIdImage(d.schoolIdImage || []);
+    setTicketTiers(d.ticketTiers || []);
+    setMaxGroupSize(d.maxGroupSize || 1);
+    setCustomQuestions(d.customQuestions || []);
+    setGroupCodes(d.groupCodes || []);
+    setStep(typeof d.step === 'number' ? d.step : 1);
+    setPendingDraft(null);
+  };
+  const discardDraft = () => {
+    try { localStorage.removeItem(DRAFT_KEY); } catch {}
+    setPendingDraft(null);
+  };
+
+  useEffect(() => {
+    if (pendingDraft || submitSuccess || !listingType || step === 0) return;
+    const hasContent = form.eventTitle || form.shopName || form.organizerName || form.eventDescription || form.vendorDescription;
+    if (!hasContent) return;
+    const t = setTimeout(() => {
+      try {
+        const { accountName, accountNumber, bankName, agreedToTerms, ...safeForm } = form;
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({
+          savedAt: Date.now(), listingType, step, form: safeForm,
+          eventImages, vendorImages, schoolIdImage, ticketTiers,
+          maxGroupSize, customQuestions, groupCodes,
+        }));
+        setDraftSavedAt(Date.now());
+      } catch { /* storage full or blocked: skip silently */ }
+    }, 800);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listingType, step, form, eventImages, vendorImages, schoolIdImage, ticketTiers, maxGroupSize, customQuestions, groupCodes, pendingDraft, submitSuccess]);
+
+  useEffect(() => {
+    if (submitSuccess) { try { localStorage.removeItem(DRAFT_KEY); } catch {} }
+  }, [submitSuccess]);
+
+  const draftBanner = pendingDraft ? (
+    <div className="mb-6 bg-amber-50 border-2 border-amber-200 rounded-2xl p-4">
+      <p className="font-bold text-amber-900 text-sm">You have an unfinished draft</p>
+      <p className="text-xs text-amber-800 mt-0.5">
+        {pendingDraft.form?.eventTitle || pendingDraft.form?.shopName || 'Untitled'} · saved {new Date(pendingDraft.savedAt).toLocaleDateString()}
+      </p>
+      <div className="flex gap-2 mt-3">
+        <button onClick={continueDraft} className="px-4 py-2 rounded-xl bg-cyan-500 text-white text-sm font-bold">Continue draft</button>
+        <button onClick={discardDraft} className="px-4 py-2 rounded-xl border-2 border-gray-200 text-sm text-gray-600 bg-white">Start over</button>
+      </div>
+    </div>
+  ) : null;
+
   const stepNames = (() => {
     if (isVendor) return { 1:'Your Info', 2:'Shop Details', 3:'University & ID', 4:'Shop Photos', 5:'Review & Submit' };
     if (isPlace)  return { 1:'Your Info', 2:'Place Details', 3:'Operating Hours', 4:'Location', 5:'Entry Fee', 6:'Photos', 7:'Review & Submit' };
@@ -1071,6 +1139,7 @@ const SubmitEventPage = () => {
     return (
       <div ref={topRef} className="min-h-screen bg-gradient-to-br from-gray-50 to-cyan-50 py-12 px-4">
         <div className="max-w-lg mx-auto">
+          {draftBanner}
           <div className="text-center mb-10">
             <h1 className="text-4xl md:text-5xl font-black text-gray-900 mb-3 leading-tight">
               List on<br />
@@ -1123,6 +1192,7 @@ const SubmitEventPage = () => {
     return (
       <div ref={topRef} className="min-h-screen bg-gradient-to-br from-gray-50 to-cyan-50 py-12 px-4">
         <div className="max-w-lg mx-auto">
+          {draftBanner}
           <button onClick={() => { setStep(0); setListingType(''); }}
             className="w-10 h-10 rounded-xl bg-white border-2 border-gray-200 flex items-center justify-center hover:border-cyan-400 transition mb-8 shadow-sm">
             <ChevronLeft size={18} className="text-gray-600" />
@@ -1172,6 +1242,7 @@ const SubmitEventPage = () => {
   return (
     <div ref={topRef} className="min-h-screen bg-gradient-to-br from-gray-50 to-cyan-50 py-10 px-4">
       <div className="max-w-xl mx-auto">
+        {draftBanner}
         <div className="flex items-center gap-3 mb-6">
           <button onClick={back} className="w-10 h-10 rounded-xl bg-white border-2 border-gray-200 flex items-center justify-center hover:border-cyan-400 transition flex-shrink-0 shadow-sm">
             <ChevronLeft size={18} className="text-gray-600" />
@@ -1797,7 +1868,7 @@ const SubmitEventPage = () => {
                     {customQuestions.map((q, i) => (
                       <div key={i} className="py-2 px-3 bg-gray-50 rounded-xl">
                         <p className="text-sm font-bold text-gray-800">{q.label} {q.required && <span className="text-red-500">*</span>}</p>
-                        <p className="text-xs text-gray-500">{q.type === 'select' ? `Options: ${q.options.join(', ')}` : q.type === 'yes_no' ? 'Yes / No' : 'Short text'}</p>
+                        <p className="text-xs text-gray-500">{({ select: `Options: ${q.options.join(', ')}`, checkboxes: `Tick many: ${q.options.join(', ')}`, yes_no: 'Yes / No', long_text: 'Long answer', number: 'Number', email: 'Email', phone: 'Phone number', date: 'Date' })[q.type] || 'Short text'}</p>
                       </div>
                     ))}
                   </div>
@@ -1858,6 +1929,7 @@ const SubmitEventPage = () => {
           isSubmitting={isSubmitting} />
 
         <p className="text-center text-xs text-gray-400 mt-4">Step {step} of {totalSteps} · Review within 24–48 hours</p>
+        {draftSavedAt > 0 && <p className="text-center text-xs text-emerald-600 mt-1">Draft saved on this device</p>}
       </div>
 
       {showTerms && (

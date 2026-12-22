@@ -64,13 +64,46 @@ function CustomQuestionField({ question, value, onChange }) {
       </div>
     );
   }
+  if (question.type === 'checkboxes') {
+    // Stored as one string, e.g. "Rice, Beans", so everything downstream
+    // (guest list, CSV export) keeps working unchanged.
+    const picked = (value || '').split(', ').filter(Boolean);
+    const toggle = (opt) => {
+      const next = picked.includes(opt) ? picked.filter(p => p !== opt) : [...picked, opt];
+      onChange(next.join(', '));
+    };
+    return (
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          {question.label} {question.required && <span className="text-red-500">*</span>}
+        </label>
+        <div className="space-y-1.5">
+          {(question.options || []).filter(Boolean).map((opt, i) => (
+            <label key={i} className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <input type="checkbox" checked={picked.includes(opt)} onChange={() => toggle(opt)}
+                className="w-4 h-4 text-cyan-500 border-gray-300 rounded" />
+              {opt}
+            </label>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  const cls = 'w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-400 outline-none';
+  const label = (
+    <label className="block text-sm font-medium text-gray-700 mb-1">
+      {question.label} {question.required && <span className="text-red-500">*</span>}
+    </label>
+  );
+  if (question.type === 'long_text') {
+    return <div>{label}<textarea rows={3} value={value || ''} onChange={(e) => onChange(e.target.value)} className={cls} /></div>;
+  }
+  const inputType = { number: 'number', email: 'email', phone: 'tel', date: 'date' }[question.type] || 'text';
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">
-        {question.label} {question.required && <span className="text-red-500">*</span>}
-      </label>
-      <input type="text" value={value || ''} onChange={(e) => onChange(e.target.value)}
-        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-400 outline-none" />
+      {label}
+      <input type={inputType} inputMode={question.type === 'number' ? 'decimal' : undefined}
+        value={value || ''} onChange={(e) => onChange(e.target.value)} className={cls} />
     </div>
   );
 }
@@ -247,6 +280,19 @@ export default function FreeRegistrationSection({ event, currentUser, onRegistra
     for (const q of customQuestions) {
       if (q.required && !answers[q.id]) {
         toast.error(`Please answer: ${q.label}`);
+        return;
+      }
+      const a = (answers[q.id] || '').trim();
+      if (a && q.type === 'email' && !/^\S+@\S+\.\S+$/.test(a)) {
+        toast.error(`Please enter a valid email for: ${q.label}`);
+        return;
+      }
+      if (a && q.type === 'phone' && a.replace(/\D/g, '').length < 7) {
+        toast.error(`Please enter a valid phone number for: ${q.label}`);
+        return;
+      }
+      if (a && q.type === 'number' && Number.isNaN(Number(a))) {
+        toast.error(`Please enter a number for: ${q.label}`);
         return;
       }
     }

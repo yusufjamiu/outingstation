@@ -1180,7 +1180,7 @@ export default function EventSubmissionsPage() {
                         <div key={i} className="py-2.5 px-3 bg-gray-50 rounded-xl border border-gray-100">
                           <p className="text-sm font-bold text-gray-800">{q.label} {q.required && <span className="text-red-500">*</span>}</p>
                           <p className="text-xs text-gray-500 mt-0.5">
-                            {q.type === 'select' ? `Options: ${q.options.join(', ')}` : q.type === 'yes_no' ? 'Yes / No' : 'Short text'}
+                            {({ select: `Options: ${q.options.join(', ')}`, checkboxes: `Tick many: ${q.options.join(', ')}`, yes_no: 'Yes / No', long_text: 'Long answer', number: 'Number', email: 'Email', phone: 'Phone number', date: 'Date' })[q.type] || 'Short text'}
                           </p>
                         </div>
                       ))}

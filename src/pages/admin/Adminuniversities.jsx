@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Menu, Plus, Edit, Trash2, GraduationCap, X, Save, Upload } from 'lucide-react';
+import { Menu, Plus, Edit, Trash2, GraduationCap, X, Save, Upload, Video, BadgeCheck, Home } from 'lucide-react';
 import { AdminSidebar } from '../../components/AdminSidebar';
-import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc } from 'firebase/firestore';
+import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, where } from 'firebase/firestore';
 import { db } from '../../firebase';
 
 export default function AdminUniversities() {
@@ -10,6 +10,82 @@ export default function AdminUniversities() {
   const [editingUniversity, setEditingUniversity] = useState(null);
   const [universities, setUniversities] = useState([]);
   const [uploadingUniImage, setUploadingUniImage] = useState(null);
+
+  // Moments posted on behalf of a university. They belong to the
+  // university, so they stay here even if the ambassador is removed or
+  // their account is deleted.
+  const [momentsUni, setMomentsUni] = useState(null);
+  const [moments, setMoments] = useState([]);
+  const [momentsLoading, setMomentsLoading] = useState(false);
+
+  const openMoments = async (uni) => {
+    setMomentsUni(uni);
+    setMoments([]);
+    setMomentsLoading(true);
+    try {
+      const snap = await getDocs(query(collection(db, 'outings'), where('universityId', '==', uni.id)));
+      const list = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      setMoments(list);
+    } catch (err) {
+      console.error('Error loading moments:', err);
+    }
+    setMomentsLoading(false);
+  };
+
+  // Private hostels listed by this university's ambassador(s). Admin can
+  // hide a listing from students, show it again, or delete it.
+  const [hostelsUni, setHostelsUni] = useState(null);
+  const [hostels, setHostels] = useState([]);
+  const [hostelsLoading, setHostelsLoading] = useState(false);
+
+  const openHostels = async (uni) => {
+    setHostelsUni(uni);
+    setHostels([]);
+    setHostelsLoading(true);
+    try {
+      const snap = await getDocs(query(collection(db, 'hostels'), where('universityId', '==', uni.id)));
+      const list = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      setHostels(list);
+    } catch (err) {
+      console.error('Error loading hostels:', err);
+    }
+    setHostelsLoading(false);
+  };
+
+  const toggleHostelHidden = async (h) => {
+    const next = !h.hiddenByAdmin;
+    try {
+      await updateDoc(doc(db, 'hostels', h.id), { hiddenByAdmin: next });
+      setHostels(prev => prev.map(x => x.id === h.id ? { ...x, hiddenByAdmin: next } : x));
+    } catch (err) {
+      console.error(err);
+      alert('Could not update. Try again.');
+    }
+  };
+
+  const deleteHostel = async (id) => {
+    if (!window.confirm('Delete this hostel? This cannot be undone.')) return;
+    try {
+      await deleteDoc(doc(db, 'hostels', id));
+      setHostels(prev => prev.filter(x => x.id !== id));
+    } catch (err) {
+      console.error(err);
+      alert('Could not delete. Try again.');
+    }
+  };
+
+  const deleteMoment = async (id) => {
+    if (!window.confirm('Delete this Moment? This cannot be undone.')) return;
+    try {
+      await deleteDoc(doc(db, 'outings', id));
+      setMoments(prev => prev.filter(m => m.id !== id));
+    } catch (err) {
+      console.error(err);
+      alert('Could not delete. Try again.');
+    }
+  };
 
   // ✅ NEW — acronym added (e.g. "UNILAG", "UI", "OAU"). Required so it's
   // always available for Home's student nav chip and the signup/settings
@@ -181,6 +257,19 @@ export default function AdminUniversities() {
     }
   };
 
+  // Grey tick = official campus account. Shown next to the university's
+  // name on its Moments posts in the app. Turned on/off here only.
+  const toggleVerified = async (uni) => {
+    const next = !uni.verified;
+    try {
+      await updateDoc(doc(db, 'universities', uni.id), { verified: next });
+      setUniversities(prev => prev.map(u => u.id === uni.id ? { ...u, verified: next } : u));
+    } catch (err) {
+      console.error(err);
+      alert('Could not update. Try again.');
+    }
+  };
+
   const handleDelete = async (id) => {
     if (window.confirm('Delete this university?')) {
       await deleteDoc(doc(db, 'universities', id));
@@ -260,14 +349,39 @@ export default function AdminUniversities() {
                 <div className="p-4">
                   <div className="flex items-start justify-between mb-2">
                     <div className="flex-1">
-                      <h3 className="text-lg font-bold text-gray-900 mb-1">{uni.name}</h3>
+                      <h3 className="text-lg font-bold text-gray-900 mb-1 flex items-center gap-1.5">
+                        {uni.name}
+                        {uni.verified && <BadgeCheck size={18} className="text-slate-500 flex-shrink-0" />}
+                      </h3>
                       <p className="text-sm text-gray-600 mb-1">{uni.location}</p>
                       <p className="text-xs text-gray-400 font-mono">{uni.slug}</p>
                     </div>
                   </div>
 
                   {/* Action Buttons */}
+                  <button
+                    onClick={() => toggleVerified(uni)}
+                    className={`w-full mt-3 flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition text-sm font-medium ${uni.verified ? 'bg-slate-600 text-white hover:bg-slate-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                  >
+                    <BadgeCheck size={16} />
+                    {uni.verified ? 'Verified (tap to remove)' : 'Mark as verified'}
+                  </button>
+
                   <div className="flex gap-2 mt-4 pt-4 border-t">
+                    <button
+                      onClick={() => openHostels(uni)}
+                      className="flex-1 flex items-center justify-center gap-2 px-3 py-2 text-sky-600 bg-sky-50 rounded-lg hover:bg-sky-100 transition"
+                    >
+                      <Home size={16} />
+                      <span className="text-sm font-medium">Hostels</span>
+                    </button>
+                    <button
+                      onClick={() => openMoments(uni)}
+                      className="flex-1 flex items-center justify-center gap-2 px-3 py-2 text-purple-600 bg-purple-50 rounded-lg hover:bg-purple-100 transition"
+                    >
+                      <Video size={16} />
+                      <span className="text-sm font-medium">Moments</span>
+                    </button>
                     <button 
                       onClick={() => handleOpenModal(uni)} 
                       className="flex-1 flex items-center justify-center gap-2 px-3 py-2 text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition"
@@ -297,6 +411,90 @@ export default function AdminUniversities() {
           )}
         </div>
       </main>
+
+      {hostelsUni && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between px-5 py-4 border-b sticky top-0 bg-white">
+              <div>
+                <h3 className="font-bold text-lg">{hostelsUni.acronym || hostelsUni.name} Private Hostels</h3>
+                <p className="text-xs text-gray-500">{hostelsUni.name}</p>
+              </div>
+              <button onClick={() => setHostelsUni(null)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={18} /></button>
+            </div>
+            <div className="p-5">
+              {hostelsLoading ? (
+                <p className="text-sm text-gray-500">Loading...</p>
+              ) : hostels.length === 0 ? (
+                <p className="text-sm text-gray-500">No hostels listed for this university yet.</p>
+              ) : (
+                <div className="space-y-3">
+                  {hostels.map(h => {
+                    const thumb = (h.images && h.images[0]) || '';
+                    return (
+                      <div key={h.id} className="flex gap-3 border rounded-xl p-3">
+                        {thumb ? <img src={thumb} alt="" className="w-20 h-20 rounded-lg object-cover flex-shrink-0" /> : <div className="w-20 h-20 rounded-lg bg-gray-100 flex-shrink-0" />}
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold text-gray-900 truncate">{h.name}</p>
+                          <p className="text-xs text-gray-600">₦{Number(h.price || 0).toLocaleString()} / year · {h.roomType} · {h.gender}</p>
+                          <p className="text-xs text-gray-500 truncate">{h.area}</p>
+                          <p className="text-xs mt-1">
+                            <span className={h.status === 'rented' ? 'text-red-600 font-semibold' : 'text-green-600 font-semibold'}>{h.status === 'rented' ? 'Rented' : 'Available'}</span>
+                            {h.hiddenByAdmin && <span className="ml-2 text-gray-500 font-semibold">Hidden by admin</span>}
+                            {h.ambassadorName && <span className="ml-2 text-gray-400">by {h.ambassadorName}</span>}
+                          </p>
+                        </div>
+                        <div className="flex flex-col gap-1 self-start">
+                          <button onClick={() => toggleHostelHidden(h)} className="px-2 py-1 text-xs rounded-lg bg-gray-100 hover:bg-gray-200">{h.hiddenByAdmin ? 'Show' : 'Hide'}</button>
+                          <button onClick={() => deleteHostel(h.id)} className="px-2 py-1 text-xs rounded-lg text-red-600 bg-red-50 hover:bg-red-100">Delete</button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {momentsUni && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between px-5 py-4 border-b sticky top-0 bg-white">
+              <div>
+                <h3 className="font-bold text-lg">{momentsUni.acronym || momentsUni.name} Moments</h3>
+                <p className="text-xs text-gray-500">{momentsUni.name}</p>
+              </div>
+              <button onClick={() => setMomentsUni(null)} className="p-2 hover:bg-gray-100 rounded-lg"><X size={18} /></button>
+            </div>
+            <div className="p-5">
+              {momentsLoading ? (
+                <p className="text-sm text-gray-500">Loading...</p>
+              ) : moments.length === 0 ? (
+                <p className="text-sm text-gray-500">No Moments posted for this university yet.</p>
+              ) : (
+                <div className="space-y-3">
+                  {moments.map(m => {
+                    const thumb = m.thumbnailUrl || (m.imageUrls && m.imageUrls[0]) || '';
+                    return (
+                      <div key={m.id} className="flex gap-3 border rounded-xl p-3">
+                        {thumb ? <img src={thumb} alt="" className="w-20 h-20 rounded-lg object-cover flex-shrink-0" /> : <div className="w-20 h-20 rounded-lg bg-gray-100 flex-shrink-0" />}
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-bold text-purple-600">{m.postType === 'video' ? 'Video' : 'Photos'}</p>
+                          <p className="text-sm text-gray-800 line-clamp-2">{m.caption || 'No caption'}</p>
+                          <p className="text-xs text-gray-400 mt-1">{m.createdAt?.seconds ? new Date(m.createdAt.seconds * 1000).toLocaleDateString() : ''} · {m.likeCount || 0} likes · {m.viewCount || 0} views</p>
+                        </div>
+                        <button onClick={() => deleteMoment(m.id)} className="self-start p-2 text-red-500 hover:bg-red-50 rounded-lg"><Trash2 size={16} /></button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* MODAL */}
       {showModal && (

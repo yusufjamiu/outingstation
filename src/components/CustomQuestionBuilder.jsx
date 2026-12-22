@@ -1,12 +1,19 @@
 import { Plus, Trash2, User, Mail, Phone, Lock } from 'lucide-react';
 
-const MAX_QUESTIONS = 15;
+const MAX_QUESTIONS = 30;
 
 const QUESTION_TYPES = [
   { value: 'text', label: 'Short Text' },
   { value: 'select', label: 'Multiple Choice' },
   { value: 'yes_no', label: 'Yes / No' },
+  { value: 'long_text', label: 'Long Answer' },
+  { value: 'number', label: 'Number' },
+  { value: 'email', label: 'Email' },
+  { value: 'phone', label: 'Phone Number' },
+  { value: 'date', label: 'Date' },
+  { value: 'checkboxes', label: 'Tick Many (checkboxes)' },
 ];
+const HAS_OPTIONS = ['select', 'checkboxes'];
 
 export default function CustomQuestionBuilder({ questions, onChange }) {
   const addQuestion = () => {
@@ -34,7 +41,7 @@ export default function CustomQuestionBuilder({ questions, onChange }) {
   const updateQuestionType = (index, newType) => {
     onChange(questions.map((q, i) => {
       if (i !== index) return q;
-      const options = newType === 'select' && q.options.length === 0
+      const options = HAS_OPTIONS.includes(newType) && q.options.length === 0
         ? ['', '']
         : q.options;
       return { ...q, type: newType, options };
@@ -138,7 +145,7 @@ export default function CustomQuestionBuilder({ questions, onChange }) {
               </div>
             </div>
 
-            {q.type === 'select' && (
+            {HAS_OPTIONS.includes(q.type) && (
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-2">Answer Options</label>
                 <div className="space-y-2">
