@@ -18,7 +18,7 @@
 // nothing else about either request shape changes.
 
 // Firestore through the dedicated server login (see api/_lib/fsCompat.js)
-import { db, doc, getDoc, updateDoc, serverTimestamp } from './_lib/fsCompat.js';
+import { db, doc, getDoc, setDoc, updateDoc, serverTimestamp } from './_lib/fsCompat.js';
 
 
 // ─── initialize — starts a Paystack transaction, called before checkout ───
@@ -104,7 +104,9 @@ async function handleCreateRecipient(req, res) {
   if (!businessSnap.exists()) {
     return res.status(404).json({ error: 'Business not found' });
   }
-  const business = businessSnap.data();
+  const privateSnap = await getDoc(doc(db, 'businesses', businessId, 'private', 'details'));
+  const privateData = privateSnap.exists() ? privateSnap.data() : {};
+  const business = { ...businessSnap.data(), ...privateData };
 
   const { bankAccountNumber, bankCode, bankName, accountName, businessName } = business;
 
@@ -160,11 +162,12 @@ async function handleCreateRecipient(req, res) {
   await updateDoc(businessRef, {
     recipientCode,
     recipientCodeUpdatedAt: serverTimestamp(),
-    // Tracked so the idempotency check above can tell whether a
-    // *new* bank account was saved since this recipient was created,
-    // and correctly re-create rather than silently reuse a stale one.
-    recipientLastAccountNumber: bankAccountNumber,
   });
+  // Tracked so the idempotency check above can tell whether a new bank
+  // account was saved since this recipient was created. Kept private.
+  await setDoc(doc(db, 'businesses', businessId, 'private', 'details'), {
+    recipientLastAccountNumber: bankAccountNumber,
+  }, { merge: true });
 
   console.log(`✅ Transfer recipient created for business ${businessId}: ${recipientCode}`);
 

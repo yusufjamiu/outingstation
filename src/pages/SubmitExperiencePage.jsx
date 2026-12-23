@@ -4,6 +4,7 @@
 // contact info is collected directly in the form (Step 1), and every
 // submission goes to admin for individual review, same as events.
 import React, { useState, useRef, useEffect } from 'react';
+import MapPinPicker from '../components/MapPinPicker';
 import { useNavigate } from 'react-router-dom';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -600,6 +601,7 @@ export default function SubmitExperiencePage() {
               </FormField>
               <FormField label="Google Maps Link" hint="Optional but recommended">
                 <StyledInput type="url" name="mapsLink" value={form.mapsLink} onChange={handle} placeholder="https://maps.google.com/..." />
+                <MapPinPicker value={form.mapsLink} onPick={(link) => set('mapsLink', link)} />
               </FormField>
             </div>
           )}

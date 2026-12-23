@@ -5,6 +5,7 @@
 // as rented / available again, or removed. Goes live straight away.
 
 import { useState, useEffect } from 'react';
+import MapPinPicker from '../../components/MapPinPicker';
 import { Menu, Plus, Home, X, Trash2, Edit, Upload } from 'lucide-react';
 import { AmbassadorSidebar } from '../../components/AmbassadorSidebar';
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, where, serverTimestamp } from 'firebase/firestore';
@@ -236,7 +237,7 @@ export default function AmbassadorHostels() {
               <div><label className="block text-sm font-medium mb-1">Room type</label><div className="flex flex-wrap gap-2">{ROOM_TYPES.map((r) => <button type="button" key={r} onClick={() => set('roomType', r)} className={chip(form.roomType === r)}>{r}</button>)}</div></div>
               <div><label className="block text-sm font-medium mb-1">Who is it for?</label><div className="flex flex-wrap gap-2">{GENDERS.map((g) => <button type="button" key={g} onClick={() => set('gender', g)} className={chip(form.gender === g)}>{g}</button>)}</div></div>
               <div><label className="block text-sm font-medium mb-1">Area or street *</label><input className={inputCls} value={form.area} onChange={(e) => set('area', e.target.value)} placeholder="e.g. Behind main gate, Ayetoro Road" /></div>
-              <div><label className="block text-sm font-medium mb-1">Google Maps link <span className="text-gray-400 font-normal">(best way to show the exact spot)</span></label><input className={inputCls} value={form.mapsLink} onChange={(e) => set('mapsLink', e.target.value)} placeholder="Open the hostel in Google Maps, tap Share, paste the link" /></div>
+              <div><label className="block text-sm font-medium mb-1">Google Maps link <span className="text-gray-400 font-normal">(best way to show the exact spot)</span></label><input className={inputCls} value={form.mapsLink} onChange={(e) => set('mapsLink', e.target.value)} placeholder="Open the hostel in Google Maps, tap Share, paste the link" /><MapPinPicker value={form.mapsLink} onPick={(link) => set('mapsLink', link)} /></div>
               <div><label className="block text-sm font-medium mb-1">Distance from campus</label><input className={inputCls} value={form.distance} onChange={(e) => set('distance', e.target.value)} placeholder="e.g. 5 min walk" /></div>
               <div><label className="block text-sm font-medium mb-1">What's included</label><div className="flex flex-wrap gap-2">{AMENITIES.map((a) => <button type="button" key={a} onClick={() => toggleAmenity(a)} className={chip(form.amenities.includes(a))}>{a}</button>)}</div></div>
               <div><label className="block text-sm font-medium mb-1">Description</label><textarea rows={4} className={inputCls} value={form.description} onChange={(e) => set('description', e.target.value)} placeholder="Rooms available, rules, anything students should know" /></div>

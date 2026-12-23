@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { collection, query, where, getDocs, doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
+import { getBusinessPrivate } from '../../utils/businessPrivate';
 import { Wallet, MapPin, Car, CheckCircle2 } from 'lucide-react';
 
 // Money page: payouts to owners and refunds to guests.
@@ -54,7 +55,7 @@ export default function AdminPayouts() {
           try {
             const bizDoc = await getDoc(doc(db, 'businesses', agencyId));
             if (bizDoc.exists()) {
-              const biz = bizDoc.data();
+              const biz = { ...bizDoc.data(), ...(await getBusinessPrivate(agencyId)) };
               // ✅ FIXED — was substituting the literal string 'Not set'
               // as a stand-in VALUE whenever bankName/bankAccountNumber
               // were missing, which meant the object below was always

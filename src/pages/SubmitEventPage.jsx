@@ -1,5 +1,6 @@
 // SubmitEventPage.jsx — Multi-step wizard with Cloudinary upload + Ticket Tiers + Bank Account
 import React, { useState, useEffect, useRef } from 'react';
+import MapPinPicker from '../components/MapPinPicker';
 import { useLocation } from 'react-router-dom';
 import { collection, addDoc, serverTimestamp, getDocs } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -1528,6 +1529,7 @@ const SubmitEventPage = () => {
               </FormField>
               <FormField label="Google Maps Link" hint="Optional but recommended">
                 <StyledInput type="url" name="mapsLink" value={form.mapsLink} onChange={handle} placeholder="https://maps.google.com/..." />
+                <MapPinPicker value={form.mapsLink} onPick={(link) => set('mapsLink', link)} />
               </FormField>
             </div>
           )}

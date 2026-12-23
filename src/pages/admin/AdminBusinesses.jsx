@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Menu, Store, CheckCircle, XCircle, Clock, Phone, MapPin, DollarSign, Landmark } from 'lucide-react';
 import { AdminSidebar } from '../../components/AdminSidebar';
 import { collection, getDocs, doc, updateDoc, deleteDoc, query, where, writeBatch } from 'firebase/firestore';
+import { mergePrivate, moveLegacyToPrivate } from '../../utils/businessPrivate';
 import { db } from '../../firebase';
 import toast from 'react-hot-toast';
 
@@ -108,8 +109,10 @@ export default function AdminBusinesses() {
     setLoading(true);
     try {
       const snap = await getDocs(collection(db, 'businesses'));
-      const list = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      const base = snap.docs.map(d => ({ id: d.id, ...d.data() }))
         .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      await moveLegacyToPrivate(base);
+      const list = await mergePrivate(base);
       setBusinesses(list);
     } catch (err) {
       console.error('Error loading businesses:', err);

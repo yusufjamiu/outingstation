@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
+import MapPinPicker from '../../components/MapPinPicker';
 import { PaystackButton } from 'react-paystack';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { collection, query, where, getDocs, doc, updateDoc, addDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
+import { mergePrivate, savePrivate } from '../../utils/businessPrivate';
 import { useAuth } from '../../context/AuthContext';
 import OSBSidebar from '../../components/OSBSidebar';
 import SwitchingOverlay from '../../components/SwitchingOverlay';
@@ -453,7 +455,7 @@ export default function OSBDashboard() {
     setLoading(true);
     try {
       const snap = await getDocs(query(collection(db, 'businesses'), where('ownerId', '==', currentUser.uid)));
-      const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const list = await mergePrivate(snap.docs.map(d => ({ id: d.id, ...d.data() })));
       setBusinesses(list);
       if (list.length > 0) {
         // honor ?business={id} from the URL (set when navigating here
@@ -1101,8 +1103,8 @@ export default function OSBDashboard() {
     const field = type === 'gov' ? 'govIdUrl' : 'cacUrl';
     const statusField = type === 'gov' ? 'govIdStatus' : 'cacStatus';
     try {
+      await savePrivate(selectedBusiness.id, { [field]: url });
       await updateDoc(doc(db, 'businesses', selectedBusiness.id), {
-        [field]: url,
         [statusField]: 'pending',
       });
       setBusinesses(prev => prev.map(b => b.id === selectedBusiness.id ? { ...b, [field]: url, [statusField]: 'pending' } : b));
@@ -2082,6 +2084,7 @@ export default function OSBDashboard() {
                 <label className="block text-xs font-bold text-gray-600 mb-1">Google Maps Link</label>
                 <input type="url" value={listingForm.mapsLink} onChange={e => setListingForm(p => ({ ...p, mapsLink: e.target.value }))}
                   placeholder="https://maps.google.com/..." className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+                <MapPinPicker value={listingForm.mapsLink} onPick={(link) => setListingForm(p => ({ ...p, mapsLink: link }))} />
               </div>
 
               <label className="flex items-center gap-3 cursor-pointer">

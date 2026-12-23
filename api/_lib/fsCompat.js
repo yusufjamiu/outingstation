@@ -58,6 +58,7 @@ export const query = fs.query;
 export const where = fs.where;
 export const serverTimestamp = fs.serverTimestamp;
 export const increment = fs.increment;
+export const deleteField = fs.deleteField;
 
 // Anything that actually talks to Firestore signs in first.
 export const getDoc = async (...a) => { await ensureAuth(); return fs.getDoc(...a); };

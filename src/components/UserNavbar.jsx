@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import ThemeToggle from './ThemeToggle';
 import { Link, useNavigate } from 'react-router-dom';
 import { Search, Bell, Menu, X } from 'lucide-react';
 import { collection, query, where, orderBy, limit, onSnapshot, updateDoc, doc } from 'firebase/firestore';
@@ -108,6 +109,8 @@ export function UserNavbar({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-4 ml-2 sm:ml-6">
+          <ThemeToggle className="mr-1" />
+
           {/* Notifications Dropdown */}
           <div className="relative">
             <button 

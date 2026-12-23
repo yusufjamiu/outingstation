@@ -41,6 +41,9 @@ const WebinarEventsPage = lazy(() => import('./pages/categories/WebinarEventsPag
 const CampusPlacesPage = lazy(() => import('./pages/categories/CampusPlacesPage'));
 const CampusVendorPage = lazy(() => import('./pages/CampusVendorPage'));
 const ManageEventsPage = lazy(() => import('./pages/ManageEventsPage'));
+const MomentsPage = lazy(() => import('./pages/MomentsPage'));
+const AdminGreetings = lazy(() => import('./pages/admin/AdminGreetings'));
+const GreetingPopup = lazy(() => import('./components/GreetingPopup'));
 const ContactUs = lazy(() => import('./pages/ContactUs'));
 const TermsOfService = lazy(() => import('./pages/TermsOfService'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
@@ -175,6 +178,7 @@ function App() {
           <div className="App">
             <ToastContainer />
             <OutingStationAI />
+            <Suspense fallback={null}><GreetingPopup /></Suspense>
             <Suspense fallback={<RouteLoadingFallback />}>
               <Routes>
                 {/* PUBLIC ROUTES */}
@@ -198,6 +202,8 @@ function App() {
                 <Route path="/city/:city" element={<CityEventsPage />} />
                 <Route path="/event/:id" element={<EventDetails />} />
                 <Route path="/e/:slug" element={<EventDetails />} />
+                <Route path="/moments" element={<MomentsPage />} />
+                <Route path="/o/:slug" element={<MomentsPage />} />
                 <Route path="/contact" element={<ContactUs />} />
                 <Route path="/terms" element={<TermsOfService />} />
                 <Route path="/privacy" element={<PrivacyPolicy />} />
@@ -542,6 +548,11 @@ function App() {
                 <Route path="/admin/businesses" element={
                   <AdminRoute>
                     <AdminBusinesses />
+                  </AdminRoute>
+                } />
+                <Route path="/admin/greetings" element={
+                  <AdminRoute>
+                    <AdminGreetings />
                   </AdminRoute>
                 } />
                 {/* NEW - Outings/Moments monitoring + moderation. */}

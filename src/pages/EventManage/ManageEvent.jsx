@@ -7,6 +7,15 @@ import {
   Lock, Plus, Trash2, Copy, Link as LinkIcon, Send
 } from 'lucide-react';
 import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
+
+// Why a paid ticket was flagged at purchase time (set by the payment server).
+const FLAG_REASONS = {
+  paused_tier: 'Bought a ticket type that was paused',
+  paused_event: 'Bought while sales were paused',
+  bad_discount_code: 'Used a discount code that is not valid',
+  price_mismatch: 'Paid a different price than the ticket price',
+  underpaid: 'Paid less than the ticket price',
+};
 import { db } from '../../firebase';
 import PublicNavbar from '../../components/PublicNavbar';
 import Footer from '../../components/Footer';
@@ -1556,6 +1565,22 @@ export default function ManageEvent() {
           </div>
         </div>
 
+        {/* Tickets that need the organizer's attention */}
+        {tickets.some(t => t.flagged) && (
+          <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
+            <p className="text-sm font-bold text-amber-800">
+              {tickets.filter(t => t.flagged).length} ticket{tickets.filter(t => t.flagged).length === 1 ? '' : 's'} need a look
+            </p>
+            <ul className="mt-2 space-y-1">
+              {tickets.filter(t => t.flagged).map(t => (
+                <li key={t.id} className="text-xs text-amber-800">
+                  <span className="font-semibold">{t.buyerName}</span> ({t.ticketId}): {FLAG_REASONS[t.flagged] || 'Flagged at purchase'}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {/* Tickets Table */}
         <div className="bg-white rounded-xl shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
@@ -1626,6 +1651,9 @@ export default function ManageEvent() {
                           {/* ✅ NEW — flags registrations whose email didn't send */}
                           {ticket.emailStatus === 'failed' && (
                             <p className="text-xs text-red-500 mt-0.5" title={ticket.emailError || ''}>⚠️ Email failed to send</p>
+                          )}
+                          {ticket.flagged && (
+                            <p className="text-xs text-amber-600 mt-0.5">⚠️ {FLAG_REASONS[ticket.flagged] || 'Flagged at purchase'}</p>
                           )}
                           {ticket.buyerPhone && (
                             <p className="text-xs text-gray-400">{ticket.buyerPhone}</p>

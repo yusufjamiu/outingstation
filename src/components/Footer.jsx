@@ -1,4 +1,5 @@
 import React from 'react';
+import ThemeToggle from './ThemeToggle';
 import { Link } from 'react-router-dom';
 import { Twitter, Linkedin, Facebook, Instagram } from 'lucide-react';
 import OutingStation from '../assets/image.png';
@@ -51,6 +52,7 @@ function Footer() {
                 <h3 className="font-bold text-lg mb-4">Explore</h3>
                 <ul className="space-y-2 text-sm text-white/90">
                   <li><Link to="/events" className="hover:text-white transition">Browse Events</Link></li>
+                  <li><Link to="/moments" className="hover:text-white transition">Moments</Link></li>
                   <li><Link to="/categories" className="hover:text-white transition">Categories</Link></li>
                   <li><Link to="/campus-events" className="hover:text-white transition">University Events</Link></li>
                   <li><Link to="/webinar-events" className="hover:text-white transition">Virtual & Webinar Events</Link></li>
@@ -93,6 +95,7 @@ function Footer() {
             <Link to="/terms" className="hover:text-white transition">Terms of Service</Link>
             <Link to="/privacy" className="hover:text-white transition">Privacy Policy</Link>
             <Link to="/cookies" className="hover:text-white transition">Cookie Policy</Link>
+            <ThemeToggle onColor showLabel className="!p-0 !text-sm" />
           </div>
         </div>
 

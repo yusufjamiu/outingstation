@@ -5,7 +5,7 @@ import SEO from '../../components/SEO';
 import {
   Calendar, Clock, MapPin, DollarSign, Users, Share2, Heart,
   ExternalLink, Mail, Phone, Globe, Bookmark, ArrowLeft,
-  CheckCircle, Navigation, Ticket, CreditCard, Lock, Layers, MessageCircle
+  CheckCircle, Navigation, Ticket, CreditCard, Lock, Layers, MessageCircle, BadgeCheck
 } from 'lucide-react';
 import {
   doc, getDoc, collection, getDocs,
@@ -1901,7 +1901,14 @@ export default function EventDetails() {
 )}
 
               <div className="flex items-start justify-between mb-6">
-                <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 flex-1">{event.title}</h1>
+                <div className="flex-1">
+                  <h1 className="text-3xl sm:text-4xl font-bold text-gray-900">{event.title}</h1>
+                  {isPlace && event.isSelfListed !== false && (
+                    <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700">
+                      <BadgeCheck size={13} /> Verified Owner
+                    </span>
+                  )}
+                </div>
                 <div className="flex gap-2 ml-4">
                   <button onClick={handleSaveToggle}
                     className={`p-3 rounded-full transition ${saved ? 'bg-red-50 text-red-500' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>

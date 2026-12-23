@@ -15,6 +15,8 @@ import OutingStation from '../assets/OutingStation.png';
 import googlePlayBadge from '../assets/google-play.png';
 import appStoreBadge from '../assets/app-store.svg';
 
+import ThemeToggle from './ThemeToggle';
+
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.outingstation&pcampaignid=web_share';
 // ✅ NEW — iOS is genuinely live now, was previously disabled/grayed out
 // with a "99% Ready" badge and "final review" messaging that's no longer
@@ -33,6 +35,7 @@ const DISCOVER_ITEMS = [
   { icon: Store,          label: 'Marketplace',    to: '/marketplace',    live: true  },
   { icon: Briefcase,      label: 'Opportunities',  to: '/opportunities',  live: false },
   { icon: Sparkles, label: 'Experiences', to: '/experiences', live: true },
+  { icon: Sparkles, label: 'Moments', to: '/moments', live: true },
 ];
 
 const PLAN_ITEMS = [
@@ -264,6 +267,7 @@ export default function Navbar() {
           </div>
 
           <div className="hidden lg:flex items-center gap-2 absolute right-0">
+            <ThemeToggle />
             <button
               onClick={() => window.dispatchEvent(new CustomEvent('open-outing-ai'))}
               className="flex items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-cyan-500 transition px-3 py-1.5 rounded-full hover:bg-cyan-50"
@@ -400,6 +404,7 @@ export default function Navbar() {
                 <Compass size={16} />
                 Ask Outing AI
               </button>
+              <div className="mt-2 flex justify-center"><ThemeToggle showLabel /></div>
             </div>
 
             {currentUser && (

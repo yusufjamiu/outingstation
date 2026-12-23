@@ -23,6 +23,7 @@
 // money fields. Same function names as before. Needs FIREBASE_SERVICE_ACCOUNT.
 import { db, doc, getDoc, updateDoc, deleteDoc, serverTimestamp, collection, query, where, getDocs } from './_lib/fsCompat.js';
 import nodemailer from 'nodemailer';
+import { sweepBusinessPrivate } from './_lib/businessPrivate.js';
 
 // ✅ Mirrors the exact policy tiers established throughout this build —
 // osb_shortlet_manage_screen.dart's Cancellation Policy step,
@@ -336,6 +337,7 @@ export default async function handler(req, res) {
     if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
+    try { await sweepBusinessPrivate(); } catch (e) { console.error('Business private sweep failed:', e); }
     return handleLifecycleCheck(req, res);
   }
 
