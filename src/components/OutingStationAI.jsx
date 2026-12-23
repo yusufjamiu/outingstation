@@ -743,6 +743,57 @@ export default function OutingStationAI() {
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
   }
 
+  // Draggable button: drag anywhere, it snaps to the nearest side and remembers its place.
+  const FAB = 56;
+  const [fabPos, setFabPos] = useState(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem('os_ai_fab') || 'null');
+      if (v && typeof v.bottom === 'number' && typeof v.side === 'number') return v;
+    } catch { /* ignore */ }
+    return { left: false, side: 20, bottom: 96 };
+  });
+  const fabDrag = useRef({ down: false, moved: false, sx: 0, sy: 0 });
+  const clampFab = (p) => ({
+    ...p,
+    bottom: Math.min(Math.max(p.bottom, 12), Math.max(window.innerHeight - FAB - 12, 12)),
+  });
+  useEffect(() => {
+    const onResize = () => setFabPos(p => clampFab(p));
+    window.addEventListener('resize', onResize);
+    onResize();
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  const onFabDown = (e) => {
+    fabDrag.current = { down: true, moved: false, sx: e.clientX, sy: e.clientY };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+  };
+  const onFabMove = (e) => {
+    const d = fabDrag.current;
+    if (!d.down) return;
+    if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) return;
+    d.moved = true;
+    const x = Math.min(Math.max(e.clientX - FAB / 2, 8), window.innerWidth - FAB - 8);
+    setFabPos(clampFab({
+      left: true,
+      side: x,
+      bottom: window.innerHeight - e.clientY - FAB / 2,
+    }));
+  };
+  const onFabUp = () => {
+    const d = fabDrag.current;
+    if (!d.down) return;
+    d.down = false;
+    if (!d.moved) return;
+    setFabPos(p => {
+      const centre = p.side + FAB / 2;
+      const left = centre < window.innerWidth / 2;
+      const next = clampFab({ left, side: 20, bottom: p.bottom });
+      try { localStorage.setItem('os_ai_fab', JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+    fabDrag.current.upAt = Date.now();
+  };
+
   const freePromptsLeft = getFreePromptsLeft();
   const inputLocked     = !user && guestQueryUsed;
   const hintText = !user
@@ -755,7 +806,14 @@ export default function OutingStationAI() {
 
   return (
     <>
-      <div className="fixed bottom-24 right-5 z-[999] flex flex-col items-end gap-2">
+      <div
+        className={`fixed z-[999] flex flex-col gap-2 ${fabPos.left ? 'items-start' : 'items-end'}`}
+        style={{
+          bottom: fabPos.bottom,
+          ...(fabPos.left ? { left: fabPos.side } : { right: fabPos.side }),
+          touchAction: 'none',
+        }}
+      >
 
         {showNudge && !open && (
           <div
@@ -774,8 +832,13 @@ export default function OutingStationAI() {
 
         {/* ✅ CHANGED — pulsing ring now matches the app's animated cyan ring + gradient circle */}
         <button
-          onClick={openChat}
-          className="w-14 h-14 rounded-full bg-gradient-to-br from-cyan-400 to-cyan-600 shadow-xl flex items-center justify-center relative"
+          onClick={() => { if (fabDrag.current.moved && Date.now() - (fabDrag.current.upAt || 0) < 400) return; fabDrag.current.moved = false; openChat(); }}
+          onPointerDown={onFabDown}
+          onPointerMove={onFabMove}
+          onPointerUp={onFabUp}
+          onPointerCancel={onFabUp}
+          style={{ touchAction: 'none', cursor: 'grab' }}
+          className="w-14 h-14 rounded-full bg-gradient-to-br from-cyan-400 to-cyan-600 shadow-xl flex items-center justify-center relative select-none"
           aria-label="Open Outing AI"
         >
           <span className="absolute inset-0 rounded-full bg-cyan-400 animate-ping opacity-20" />
