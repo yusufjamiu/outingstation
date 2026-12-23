@@ -1,4 +1,5 @@
 // src/pages/admin/EventSubmissionsPage.jsx
+import { manageLink as manageLinkFor } from '../../utils/manageLink';
 import React, { useState, useEffect } from 'react';
 import { collection, getDocs, doc, updateDoc, deleteDoc, addDoc, query, where, increment, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
@@ -38,7 +39,7 @@ const buildEventLink = (eventDoc, eventId) =>
 // or free-registration submissions do; a plain no-ticketing approval
 // never generates one, so this returns null for those).
 const buildManageLink = (eventDoc) =>
-  eventDoc.manageKey ? `https://outingstation.com/manage/${eventDoc.manageKey}` : null;
+  eventDoc.manageKey ? manageLinkFor(eventDoc) : null;
 
 // ✅ NEW — fires the submission-approved email. Never blocks or fails the
 // approval flow itself — a failed email send is logged, not surfaced to

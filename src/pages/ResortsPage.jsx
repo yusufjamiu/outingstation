@@ -136,6 +136,7 @@ export default function ResortsPage() {
             category: 'Resort',
             subCategory: 'places',
             location: biz.city || '',
+            area: biz.area || '',
             whatsappNumber: biz.whatsappNumber,
             isFree: true,
             imageUrl: biz.logoUrl,
@@ -332,7 +333,7 @@ export default function ResortsPage() {
                         </div>
                         <div className="flex items-center gap-1.5 text-xs text-gray-500">
                           <MapPin size={12} className="text-cyan-400 flex-shrink-0" />
-                          <span className="line-clamp-1">{r.address || r.location || r.city || 'Lagos'}</span>
+                          <span className="line-clamp-1">{r.area ? `${r.area}, ${r.location || r.city || ''}` : (r.address || r.location || r.city || 'Lagos')}</span>
                         </div>
                       </div>
                     </div>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import OutingStationLogo from '../assets/OutingStation.png';
 import {
   Home, Calendar, Users, Grid, GraduationCap, BarChart3, Unlock, LogOut, X,
   FileText, Bell, Ticket, Mail, Star, MapPin, ShoppingBag, ClipboardList,
@@ -120,7 +121,10 @@ export function AdminSidebar({ isOpen, onClose }) {
       >
         <div className="flex flex-col h-full">
           <div className="flex items-center justify-between p-6 border-b border-gray-200">
-            <h1 className="text-xl font-bold text-gray-900">Admin Panel</h1>
+            <div className="flex items-center gap-3">
+              <img src={OutingStationLogo} alt="OutingStation" className="h-9 w-auto" />
+              <h1 className="text-xl font-bold text-gray-900">Admin Panel</h1>
+            </div>
             <button onClick={onClose} className="lg:hidden p-2 hover:bg-gray-100 rounded-lg">
               <X size={20} />
             </button>

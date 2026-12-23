@@ -316,7 +316,7 @@ export default function PlacesPage() {
                         </div>
                         <div className="flex items-center gap-1.5 text-xs text-gray-500">
                           <MapPin size={12} className="text-cyan-400 flex-shrink-0" />
-                          <span className="line-clamp-1">{place.address || place.location || place.city || 'Lagos'}</span>
+                          <span className="line-clamp-1">{place.area ? `${place.area}, ${place.location || place.city || ''}` : (place.address || place.location || place.city || 'Lagos')}</span>
                         </div>
                         {(place.category || place.eventCategory) && (
                           <div className="flex items-center gap-1.5 text-xs text-gray-500">

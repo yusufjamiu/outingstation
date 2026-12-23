@@ -125,6 +125,7 @@ export default function AdminPlaceForm() {
     subCategory: 'places',
     status: 'published',
     location: '',
+    area: '',
     address: '',
     mapLocation: '',
     university: '',
@@ -176,6 +177,7 @@ export default function AdminPlaceForm() {
           subCategory: 'places',
           status: data.status || 'published',
           location: city,
+          area: data.area || '',
           address: address,
           mapLocation: data.mapLocation || '',
           university: data.university || '',
@@ -659,6 +661,17 @@ await updateDoc(newRef, { slug: makeSlug(form.title, newRef.id) });
                         <option key={city} value={city}>{city}</option>
                       ))}
                     </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Area <span className="text-gray-400 font-normal">(optional)</span></label>
+                    <input
+                      type="text"
+                      value={form.area || ''}
+                      onChange={(e) => handleChange('area', e.target.value)}
+                      placeholder="e.g. Lekki, Ikorodu, Yaba, Maitama"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-400 outline-none text-sm"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">Shown with the city on place cards, so branches are easy to tell apart.</p>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Full Address</label>

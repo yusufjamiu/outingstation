@@ -1,4 +1,5 @@
 import { X, Copy, Check, ExternalLink } from 'lucide-react';
+import { manageLink as buildManageLink } from '../utils/manageLink';
 import { useState } from 'react';
 
 export default function ManageLinkModal({ event, onClose }) {
@@ -12,7 +13,7 @@ export default function ManageLinkModal({ event, onClose }) {
   // EventDetails/ManageEvent/EventSubmissionsPage
   const isFreeRegistration = event.ticketingOption === 'free_registration';
 
-  const manageLink = `https://outingstation.com/manage/${event.manageKey}`;
+  const manageLink = buildManageLink(event);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(manageLink);

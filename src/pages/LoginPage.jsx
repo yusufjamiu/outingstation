@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import OutingStationLogo from '../assets/OutingStation.png';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Mail, Lock, Eye, EyeOff, ArrowLeft, Phone, MapPin } from 'lucide-react';
@@ -195,6 +196,10 @@ export default function LoginPage() {
       {/* Left Side - Form */}
       <div className="w-full lg:w-1/2 bg-white flex items-center justify-center p-8">
         <div className="max-w-md w-full">
+
+          <Link to="/" className="block mb-6">
+            <img src={OutingStationLogo} alt="OutingStation" className="h-12 w-auto" />
+          </Link>
 
           <Link to="/" className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-8 transition-colors">
             <ArrowLeft size={20} />

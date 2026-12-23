@@ -9,6 +9,7 @@
 // matches events exactly, where an organizer manages their event
 // through the private link they were given, not an authenticated
 // dashboard.
+import PublicNavbar from '../components/PublicNavbar';
 import React, { useState, useEffect } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -272,6 +273,7 @@ export default function ManageExperience() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      <PublicNavbar />
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
 
         <button onClick={() => navigate('/')} className="flex items-center gap-2 text-gray-500 hover:text-gray-800 mb-4 transition text-sm font-semibold">

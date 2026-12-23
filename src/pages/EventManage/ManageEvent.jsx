@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { parseManageParam } from '../../utils/manageLink';
 import { useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { 
@@ -51,7 +52,10 @@ function isMultiDayEvent(ev) {
 }
 
 export default function ManageEvent() {
-  const { manageKey } = useParams();
+  const { manageKey: manageParam } = useParams();
+  // the secret key itself, once the event has been found
+  const [resolvedKey, setResolvedKey] = useState('');
+  const manageKey = resolvedKey || manageParam;
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
@@ -93,14 +97,17 @@ export default function ManageEvent() {
 
   useEffect(() => {
     loadEventAndTickets();
-  }, [manageKey]);
+  }, [manageParam]);
 
   const loadEventAndTickets = async () => {
     try {
       setLoading(true);
 
       const eventsRef = collection(db, 'events');
-      const q = query(eventsRef, where('manageKey', '==', manageKey));
+      const parsed = parseManageParam(manageKey);
+      const q = parsed.prefix
+        ? query(eventsRef, where('manageKey', '>=', parsed.prefix), where('manageKey', '<=', parsed.prefix + '\uf8ff'))
+        : query(eventsRef, where('manageKey', '==', parsed.full));
       const eventsSnapshot = await getDocs(q);
 
       if (eventsSnapshot.empty) {
@@ -112,6 +119,7 @@ export default function ManageEvent() {
       const eventDoc = eventsSnapshot.docs[0];
       const eventData = { id: eventDoc.id, ...eventDoc.data() };
       setEvent(eventData);
+      if (eventData.manageKey) setResolvedKey(eventData.manageKey);
 
       const ticketsRef = collection(db, 'tickets');
       const ticketsQuery = query(ticketsRef, where('eventId', '==', eventDoc.id));

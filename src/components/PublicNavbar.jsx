@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import OutingStationLogo from '../assets/OutingStation.png';
 
 export default function PublicNavbar() {
   return (
@@ -7,12 +8,7 @@ export default function PublicNavbar() {
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-gradient-to-r from-cyan-400 to-cyan-500 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-xl">O</span>
-            </div>
-            <span className="text-xl font-bold bg-gradient-to-r from-cyan-400 to-cyan-500 bg-clip-text text-transparent">
-              OutingStation
-            </span>
+            <img src={OutingStationLogo} alt="OutingStation" className="h-10 w-auto" />
           </Link>
 
           {/* Event Management Badge */}

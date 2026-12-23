@@ -83,6 +83,7 @@ export default function HallsPage() {
             category: 'Halls & Venues',
             subCategory: 'places',
             location: biz.city || '',
+            area: biz.area || '',
             organizerPhone: biz.whatsappNumber,
             isFree: true,
             imageUrl: biz.logoUrl,
@@ -278,7 +279,7 @@ export default function HallsPage() {
                   <div className="space-y-1.5 text-xs text-gray-500">
                     <div className="flex items-center gap-1.5">
                       <MapPin size={12} className="text-cyan-500 flex-shrink-0" />
-                      <span className="truncate">{hall.address || hall.location || 'Nigeria'}</span>
+                      <span className="truncate">{hall.area ? `${hall.area}, ${hall.location || ''}` : (hall.address || hall.location || 'Nigeria')}</span>
                     </div>
                     {(hall.openingTime || hall.closingTime) && (
                       <div className="flex items-center gap-1.5">

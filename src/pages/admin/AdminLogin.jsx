@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import OutingStationLogo from '../../assets/OutingStation.png';
 import { useNavigate } from 'react-router-dom';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
@@ -70,9 +71,7 @@ export default function AdminLogin() {
       <div className="max-w-md w-full">
         {/* Logo/Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-cyan-500 rounded-full mb-4">
-            <Lock size={32} className="text-white" />
-          </div>
+          <img src={OutingStationLogo} alt="OutingStation" className="h-14 w-auto mx-auto mb-4" />
           <h1 className="text-3xl font-bold text-white mb-2">Admin Access</h1>
           <p className="text-gray-400">Sign in with your admin account</p>
         </div>

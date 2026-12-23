@@ -119,6 +119,7 @@ export default function RestaurantsPage() {
             category: 'Restaurant',
             subCategory: 'places',
             location: biz.city || '',
+            area: biz.area || '',
             whatsappNumber: biz.whatsappNumber,
             mapsLink: biz.mapsLink || '', // ✅ NEW
             // ✅ FIXED — was hardcoded `isFree: true` regardless of what
@@ -323,7 +324,7 @@ export default function RestaurantsPage() {
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5 text-xs text-gray-500 min-w-0">
                             <MapPin size={12} className="text-cyan-400 flex-shrink-0" />
-                            <span className="line-clamp-1">{r.address || r.location || r.city || 'Lagos'}</span>
+                            <span className="line-clamp-1">{r.area ? `${r.area}, ${r.location || r.city || ''}` : (r.address || r.location || r.city || 'Lagos')}</span>
                           </div>
                           {/* ✅ NEW — only shows when the owner actually set one */}
                           {r.mapsLink && (

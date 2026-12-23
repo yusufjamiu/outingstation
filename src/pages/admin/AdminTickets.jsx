@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { manageLink as manageLinkFor, manageLinkPath } from '../../utils/manageLink';
 import { Link } from 'react-router-dom';
 import { 
   collection, 
@@ -146,8 +147,8 @@ export default function AdminTickets() {
     setLoading(false);
   };
 
-  const copyManageLink = (manageKey) => {
-    const link = `${window.location.origin}/manage/${manageKey}`;
+  const copyManageLink = (ev) => {
+    const link = manageLinkFor(ev, window.location.origin);
     navigator.clipboard.writeText(link);
     toast.success('📋 Manage link copied!');
   };
@@ -488,19 +489,19 @@ export default function AdminTickets() {
                             <div className="flex items-center gap-2 flex-wrap">
                               <input
                                 type="text"
-                                value={`${window.location.origin}/manage/${event.manageKey}`}
+                                value={manageLinkFor(event, window.location.origin)}
                                 readOnly
                                 className="flex-1 min-w-[200px] px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-sm font-mono text-gray-700"
                               />
                               <button
-                                onClick={() => copyManageLink(event.manageKey)}
+                                onClick={() => copyManageLink(event)}
                                 className="px-4 py-2 bg-cyan-500 text-white rounded-lg hover:bg-cyan-600 transition flex items-center gap-2"
                               >
                                 <Copy size={16} />
                                 Copy
                               </button>
                               <a
-                                href={`/manage/${event.manageKey}`}
+                                href={manageLinkPath(event)}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition flex items-center gap-2"

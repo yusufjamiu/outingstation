@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { manageLinkPath } from '../utils/manageLink';
 import { useNavigate } from 'react-router-dom';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -85,7 +86,7 @@ export default function ManageEventsPage() {
             {events.map(ev => (
               <button
                 key={ev.id}
-                onClick={() => navigate(`/manage/${ev.manageKey}`)}
+                onClick={() => navigate(manageLinkPath(ev))}
                 className="w-full text-left bg-white border-2 border-gray-100 rounded-2xl p-5 hover:border-cyan-300 transition flex items-center justify-between gap-4"
               >
                 <div>
