@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { placeBadge } from '../utils/placeBadge';
 import { collection, getDocs, doc, updateDoc, arrayUnion, arrayRemove, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { Link } from 'react-router-dom';
@@ -287,10 +288,10 @@ export default function PlacesPage() {
                           <Heart size={14} className={isSaved ? 'fill-red-500 text-red-500' : 'text-gray-400'} />
                         </button>
                       )}
-                      {place.isSelfListed !== false && (
+                      {placeBadge(place) && (
                         <div className="absolute top-3 left-3">
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-cyan-500 text-white shadow">
-                            <BadgeCheck size={11} /> Verified Owner
+                          <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full text-white shadow ${placeBadge(place) === 'government' ? 'bg-emerald-600' : 'bg-cyan-500'}`}>
+                            <BadgeCheck size={11} /> {placeBadge(place) === 'government' ? 'Government facility' : 'Verified Owner'}
                           </span>
                         </div>
                       )}

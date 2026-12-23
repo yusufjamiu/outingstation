@@ -27,11 +27,14 @@ function formatCount(n) {
 }
 
 // The downloaded copy carries the OutingStation name in the corner. The video on the page stays clean.
-function stampedUrl(url) {
+function stampedUrl(url, plain = false) {
   if (!url || !url.includes('res.cloudinary.com') || !url.includes('/upload/')) return null;
+  // The name sits on a soft dark strip so it stays readable on white pictures.
+  const strip = plain ? '' : ',b_rgb:00000073';
+  const pad = plain ? '' : '%20';
   const stamp = 'c_limit,w_720/'
-    + 'l_text:Arial_30_bold:OutingStation,co_white,o_85/fl_layer_apply,g_south_east,x_24,y_62/'
-    + 'l_text:Arial_20:outingstation.com,co_white,o_70/fl_layer_apply,g_south_east,x_24,y_28/';
+    + `l_text:Arial_30_bold:${pad}OutingStation${pad},co_white,o_90${strip}/fl_layer_apply,g_south_east,x_20,y_62/`
+    + `l_text:Arial_20:${pad}outingstation.com${pad},co_white,o_85${strip}/fl_layer_apply,g_south_east,x_20,y_26/`;
   return url.replace('/upload/', `/upload/${stamp}`);
 }
 
@@ -114,6 +117,13 @@ function MomentCard({ item, active, muted, onToggleMute }) {
     const g = c.getContext('2d');
     g.drawImage(bmp, 0, 0, w, h);
     const big = Math.max(18, Math.round(w * 0.04));
+    // soft dark band behind the name so it shows on white pictures
+    const band = Math.round(big * 3.1);
+    const grad = g.createLinearGradient(0, h - band, 0, h);
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.55)');
+    g.fillStyle = grad;
+    g.fillRect(0, h - band, w, band);
     g.textAlign = 'right';
     g.shadowColor = 'rgba(0,0,0,0.6)';
     g.shadowBlur = 6;
@@ -133,16 +143,18 @@ function MomentCard({ item, active, muted, onToggleMute }) {
     try {
       let blob = null;
       try {
-        let res = null;
-        // The first request for a video can take a moment while it is prepared.
-        for (let i = 0; i < 8; i += 1) {
-          res = await fetch(url);
-          if (res.ok) break;
-          if (res.status !== 423 && res.status !== 202) break;
-          await new Promise(r => setTimeout(r, 4000));
+        for (const candidate of [url, stampedUrl(downloadSource, true)]) {
+          let res = null;
+          // The first request for a video can take a moment while it is prepared.
+          for (let i = 0; i < 8; i += 1) {
+            res = await fetch(candidate);
+            if (res.ok) break;
+            if (res.status !== 423 && res.status !== 202) break;
+            await new Promise(r => setTimeout(r, 4000));
+          }
+          if (res && res.ok) { blob = await res.blob(); break; }
         }
-        if (!res || !res.ok) throw new Error('not ready');
-        blob = await res.blob();
+        if (!blob) throw new Error('not ready');
       } catch {
         if (!isVideo) {
           try { blob = await stampInBrowser(downloadSource); } catch { blob = null; }

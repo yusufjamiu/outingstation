@@ -54,6 +54,7 @@ export default function AdminPlaces() {
           createdBy: c.userId,
           organizerEmail: c.email || '',
           claimedBy: c.userId,
+          ownerVerified: true,
           claimedAt: serverTimestamp(),
         });
       }
@@ -142,6 +143,17 @@ export default function AdminPlaces() {
       setPlaces(prev => prev.map(p => p.id === place.id ? { ...p, isSelfListed: next } : p));
     } catch (err) {
       console.error('Error updating owner flag:', err);
+      alert('Could not save. Try again.');
+    }
+  };
+
+  const handleToggleFlag = async (place, field) => {
+    const next = place[field] !== true;
+    try {
+      await updateDoc(doc(db, 'events', place.id), { [field]: next });
+      setPlaces(prev => prev.map(p => p.id === place.id ? { ...p, [field]: next } : p));
+    } catch (err) {
+      console.error('Error updating flag:', err);
       alert('Could not save. Try again.');
     }
   };
@@ -362,6 +374,14 @@ export default function AdminPlaces() {
                               ) : (
                                 <button onClick={() => handleToggleOwner(place)} className="text-xs text-gray-400 underline">mark as listed for someone else</button>
                               )}
+                              <p className="text-xs text-gray-400 flex gap-3">
+                                <button onClick={() => handleToggleFlag(place, 'ownerVerified')} className={place.ownerVerified === true || place.claimedBy ? 'text-cyan-600 font-semibold' : 'underline'}>
+                                  {place.ownerVerified === true || place.claimedBy ? 'Verified owner: on' : 'Mark verified owner'}
+                                </button>
+                                <button onClick={() => handleToggleFlag(place, 'isGovernment')} className={place.isGovernment === true ? 'text-emerald-600 font-semibold' : 'underline'}>
+                                  {place.isGovernment === true ? 'Government: on' : 'Mark government'}
+                                </button>
+                              </p>
                               {place.university && (
                                 <p className="text-xs text-gray-400">🏛️ {place.university}</p>
                               )}

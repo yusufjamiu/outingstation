@@ -354,3 +354,10 @@
 .dark .btn-outline{border-color:#3B4357;color:#CDD3DE}
 .dark .event-card{background-color:#171B24}
 .dark .category-card{background-color:#171B24;border-color:#2B3141}
+
+/* Outing AI panel colours */
+.dark .bg-\[\#F4F9FB\] { background-color: #0f1a1f !important; }
+.dark .text-\[\#1a2a30\] { color: #e6f4f7 !important; }
+.dark .text-\[\#0d2d36\] { color: #e6f4f7 !important; }
+.dark .text-\[\#6a8e9b\] { color: #8fb3bf !important; }
+.dark .border-\[\#D8EDF2\] { border-color: #26383f !important; }

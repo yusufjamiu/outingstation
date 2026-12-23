@@ -243,6 +243,35 @@ export default function AdminBusinesses() {
     setLoading(false);
   };
 
+  // Admin can remove one item (a good or a package) from a business's list.
+  const handleDeleteGood = async (biz, tierIndex) => {
+    const tier = (biz.pricingTiers || [])[tierIndex];
+    if (!tier) return;
+    if (!window.confirm(`Delete "${tier.name || 'this item'}" from ${biz.businessName}?`)) return;
+    try {
+      const next = (biz.pricingTiers || []).filter((_, i) => i !== tierIndex);
+      await updateDoc(doc(db, 'businesses', biz.id), { pricingTiers: next });
+      setBusinesses(prev => prev.map(b => b.id === biz.id ? { ...b, pricingTiers: next } : b));
+      toast.success('Item deleted');
+    } catch (err) {
+      console.error(err);
+      toast.error('Could not delete item');
+    }
+  };
+
+  const handleDeletePlacePhoto = async (biz, photoIndex) => {
+    if (!window.confirm('Delete this photo?')) return;
+    try {
+      const next = (biz.placeImages || []).filter((_, i) => i !== photoIndex);
+      await updateDoc(doc(db, 'businesses', biz.id), { placeImages: next });
+      setBusinesses(prev => prev.map(b => b.id === biz.id ? { ...b, placeImages: next } : b));
+      toast.success('Photo deleted');
+    } catch (err) {
+      console.error(err);
+      toast.error('Could not delete photo');
+    }
+  };
+
   const filtered = activeTab === 'all' ? businesses : businesses.filter(b => b.status === activeTab);
   const pendingCount = businesses.filter(b => b.status === 'pending').length;
 
@@ -335,6 +364,42 @@ export default function AdminBusinesses() {
                           <StatusBadge status={biz.status} />
                         </div>
                         <p className="text-sm text-gray-600 mt-2 line-clamp-2">{biz.description}</p>
+
+                        {Array.isArray(biz.pricingTiers) && biz.pricingTiers.length > 0 && (
+                          <div className="mt-4 pt-4 border-t border-gray-100">
+                            <p className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Goods and packages ({biz.pricingTiers.length})</p>
+                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                              {biz.pricingTiers.map((t, i) => (
+                                <div key={t.id || i} className="border border-gray-200 rounded-xl overflow-hidden">
+                                  {t.image ? (
+                                    <img src={t.image} alt={t.name} className="w-full h-24 object-cover" />
+                                  ) : (
+                                    <div className="w-full h-24 bg-gray-100" />
+                                  )}
+                                  <div className="p-2">
+                                    <p className="text-xs font-semibold text-gray-800 line-clamp-1">{t.name || 'Item'}</p>
+                                    <p className="text-xs text-gray-500">₦{Number(t.price || 0).toLocaleString()}</p>
+                                    <button onClick={() => handleDeleteGood(biz, i)} className="mt-1 text-xs text-red-600 font-semibold hover:underline">Delete</button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {Array.isArray(biz.placeImages) && biz.placeImages.length > 0 && (
+                          <div className="mt-4 pt-4 border-t border-gray-100">
+                            <p className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Photos of the place ({biz.placeImages.length})</p>
+                            <div className="flex flex-wrap gap-3">
+                              {biz.placeImages.map((u, i) => (
+                                <div key={u + i} className="w-24">
+                                  <img src={u} alt="" className="w-24 h-20 rounded-lg object-cover" />
+                                  <button onClick={() => handleDeletePlacePhoto(biz, i)} className="mt-1 text-xs text-red-600 font-semibold hover:underline">Delete</button>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
 
                         <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-xs text-gray-500">
                           <span className="flex items-center gap-1"><MapPin size={12} /> {biz.city}</span>

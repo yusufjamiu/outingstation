@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { placeBadge } from '../../utils/placeBadge';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import SEO from '../../components/SEO';
@@ -1392,6 +1393,8 @@ export default function EventDetails() {
   };
 
   const [event, setEvent] = useState(null);
+  // Other places of the same owner and type (for example, other branches)
+  const [branches, setBranches] = useState([]);
   const [gateCodeInput, setGateCodeInput] = useState('');
   const [gateError, setGateError] = useState('');
   const [gateChecking, setGateChecking] = useState(false);
@@ -1400,6 +1403,24 @@ export default function EventDetails() {
   const [loading, setLoading] = useState(true);
   const [saved, setSaved] = useState(false);
   const [showShareMenu, setShowShareMenu] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const run = async () => {
+      if (!event || !event.branchOwnerId || !event.branchType) { setBranches([]); return; }
+      try {
+        const snap = await getDocs(query(collection(db, 'businesses'), where('ownerId', '==', event.branchOwnerId), where('status', '==', 'approved')));
+        const list = snap.docs
+          .filter(d => d.id !== event.id && d.data().businessType === event.branchType)
+          .map(d => ({ id: d.id, name: d.data().businessName, city: d.data().city, area: d.data().area, logo: d.data().logoUrl, shareCode: d.data().shareCode }));
+        if (!cancelled) setBranches(list);
+      } catch (err) {
+        console.error('Could not load other branches:', err);
+      }
+    };
+    run();
+    return () => { cancelled = true; };
+  }, [event]);
 
   useEffect(() => {
     loadEventDetails();
@@ -1543,6 +1564,13 @@ export default function EventDetails() {
             const codeQuery = await getDocs(query(collection(db, 'businesses'), where('shareCode', '==', shareCode), where('status', '==', 'approved')));
             if (!codeQuery.empty) bizDoc = codeQuery.docs[0];
           }
+          // Links made before a share code existed end with the plain document id.
+          if (!bizDoc.exists() && slug && slug.includes('-')) {
+            try {
+              const tail = await getDoc(doc(db, 'businesses', slug.split('-').pop()));
+              if (tail.exists() && tail.data().status === 'approved') bizDoc = tail;
+            } catch { /* not a business */ }
+          }
           if (bizDoc.exists()) {
             const biz = bizDoc.data();
             const packageImages = [...new Set(
@@ -1561,8 +1589,11 @@ export default function EventDetails() {
               isFree: biz.isFree !== false,
               price: biz.isFree === false ? (biz.price || null) : null,
               imageUrl: biz.logoUrl,
-              images: packageImages,
+              images: [...(biz.placeImages || []), ...packageImages],
               status: 'published',
+              ownerVerified: true,
+              branchOwnerId: biz.ownerId || null,
+              branchType: biz.businessType || null,
               openingTime: biz.openingTime || null,
               closingTime: biz.closingTime || null,
               openingDays: biz.openingDays || [],
@@ -1900,12 +1931,29 @@ export default function EventDetails() {
   </div>
 )}
 
+              {branches.length > 0 && (
+                <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-4">
+                  <p className="text-sm font-bold text-gray-900 mb-3">Other branches</p>
+                  <div className="flex gap-3 overflow-x-auto pb-1">
+                    {branches.map(b => (
+                      <Link key={b.id} to={`/event/${b.id}`} className="flex-shrink-0 w-44 rounded-xl border border-gray-200 overflow-hidden hover:border-cyan-400 transition">
+                        {b.logo ? <img src={b.logo} alt={b.name} className="w-full h-24 object-cover" /> : <div className="w-full h-24 bg-gray-100" />}
+                        <div className="p-2">
+                          <p className="text-xs font-semibold text-gray-900 line-clamp-1">{b.name}</p>
+                          <p className="text-xs text-gray-500 line-clamp-1">{[b.area, b.city].filter(Boolean).join(', ')}</p>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="flex items-start justify-between mb-6">
                 <div className="flex-1">
                   <h1 className="text-3xl sm:text-4xl font-bold text-gray-900">{event.title}</h1>
-                  {isPlace && event.isSelfListed !== false && (
-                    <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700">
-                      <BadgeCheck size={13} /> Verified Owner
+                  {isPlace && placeBadge(event) && (
+                    <span className={`mt-2 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${placeBadge(event) === 'government' ? 'bg-emerald-50 text-emerald-700' : 'bg-cyan-50 text-cyan-700'}`}>
+                      <BadgeCheck size={13} /> {placeBadge(event) === 'government' ? 'Government facility' : 'Verified Owner'}
                     </span>
                   )}
                 </div>
