@@ -91,30 +91,72 @@ function MomentCard({ item, active, muted, onToggleMute }) {
   const downloadSource = isVideo ? item.videoUrl : images[imgIndex];
   const canDownload = item.allowDownload !== false && !!stampedUrl(downloadSource);
 
+  const saveBlob = (blob) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `outingstation-moment.${isVideo ? 'mp4' : 'jpg'}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  };
+
+  // Plan B for photos: draw the name on the picture in the browser.
+  const stampInBrowser = async (src) => {
+    const res = await fetch(src);
+    if (!res.ok) throw new Error('fetch');
+    const bmp = await createImageBitmap(await res.blob());
+    const scale = Math.min(1, 1080 / bmp.width);
+    const w = Math.round(bmp.width * scale);
+    const h = Math.round(bmp.height * scale);
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    g.drawImage(bmp, 0, 0, w, h);
+    const big = Math.max(18, Math.round(w * 0.04));
+    g.textAlign = 'right';
+    g.shadowColor = 'rgba(0,0,0,0.6)';
+    g.shadowBlur = 6;
+    g.fillStyle = 'rgba(255,255,255,0.88)';
+    g.font = `bold ${big}px Arial, sans-serif`;
+    g.fillText('OutingStation', w - 24, h - 24 - big * 0.9);
+    g.fillStyle = 'rgba(255,255,255,0.75)';
+    g.font = `${Math.round(big * 0.7)}px Arial, sans-serif`;
+    g.fillText('outingstation.com', w - 24, h - 24);
+    return await new Promise((resolve, reject) => c.toBlob(b => (b ? resolve(b) : reject(new Error('blob'))), 'image/jpeg', 0.92));
+  };
+
   const download = async () => {
     const url = stampedUrl(downloadSource);
     if (!url || downloading) return;
     setDownloading(true);
     try {
-      let res = null;
-      // The first request for a video can take a moment while it is prepared.
-      for (let i = 0; i < 8; i += 1) {
-        res = await fetch(url);
-        if (res.ok) break;
-        if (res.status !== 423 && res.status !== 202) break;
-        await new Promise(r => setTimeout(r, 4000));
+      let blob = null;
+      try {
+        let res = null;
+        // The first request for a video can take a moment while it is prepared.
+        for (let i = 0; i < 8; i += 1) {
+          res = await fetch(url);
+          if (res.ok) break;
+          if (res.status !== 423 && res.status !== 202) break;
+          await new Promise(r => setTimeout(r, 4000));
+        }
+        if (!res || !res.ok) throw new Error('not ready');
+        blob = await res.blob();
+      } catch {
+        if (!isVideo) {
+          try { blob = await stampInBrowser(downloadSource); } catch { blob = null; }
+        }
+        if (!blob) {
+          // Last resort: the original file, without the name on it.
+          const res = await fetch(downloadSource);
+          if (!res.ok) throw new Error('original');
+          blob = await res.blob();
+        }
       }
-      if (!res || !res.ok) throw new Error('not ready');
-      const blob = await res.blob();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `outingstation-moment.${isVideo ? 'mp4' : 'jpg'}`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      saveBlob(blob);
     } catch {
-      alert('Could not prepare the download. Please try again.');
+      window.open(downloadSource, '_blank', 'noopener');
     }
     setDownloading(false);
   };
