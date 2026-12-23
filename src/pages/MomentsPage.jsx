@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { collection, query, where, orderBy, limit, getDocs, getDoc, doc, startAfter } from 'firebase/firestore';
-import { Volume2, VolumeX, Share2, Heart, MessageCircle, Eye, BadgeCheck, ArrowLeft, Play } from 'lucide-react';
+import { Volume2, VolumeX, Share2, Heart, MessageCircle, Eye, BadgeCheck, ArrowLeft, Play, Download } from 'lucide-react';
 import { db } from '../firebase';
 import SEO from '../components/SEO';
 
@@ -24,6 +24,15 @@ function formatCount(n) {
   if (v >= 1000000) return `${(v / 1000000).toFixed(1)}M`;
   if (v >= 1000) return `${(v / 1000).toFixed(1)}K`;
   return String(v);
+}
+
+// The downloaded copy carries the OutingStation name in the corner. The video on the page stays clean.
+function stampedUrl(url) {
+  if (!url || !url.includes('res.cloudinary.com') || !url.includes('/upload/')) return null;
+  const stamp = 'c_limit,w_720/'
+    + 'l_text:Arial_30_bold:OutingStation,co_white,o_85/fl_layer_apply,g_south_east,x_24,y_62/'
+    + 'l_text:Arial_20:outingstation.com,co_white,o_70/fl_layer_apply,g_south_east,x_24,y_28/';
+  return url.replace('/upload/', `/upload/${stamp}`);
 }
 
 function appLink() {
@@ -76,6 +85,38 @@ function MomentCard({ item, active, muted, onToggleMute }) {
     } catch {
       /* cancelled */
     }
+  };
+
+  const [downloading, setDownloading] = useState(false);
+  const downloadSource = isVideo ? item.videoUrl : images[imgIndex];
+  const canDownload = item.allowDownload !== false && !!stampedUrl(downloadSource);
+
+  const download = async () => {
+    const url = stampedUrl(downloadSource);
+    if (!url || downloading) return;
+    setDownloading(true);
+    try {
+      let res = null;
+      // The first request for a video can take a moment while it is prepared.
+      for (let i = 0; i < 8; i += 1) {
+        res = await fetch(url);
+        if (res.ok) break;
+        if (res.status !== 423 && res.status !== 202) break;
+        await new Promise(r => setTimeout(r, 4000));
+      }
+      if (!res || !res.ok) throw new Error('not ready');
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `outingstation-moment.${isVideo ? 'mp4' : 'jpg'}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    } catch {
+      alert('Could not prepare the download. Please try again.');
+    }
+    setDownloading(false);
   };
 
   const caption = item.caption || '';
@@ -143,6 +184,14 @@ function MomentCard({ item, active, muted, onToggleMute }) {
           <span className="h-11 w-11 rounded-full bg-white/15 flex items-center justify-center"><Share2 size={20} /></span>
           Share
         </button>
+        {canDownload && (
+          <button onClick={download} disabled={downloading} className="flex flex-col items-center gap-1 text-[11px] disabled:opacity-60">
+            <span className="h-11 w-11 rounded-full bg-white/15 flex items-center justify-center">
+              {downloading ? <span className="h-4 w-4 rounded-full border-2 border-white/40 border-t-white animate-spin" /> : <Download size={20} />}
+            </span>
+            {downloading ? 'Preparing' : 'Save'}
+          </button>
+        )}
       </div>
 
       <div className="absolute left-4 right-20 bottom-8 text-white">
