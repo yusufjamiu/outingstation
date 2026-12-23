@@ -1,10 +1,14 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "com.outingstation",
-      "sha256_cert_fingerprints": [ "66:7B:3E:56:7C:D7:25:D4:67:77:BD:1B:C5:21:18:4C:EF:FF:53:20:F3:E3:1E:35:0F:99:FB:EA:21:B7:7E:7C"
+      "sha256_cert_fingerprints": [
+        "66:7B:3E:56:7C:D7:25:D4:67:77:BD:1B:C5:21:18:4C:EF:FF:53:20:F3:E3:1E:35:0F:99:FB:EA:21:B7:7E:7C",
+        "2E:9B:26:35:E8:EC:B0:36:3F:94:B1:60:7D:DD:BA:A4:ED:3D:3C:D5:52:51:D6:41:24:1C:6A:43:E4:EF:CE:A1"
       ]
     }
   }
