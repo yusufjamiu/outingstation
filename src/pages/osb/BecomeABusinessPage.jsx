@@ -68,7 +68,7 @@ const NIGERIAN_STATES = [
   'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara',
   'Others',
 ];
-const STEPS = ['Business Name', 'Business Type', 'Business Logo', 'Details', 'Review & Submit'];
+const STEPS = ['Business Name', 'Business Type', 'Business Logo', 'Photos', 'Details', 'Review & Submit'];
 
 const uploadToCloudinary = async (file, folder, onProgress) => {
   const data = new FormData();
@@ -145,6 +145,7 @@ export default function BecomeABusinessPage() {
   const [businessType, setBusinessType] = useState('');
   const [otherTypeName, setOtherTypeName] = useState('');
   const [logoUrl, setLogoUrl] = useState('');
+  const [photoUrls, setPhotoUrls] = useState([]); // 3 to 5 photos
   const [description, setDescription] = useState('');
   const [city, setCity] = useState(''); // ✅ now populated from NIGERIAN_STATES — same field name, so nothing else that reads business.city breaks
   const [customCity, setCustomCity] = useState(''); // for "Others" reveal
@@ -175,7 +176,8 @@ export default function BecomeABusinessPage() {
       return true;
     }
     if (step === 2) return !!logoUrl;
-    if (step === 3) return description.trim().length >= 20 && !!city && (city !== 'Others' || customCity.trim().length > 0) && whatsappNumber.trim().length > 0;
+    if (step === 3) return photoUrls.length >= 3;
+    if (step === 4) return description.trim().length >= 20 && !!city && (city !== 'Others' || customCity.trim().length > 0) && whatsappNumber.trim().length > 0;
     return true;
   };
 
@@ -201,6 +203,31 @@ export default function BecomeABusinessPage() {
     }
   };
 
+  const handlePhotoUpload = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length) return;
+    const room = 5 - photoUrls.length;
+    const picked = files.slice(0, room);
+    try {
+      setUploading(true);
+      setUploadProgress(0);
+      const added = [];
+      for (const file of picked) {
+        if (!file.type.startsWith('image/')) continue;
+        if (file.size > 10 * 1024 * 1024) { alert('Each photo must be less than 10MB'); continue; }
+        const compressed = await compressImage(file, 1200, 0.85);
+        added.push(await uploadToCloudinary(compressed, 'businesses', setUploadProgress));
+      }
+      setPhotoUrls(prev => [...prev, ...added].slice(0, 5));
+    } catch (err) {
+      alert(err.message || 'Upload failed, please try again');
+    } finally {
+      setUploading(false);
+      setUploadProgress(0);
+    }
+  };
+
   const handleSubmit = async () => {
     setSubmitting(true);
     try {
@@ -212,6 +239,7 @@ export default function BecomeABusinessPage() {
         businessType: businessType,
         customTypeName: (businessType === 'Other Service' || businessType === 'Other Product') ? otherTypeName.trim() : null,
         logoUrl: logoUrl,
+        photoUrls: photoUrls,
         description: description.trim(),
         city: city === 'Others' ? customCity.trim() : city,
         area: area.trim() || null,
@@ -386,6 +414,39 @@ export default function BecomeABusinessPage() {
 
           {step === 3 && (
             <div className="space-y-5">
+              <p className="text-sm text-gray-500">Add 3 to 5 photos of your business, products or work. Customers see these first.</p>
+              <div className="grid grid-cols-3 gap-3">
+                {photoUrls.map(function (url, i) {
+                  return (
+                    <div key={url} className="relative">
+                      <img src={url} alt="" className="w-full aspect-square object-cover rounded-xl border border-gray-200" />
+                      <button type="button" onClick={function () { setPhotoUrls(photoUrls.filter(function (_, idx) { return idx !== i; })); }}
+                        className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm">×</button>
+                    </div>
+                  );
+                })}
+                {photoUrls.length < 5 && (
+                  <label className="cursor-pointer aspect-square rounded-xl border-2 border-dashed border-gray-300 hover:border-cyan-400 flex flex-col items-center justify-center text-gray-500 transition">
+                    <Upload className="h-6 w-6 mb-1" />
+                    <span className="text-xs font-medium text-cyan-600">Add photos</span>
+                    <input type="file" accept="image/*" multiple onChange={handlePhotoUpload} disabled={uploading} className="sr-only" />
+                  </label>
+                )}
+              </div>
+              <p className="text-xs text-gray-500">{photoUrls.length} of 5 added. At least 3 needed.</p>
+              {uploading && (
+                <div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="bg-cyan-500 h-2 rounded-full transition-all duration-300" style={{ width: uploadProgress + '%' }} />
+                  </div>
+                  <p className="text-xs text-gray-500 mt-2">Uploading {uploadProgress}%...</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {step === 4 && (
+            <div className="space-y-5">
               <div>
                 <label className="block text-sm font-bold text-gray-800 mb-1.5">Description <span className="text-red-500">*</span></label>
                 <StyledTextarea rows={4} value={description} onChange={function (e) { setDescription(e.target.value); }} placeholder="What do you offer? What makes your business stand out?" />
@@ -422,11 +483,12 @@ export default function BecomeABusinessPage() {
             </div>
           )}
 
-          {step === 4 && (
+          {step === 5 && (
             <div className="space-y-4">
               <p className="text-sm text-gray-500 mb-2">Review before submitting for approval.</p>
               <div className="bg-cyan-50 rounded-2xl p-5 space-y-3 border border-cyan-100">
                 {logoUrl && <img src={logoUrl} alt="Logo" className="w-16 h-16 rounded-xl object-cover mb-2" />}
+                {photoUrls.length > 0 && (<div className="flex gap-2 mb-2">{photoUrls.map(function (u) { return <img key={u} src={u} alt="" className="w-12 h-12 rounded-lg object-cover" />; })}</div>)}
                 {[
                   { label: 'Business Name', value: businessName },
                   { label: 'Category', value: businessCategory },

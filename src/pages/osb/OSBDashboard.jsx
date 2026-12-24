@@ -451,6 +451,40 @@ export default function OSBDashboard() {
     loadBusinesses();
   }, [currentUser]);
 
+  // Add another branch: copies this business, asks only for the new place.
+  const [branchOpen, setBranchOpen] = useState(false);
+  const [branchCity, setBranchCity] = useState('');
+  const [branchArea, setBranchArea] = useState('');
+  const [branchSaving, setBranchSaving] = useState(false);
+
+  const handleAddBranch = async () => {
+    const src = businesses.find(b => b.id === selectedId);
+    if (!src || !branchCity) return;
+    setBranchSaving(true);
+    try {
+      const keep = ['businessName', 'businessCategory', 'businessType', 'customTypeName', 'logoUrl', 'photoUrls',
+        'description', 'whatsappNumber', 'pricingInfo', 'openingTime', 'closingTime', 'openingDays',
+        'placeImages', 'isFree', 'price', 'pricingTiers'];
+      const copy = {};
+      keep.forEach(k => { if (src[k] !== undefined && src[k] !== null) copy[k] = src[k]; });
+      await addDoc(collection(db, 'businesses'), {
+        ...copy,
+        ownerId: currentUser.uid,
+        ownerEmail: currentUser.email || '',
+        city: branchCity,
+        area: branchArea.trim() || null,
+        status: 'pending',
+        createdAt: serverTimestamp(),
+      });
+      setBranchOpen(false); setBranchCity(''); setBranchArea('');
+      alert('Branch sent for approval. It appears under "Other branches" once approved.');
+    } catch (err) {
+      console.error('Add branch failed:', err);
+      alert('Could not add the branch. Please try again.');
+    }
+    setBranchSaving(false);
+  };
+
   const loadBusinesses = async () => {
     setLoading(true);
     try {
@@ -1241,6 +1275,28 @@ export default function OSBDashboard() {
               {activeSection === 'overview' && (
                 <div className="space-y-4">
                   <h2 className="text-xl font-black text-gray-900">{selectedBusiness?.businessName} — Overview</h2>
+                  {!isShortletAgency && !isRideAgency && selectedBusiness?.status === 'approved' && (
+                    <button onClick={() => setBranchOpen(true)} className="text-sm font-bold text-cyan-600 border-2 border-cyan-200 rounded-xl px-4 py-2 hover:bg-cyan-50">
+                      + Add another branch
+                    </button>
+                  )}
+                  {branchOpen && (
+                    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+                      <div className="bg-white rounded-2xl p-6 w-full max-w-sm space-y-4">
+                        <h3 className="font-black text-gray-900">Add another branch</h3>
+                        <p className="text-sm text-gray-500">Your name, logo, photos and details are copied. Only enter where the new branch is.</p>
+                        <select value={branchCity} onChange={e => setBranchCity(e.target.value)} className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-sm">
+                          <option value="">Select state</option>
+                          {NIGERIAN_STATES.filter(c => c !== 'Others').map(c => <option key={c} value={c}>{c}</option>)}
+                        </select>
+                        <input value={branchArea} onChange={e => setBranchArea(e.target.value)} placeholder="Area, e.g. Ikeja (optional)" className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-sm" />
+                        <div className="flex gap-3">
+                          <button onClick={() => setBranchOpen(false)} className="flex-1 py-3 rounded-xl border-2 border-gray-200 font-bold text-sm">Cancel</button>
+                          <button onClick={handleAddBranch} disabled={!branchCity || branchSaving} className="flex-1 py-3 rounded-xl bg-cyan-500 text-white font-bold text-sm disabled:opacity-50">{branchSaving ? 'Sending...' : 'Send for approval'}</button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                   {isShortletAgency ? (
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                       <StatCard label="Listings" value={shortletListings.length} icon={MapPin} />

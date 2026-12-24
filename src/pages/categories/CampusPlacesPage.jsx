@@ -327,15 +327,9 @@ export default function CampusPlacesPage() {
 
       // ✅ Count followers per university
       try {
-        const usersSnapshot = await getDocs(collection(db, 'users'));
-        const uniFollowerCounts = {};
-        usersSnapshot.docs.forEach(doc => {
-          const followed = doc.data().followedUniversities || [];
-          followed.forEach(uni => {
-            uniFollowerCounts[uni] = (uniFollowerCounts[uni] || 0) + 1;
-          });
-        });
-        setFollowerCounts(uniFollowerCounts);
+        // Cached by the admin dashboard, so visitors never read the user list
+      const fcSnap = await getDoc(doc(db, 'follower_counts', 'all'));
+      setFollowerCounts(fcSnap.exists() ? (fcSnap.data().counts || {}) : {});
       } catch (err) {
         console.error('Error loading follower counts:', err);
       }

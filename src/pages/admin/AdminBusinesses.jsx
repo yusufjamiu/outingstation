@@ -364,6 +364,13 @@ export default function AdminBusinesses() {
                           <StatusBadge status={biz.status} />
                         </div>
                         <p className="text-sm text-gray-600 mt-2 line-clamp-2">{biz.description}</p>
+                        {Array.isArray(biz.photoUrls) && biz.photoUrls.length > 0 && (
+                          <div className="flex gap-2 mt-3">
+                            {biz.photoUrls.map(u => (
+                              <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt="" className="w-14 h-14 rounded-lg object-cover border border-gray-200" /></a>
+                            ))}
+                          </div>
+                        )}
 
                         {Array.isArray(biz.pricingTiers) && biz.pricingTiers.length > 0 && (
                           <div className="mt-4 pt-4 border-t border-gray-100">

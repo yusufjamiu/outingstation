@@ -64,15 +64,9 @@ export default function CampusEvents() {
       setEvents(allEvents);
 
       // ✅ Count followers per university from all users
-      const usersSnapshot = await getDocs(collection(db, 'users'));
-      const counts = {};
-      usersSnapshot.docs.forEach(doc => {
-        const followed = doc.data().followedUniversities || [];
-        followed.forEach(uni => {
-          counts[uni] = (counts[uni] || 0) + 1;
-        });
-      });
-      setFollowerCounts(counts);
+      // Cached by the admin dashboard, so visitors never read the user list
+      const fcSnap = await getDoc(doc(db, 'follower_counts', 'all'));
+      setFollowerCounts(fcSnap.exists() ? (fcSnap.data().counts || {}) : {});
 
       // ✅ Load current user data
       if (currentUser) {

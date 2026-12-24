@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Menu, Calendar, Users, Eye, TrendingUp, RefreshCw } from 'lucide-react';
 import { AdminSidebar } from '../../components/AdminSidebar';
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, getDocs, doc, setDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
 
 export default function AdminDashboard() {
@@ -33,6 +33,15 @@ export default function AdminDashboard() {
 
       // Load users
       const usersSnap = await getDocs(collection(db, 'users'));
+
+      // Refresh the public follower counts (campus pages read this, not the user list)
+      try {
+        const counts = {};
+        usersSnap.docs.forEach(u => {
+          (u.data().followedUniversities || []).forEach(uni => { counts[uni] = (counts[uni] || 0) + 1; });
+        });
+        await setDoc(doc(db, 'follower_counts', 'all'), { counts, updatedAt: new Date() });
+      } catch (e) { console.error('follower counts refresh failed:', e); }
 
       setStats({
         totalEvents: allEvents.length,

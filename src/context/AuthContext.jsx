@@ -11,7 +11,7 @@ import {
   reauthenticateWithCredential,
   sendEmailVerification
 } from 'firebase/auth';
-import { doc, setDoc, getDoc, updateDoc, serverTimestamp, collection, query, where, getDocs, runTransaction } from 'firebase/firestore';
+import { doc, setDoc, getDoc, updateDoc, serverTimestamp, collection, query, where, getDocs, runTransaction, limit } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 
 const AuthContext = createContext();
@@ -33,7 +33,7 @@ async function validateReferralCode(code) {
   
   try {
     const usersRef = collection(db, 'users');
-    const q = query(usersRef, where('referralCode', '==', code.toUpperCase()));
+    const q = query(usersRef, where('referralCode', '==', code.toUpperCase()), limit(1));
     const snapshot = await getDocs(q);
     return !snapshot.empty;
   } catch (error) {
@@ -48,7 +48,7 @@ async function awardReferralCredits(newUserId, newUserName, referrerCode) {
     console.log('🎁 Awarding referral credits for code:', referrerCode);
 
     const usersRef = collection(db, 'users');
-    const q = query(usersRef, where('referralCode', '==', referrerCode));
+    const q = query(usersRef, where('referralCode', '==', referrerCode), limit(1));
     const snapshot = await getDocs(q);
 
     if (snapshot.empty) {
