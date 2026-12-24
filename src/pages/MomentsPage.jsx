@@ -175,7 +175,8 @@ function MomentCard({ item, active, muted, onToggleMute }) {
 
   const caption = item.caption || '';
   const isLong = caption.length > 90;
-  const tickClass = TICK_COLOR[item.posterVerificationTick] || '';
+  const isGovPost = item.posterSubName === 'Government facility';
+  const tickClass = isGovPost ? TICK_COLOR.green : (TICK_COLOR[item.posterVerificationTick] || '');
   const place = [item.locationTag, item.city].filter(Boolean).join(', ');
   const linkedEventId = item.linkType === 'event' && item.linkedId ? item.linkedId : null;
 
@@ -260,7 +261,7 @@ function MomentCard({ item, active, muted, onToggleMute }) {
               {item.posterName || 'OutingStation'}
               {tickClass && <BadgeCheck size={15} className={tickClass} />}
             </p>
-            {(item.posterType === 'campus' && item.posterSubName) ? (
+            {((item.posterType === 'campus' || isGovPost) && item.posterSubName) ? (
               <p className="text-[11px] text-white/70 truncate">{item.posterSubName}</p>
             ) : place ? (
               <p className="text-[11px] text-white/70 truncate">{place}</p>
