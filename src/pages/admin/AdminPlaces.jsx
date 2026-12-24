@@ -23,7 +23,7 @@ export default function AdminPlaces() {
   const [places, setPlaces] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterType, setFilterType] = useState('All');
+  const [filterType, setFilterType] = useState('regular');
   const [filterStatus, setFilterStatus] = useState('All');
   // ✅ NEW
   const [filterCity, setFilterCity] = useState('All Cities');
@@ -264,9 +264,9 @@ export default function AdminPlaces() {
               onChange={(e) => setFilterType(e.target.value)}
               className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-400 outline-none text-sm"
             >
-              <option value="All">All Types</option>
-              <option value="campus">Campus</option>
-              <option value="regular">Regular</option>
+              <option value="regular">Regular places</option>
+              <option value="campus">Campus places</option>
+              <option value="All">All types</option>
             </select>
             <select
               value={filterStatus}
@@ -366,6 +366,7 @@ export default function AdminPlaces() {
                             />
                             <div>
                               <p className="font-medium text-gray-900 text-sm line-clamp-1">{place.title}</p>
+                              {place.eventType !== 'campus' && (<>
                               {place.isSelfListed === false ? (
                                 <p className="text-xs text-amber-600 font-semibold">
                                   Listed for someone else ·{' '}
@@ -382,6 +383,7 @@ export default function AdminPlaces() {
                                   {place.isGovernment === true ? 'Government: on' : 'Mark government'}
                                 </button>
                               </p>
+                              </>)}
                               {place.university && (
                                 <p className="text-xs text-gray-400">🏛️ {place.university}</p>
                               )}

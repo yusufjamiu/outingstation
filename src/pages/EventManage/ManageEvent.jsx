@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { parseManageParam } from '../../utils/manageLink';
+import { parseManageParam, manageLinkPath } from '../../utils/manageLink';
 import { useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { 
@@ -120,6 +120,11 @@ export default function ManageEvent() {
       const eventData = { id: eventDoc.id, ...eventDoc.data() };
       setEvent(eventData);
       if (eventData.manageKey) setResolvedKey(eventData.manageKey);
+      // Show the readable link in the address bar (old links change to it)
+      try {
+        const nice = manageLinkPath(eventData);
+        if (nice && window.location.pathname !== nice) window.history.replaceState(null, '', nice);
+      } catch (e) { /* ignore */ }
 
       const ticketsRef = collection(db, 'tickets');
       const ticketsQuery = query(ticketsRef, where('eventId', '==', eventDoc.id));
