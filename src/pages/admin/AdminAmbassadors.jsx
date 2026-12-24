@@ -141,11 +141,12 @@ export default function AdminAmbassadors() {
 
   const toggleAssignedCampus = async (userId, campusId, current = []) => {
     const has = current.includes(campusId);
-    const next = has ? current.filter(c => c !== campusId) : [...current, campusId];
+    // One campus per person: picking a campus replaces the old one.
+    const next = has ? [] : [campusId];
     try {
       await updateDoc(doc(db, 'users', userId), { assignedCampuses: next, updatedAt: new Date() });
       setAllUsers(prev => prev.map(u => u.id === userId ? { ...u, assignedCampuses: next } : u));
-      toast.success(has ? 'Campus unassigned' : 'Campus assigned');
+      toast.success(has ? 'Campus unassigned' : (current.length ? 'Campus changed' : 'Campus assigned'));
     } catch (err) {
       console.error(err);
       toast.error('Failed to update campuses');
@@ -391,10 +392,10 @@ export default function AdminAmbassadors() {
                             <div className="px-4 sm:px-5 pb-5">
                               <div className="p-4 bg-teal-50 border border-teal-200 rounded-lg">
                                 <h4 className="font-semibold text-teal-800 mb-1 flex items-center gap-2">
-                                  <GraduationCap size={16} /> Assigned Campuses
+                                  <GraduationCap size={16} /> Assigned Campus
                                 </h4>
                                 <p className="text-xs text-teal-700 mb-3">
-                                  Tap a campus to give or remove access.
+                                  One campus per person. Tapping another campus replaces the current one.
                                 </p>
                                 {universities.length === 0 ? (
                                   <p className="text-sm text-gray-500">No campuses found.</p>
