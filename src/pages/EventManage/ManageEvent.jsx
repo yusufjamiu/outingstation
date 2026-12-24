@@ -21,6 +21,7 @@ import { db } from '../../firebase';
 import PublicNavbar from '../../components/PublicNavbar';
 import Footer from '../../components/Footer';
 import VendorStandsManager from '../../components/VendorStandsManager';
+import { manageWrite } from '../../utils/manageApi';
 import { formatEventDateFull, formatEventTime } from '../../utils/dateTimeHelpers';
 // ✅ NEW — SheetJS, for the Excel (.xlsx) export option alongside CSV
 import * as XLSX from 'xlsx';
@@ -288,7 +289,7 @@ export default function ManageEvent() {
       const updatedGroups = currentGroups.map(g => g.id === groupId
         ? { ...g, groupName: draft.groupName.trim(), code: savedCode, maxGuests: newMax }
         : g);
-      await updateDoc(doc(db, 'events', event.id), { groupCodes: updatedGroups });
+      await manageWrite(event.manageKey, 'group_codes', { groupCodes: updatedGroups });
       setEvent(prev => ({ ...prev, groupCodes: updatedGroups }));
       setEditingGroup(prev => { const next = { ...prev }; delete next[groupId]; return next; });
       toast.success('Group updated');
@@ -338,7 +339,7 @@ export default function ManageEvent() {
         usedGuests: 0,
       };
       const updatedGroups = [...currentGroups, newGroup];
-      await updateDoc(doc(db, 'events', event.id), { groupCodes: updatedGroups });
+      await manageWrite(event.manageKey, 'group_codes', { groupCodes: updatedGroups });
       setEvent(prev => ({ ...prev, groupCodes: updatedGroups }));
       setNewGroupName('');
       setNewGroupMax(5);
@@ -765,7 +766,8 @@ export default function ManageEvent() {
       const updatedTiers = (event.ticketTiers || []).map(t =>
         t.id === tierId ? { ...t, paused: !t.paused } : t
       );
-      await updateDoc(doc(db, 'events', event.id), { ticketTiers: updatedTiers });
+      const nextPaused = updatedTiers.find(t => t.id === tierId)?.paused === true;
+      await manageWrite(event.manageKey, 'tier_paused', { tierId, paused: nextPaused });
       setEvent(prev => ({ ...prev, ticketTiers: updatedTiers }));
       const nowPaused = updatedTiers.find(t => t.id === tierId)?.paused;
       toast.success(nowPaused ? 'Ticket sales paused' : 'Ticket sales resumed');
@@ -780,7 +782,7 @@ export default function ManageEvent() {
     setSavingPause('event');
     try {
       const next = !event.salesPaused;
-      await updateDoc(doc(db, 'events', event.id), { salesPaused: next });
+      await manageWrite(event.manageKey, 'sales_paused', { paused: next });
       setEvent(prev => ({ ...prev, salesPaused: next }));
       toast.success(next ? 'Ticket sales paused' : 'Ticket sales resumed');
     } catch (err) {
@@ -1430,7 +1432,7 @@ export default function ManageEvent() {
 
         {/* ✅ Vendor Stands — organizer's stand builder + application review */}
         <div className="mb-6">
-          <VendorStandsManager event={event} onEventUpdate={setEvent} />
+          <VendorStandsManager event={event} onEventUpdate={setEvent} manageKey={event.manageKey} />
         </div>
 
         {/* ✅ NEW — Resend Ticket Emails. Some registrants never receive

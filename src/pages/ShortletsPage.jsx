@@ -229,19 +229,18 @@ function ShortletBookingModal({ shortlet: s, onClose }) {
   // overlap in code.
   const checkDatesAvailable = async () => {
     try {
-      const snap = await getDocs(query(
-        collection(db, 'bookings'),
-        where('listingId', '==', s.id),
-        where('paymentStatus', '==', 'paid')
-      ));
-      for (const docSnap of snap.docs) {
-        const existing = docSnap.data();
-        if (existing.confirmationStatus === 'cancelled') continue;
-        const existingCheckIn = existing.checkInDate?.toDate();
-        const existingCheckOut = existing.checkOutDate?.toDate();
-        if (!existingCheckIn || !existingCheckOut) continue;
-        const newCheckIn = new Date(checkIn);
-        const newCheckOut = new Date(checkOut);
+      const res = await fetch('/api/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'taken_dates', listingId: s.id }),
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error('availability check failed');
+      const newCheckIn = new Date(checkIn);
+      const newCheckOut = new Date(checkOut);
+      for (const slot of data.slots || []) {
+        const existingCheckIn = new Date(slot.start);
+        const existingCheckOut = new Date(slot.end);
         if (newCheckIn < existingCheckOut && newCheckOut > existingCheckIn) {
           return false; // genuine overlap found
         }

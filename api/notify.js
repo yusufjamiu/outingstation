@@ -223,6 +223,30 @@ export default async function handler(req, res) {
     }
   }
 
+  // Changes from the private manage page (checked against the manage key)
+  if (type === 'manage_event') {
+    try {
+      const { handleManageEvent } = await import('./_lib/manageEvent.js');
+      const out = await handleManageEvent(req.body);
+      return res.status(out.status).json(out.json);
+    } catch (err) {
+      console.error('❌ manage_event error:', err);
+      return res.status(500).json({ success: false, message: 'Something went wrong. Try again.' });
+    }
+  }
+
+  // Taken dates for the booking screens (bookings themselves are private)
+  if (type === 'taken_dates') {
+    try {
+      const { handleTakenDates } = await import('./_lib/availability.js');
+      const out = await handleTakenDates(req.body);
+      return res.status(out.status).json(out.json);
+    } catch (err) {
+      console.error('❌ taken_dates error:', err);
+      return res.status(500).json({ success: false });
+    }
+  }
+
   // Discount codes share this route (keeps us under Vercel's 12-function limit)
   if (typeof type === 'string' && type.startsWith('discount_')) {
     try {

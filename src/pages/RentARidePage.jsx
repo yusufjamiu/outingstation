@@ -241,18 +241,16 @@ function RideBookingModal({ ride: r, onClose }) {
   const checkTimeSlotAvailable = async (newStart) => {
     const newEnd = new Date(newStart.getTime() + (bookingMode === 'hour' ? hours : DEFAULT_TRIP_BLOCK_HOURS) * 60 * 60 * 1000);
     try {
-      const snap = await getDocs(query(
-        collection(db, 'bookings'),
-        where('listingId', '==', r.id),
-        where('paymentStatus', '==', 'paid')
-      ));
-      for (const docSnap of snap.docs) {
-        const existing = docSnap.data();
-        if (existing.confirmationStatus === 'cancelled') continue;
-        const existingStart = existing.tripDateTime?.toDate();
-        if (!existingStart) continue;
-        const existingHours = existing.bookingMode === 'hour' ? (existing.hours || 1) : DEFAULT_TRIP_BLOCK_HOURS;
-        const existingEnd = new Date(existingStart.getTime() + existingHours * 60 * 60 * 1000);
+      const res = await fetch('/api/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'taken_dates', listingId: r.id }),
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error('availability check failed');
+      for (const slot of data.slots || []) {
+        const existingStart = new Date(slot.start);
+        const existingEnd = new Date(slot.end);
         if (newStart < existingEnd && newEnd > existingStart) {
           return false; // genuine overlap found
         }

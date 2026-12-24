@@ -2,11 +2,17 @@ import React, { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase';
+import { manageWrite } from '../utils/manageApi';
 import { Store, Plus, Trash2, Check, X, Users, Pencil } from 'lucide-react';
 
 const SIZES = ['Small', 'Medium', 'Large'];
 
-export default function VendorStandsManager({ event, onEventUpdate }) {
+export default function VendorStandsManager({ event, onEventUpdate, manageKey }) {
+  // With a manage key the change goes through the server; otherwise (logged-in organizer) straight to the event.
+  const saveEvent = (patch) => manageKey
+    ? manageWrite(manageKey, 'vendor_stands', patch)
+    : updateDoc(doc(db, 'events', event.id), patch);
+
   const [stands, setStands] = useState(event.vendorStands || []);
   const [applications, setApplications] = useState([]);
   const [loadingApps, setLoadingApps] = useState(true);
@@ -41,7 +47,7 @@ export default function VendorStandsManager({ event, onEventUpdate }) {
 
   const enableVendorStands = async () => {
     try {
-      await updateDoc(doc(db, 'events', event.id), { vendorStandsEnabled: true });
+      await saveEvent({ vendorStandsEnabled: true });
       onEventUpdate({ ...event, vendorStandsEnabled: true });
       toast.success('Vendor stands enabled for this event');
     } catch (err) {
@@ -68,7 +74,7 @@ export default function VendorStandsManager({ event, onEventUpdate }) {
     };
     const updatedStands = [...stands, stand];
     try {
-      await updateDoc(doc(db, 'events', event.id), { vendorStands: updatedStands, vendorStandsEnabled: true });
+      await saveEvent({ vendorStands: updatedStands, vendorStandsEnabled: true });
       setStands(updatedStands);
       onEventUpdate({ ...event, vendorStands: updatedStands, vendorStandsEnabled: true });
       setNewStand({ name: '', size: 'Small', price: '', included: '', quantityAvailable: '', deadline: '' });
@@ -89,7 +95,7 @@ export default function VendorStandsManager({ event, onEventUpdate }) {
     }
     const updatedStands = stands.filter(s => s.id !== standId);
     try {
-      await updateDoc(doc(db, 'events', event.id), { vendorStands: updatedStands });
+      await saveEvent({ vendorStands: updatedStands });
       setStands(updatedStands);
       onEventUpdate({ ...event, vendorStands: updatedStands });
       toast.success('Stand type removed');
@@ -135,7 +141,7 @@ export default function VendorStandsManager({ event, onEventUpdate }) {
       deadline: editForm.deadline || null,
     } : s);
     try {
-      await updateDoc(doc(db, 'events', event.id), { vendorStands: updatedStands });
+      await saveEvent({ vendorStands: updatedStands });
       setStands(updatedStands);
       onEventUpdate({ ...event, vendorStands: updatedStands });
       setEditingId('');
