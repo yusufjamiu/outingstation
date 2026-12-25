@@ -4,7 +4,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Mail, Lock, Eye, EyeOff, ArrowLeft, Phone, MapPin } from 'lucide-react';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../firebase';
+import { db, auth } from '../firebase';
+import { RecaptchaVerifier, signInWithPhoneNumber, getAdditionalUserInfo } from 'firebase/auth';
 import { sendWelcomeMessage } from '../services/whatsappService';
 import Event from './../assets/event.jpg';
 import Connectwithpeople from './../assets/Connectwithpeople.JPG';
@@ -29,7 +30,12 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [currentSlide, setCurrentSlide] = useState(0);
-  const { login, loginWithGoogle, currentUser } = useAuth();
+  const { login, loginWithGoogle, finishPhoneLogin, currentUser } = useAuth();
+  const [phoneOpen, setPhoneOpen] = useState(false);
+  const [phLogin, setPhLogin] = useState('');
+  const [phName, setPhName] = useState('');
+  const [phCode, setPhCode] = useState('');
+  const [phConfirm, setPhConfirm] = useState(null);
   const navigate = useNavigate();
 
   // ✅ NEW — Firebase's Google sign-in doesn't distinguish "login" from
@@ -124,6 +130,54 @@ export default function LoginPage() {
       } else {
         setError('Failed to login. Please try again.');
       }
+      setLoading(false);
+    }
+  };
+
+  const normalisePhone = (raw) => {
+    const d = raw.replace(/[^0-9+]/g, '');
+    if (d.startsWith('+')) return d.length >= 11 ? d : null;
+    if (d.startsWith('234')) return d.length >= 13 ? `+${d}` : null;
+    if (d.startsWith('0') && d.length === 11) return `+234${d.slice(1)}`;
+    if (d.length === 10) return `+234${d}`;
+    return null;
+  };
+
+  const sendPhoneCode = async () => {
+    const n = normalisePhone(phLogin);
+    if (!n) return setError('Enter a valid phone number');
+    try {
+      setError('');
+      setLoading(true);
+      if (window.__loginRecaptcha) { try { window.__loginRecaptcha.clear(); } catch { /* ignore */ } }
+      window.__loginRecaptcha = new RecaptchaVerifier(auth, 'login-recaptcha', { size: 'invisible' });
+      setPhConfirm(await signInWithPhoneNumber(auth, n, window.__loginRecaptcha));
+    } catch (err) {
+      console.error('Phone code error:', err);
+      setError(err.code === 'auth/invalid-phone-number' ? 'That phone number is not valid' : 'Could not send the code. Try again.');
+    } finally { setLoading(false); }
+  };
+
+  const confirmPhoneCode = async () => {
+    if (phCode.trim().length < 6) return setError('Enter the 6-digit code');
+    try {
+      setError('');
+      setLoading(true);
+      const result = await phConfirm.confirm(phCode.trim());
+      const isNewUser = getAdditionalUserInfo(result)?.isNewUser;
+      await finishPhoneLogin(result.user, phName);
+      if (isNewUser) {
+        await createWelcomeNotification(result.user.uid);
+        setOnboardingUserId(result.user.uid);
+        setPhoneNumber(result.user.phoneNumber || '');
+        setLoading(false);
+        setShowOnboardingModal(true);
+      } else {
+        navigate('/');
+      }
+    } catch (err) {
+      console.error('Phone confirm error:', err);
+      setError(err.code === 'auth/invalid-verification-code' ? 'Wrong code. Check it and try again.' : 'Could not sign in. Try again.');
       setLoading(false);
     }
   };
@@ -239,6 +293,33 @@ export default function LoginPage() {
               <span className="font-medium text-gray-700">Apple</span>
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setPhoneOpen(v => !v)}
+            className="w-full flex items-center justify-center gap-2 bg-white border-2 border-gray-200 rounded-xl py-3 mb-6 hover:border-gray-300 hover:bg-gray-50 transition-all font-medium text-gray-700"
+          >
+            <Phone size={18} /> Continue with phone number
+          </button>
+          {phoneOpen && (
+            <div className="border border-gray-200 rounded-xl p-4 mb-6 bg-gray-50">
+              {!phConfirm ? (
+                <>
+                  <input className="w-full px-4 py-3 border border-gray-200 rounded-xl mb-3 placeholder:text-gray-400" placeholder="Phone number, e.g. 0803 000 0000" value={phLogin} onChange={e => setPhLogin(e.target.value)} />
+                  <input className="w-full px-4 py-3 border border-gray-200 rounded-xl mb-3 placeholder:text-gray-400" placeholder="Your name (for new accounts)" value={phName} onChange={e => setPhName(e.target.value)} />
+                  <button type="button" disabled={loading} onClick={sendPhoneCode} className="w-full bg-cyan-400 text-gray-900 font-bold rounded-xl py-3 disabled:opacity-50">Send code</button>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm text-gray-600 mb-3">We sent a 6-digit code to your phone.</p>
+                  <input className="w-full px-4 py-3 border border-gray-200 rounded-xl mb-3 text-xl tracking-[0.5em] font-bold placeholder:text-gray-400" maxLength={6} inputMode="numeric" placeholder="------" value={phCode} onChange={e => setPhCode(e.target.value)} />
+                  <button type="button" disabled={loading} onClick={confirmPhoneCode} className="w-full bg-cyan-400 text-gray-900 font-bold rounded-xl py-3 disabled:opacity-50">Verify and continue</button>
+                  <button type="button" onClick={() => { setPhConfirm(null); setPhCode(''); }} className="w-full text-sm text-gray-500 mt-2">Use a different number</button>
+                </>
+              )}
+              <div id="login-recaptcha" />
+            </div>
+          )}
 
           <div className="relative mb-6">
             <div className="absolute inset-0 flex items-center">

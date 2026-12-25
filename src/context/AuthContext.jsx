@@ -367,6 +367,11 @@ export function AuthProvider({ children }) {
     }
   }
 
+  // Called after a phone code is confirmed: makes sure the account record exists.
+  async function finishPhoneLogin(user, name = '') {
+    return ensureUserDocument(user, { name: name.trim() || undefined, phone: user.phoneNumber || '' });
+  }
+
   async function resendVerificationEmail() {
     if (currentUser && !currentUser.emailVerified) {
       await sendEmailVerification(currentUser);
@@ -440,6 +445,7 @@ export function AuthProvider({ children }) {
     signup,
     login,
     loginWithGoogle,
+    finishPhoneLogin,
     logout,
     updateProfile,
     changePassword,
