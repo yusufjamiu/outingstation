@@ -68,9 +68,30 @@ async function rideAlert(body) {
     const paid = toDate(d.paidUntil);
     return paid && paid.getTime() > now && (d.vehicleType || 'Standard') === (r.vehicleType || 'Standard');
   });
+  // Prefer drivers who are online within 15 km of the pickup. If none are
+  // online nearby (or the pickup has no map point), alert every driver in the state.
+  const km = (lat1, lng1, lat2, lng2) => {
+    const rad = (x) => (x * Math.PI) / 180;
+    const h = Math.sin(rad(lat2 - lat1) / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+  };
+  const away = {};
+  let targets = drivers;
+  if (typeof r.pickupLat === 'number' && typeof r.pickupLng === 'number') {
+    const nearby = drivers.filter((d) => {
+      const seen = toDate(d.locAt);
+      if (!d.online || !seen || now - seen.getTime() > 20 * 60 * 1000) return false;
+      if (typeof d.lat !== 'number' || typeof d.lng !== 'number') return false;
+      const dist = km(r.pickupLat, r.pickupLng, d.lat, d.lng);
+      away[d.id] = dist;
+      return dist <= 15;
+    });
+    if (nearby.length) targets = nearby;
+  }
   const emails = [];
-  for (const d of drivers) {
-    await notify(d.userId || d.id, 'New ride request', `${r.pickup} to ${r.dropoff}, ${whenText(r.rideAt)}`);
+  for (const d of targets) {
+    const dist = away[d.id];
+    await notify(d.userId || d.id, 'New ride request', `${r.pickup} to ${r.dropoff}, ${whenText(r.rideAt)}${dist != null ? `. ${dist.toFixed(1)} km from you` : ''}`);
     const e = await userEmail(d.userId || d.id);
     if (isEmail(e)) emails.push(e);
   }
@@ -80,7 +101,7 @@ async function rideAlert(body) {
       ['Car', `${r.vehicleType}, ${r.passengers} passenger(s)`],
     ], 'Open the OutingStation app, go to Book a ride, and tap "Send your price".')).catch(() => {})));
   }
-  return { status: 200, json: { success: true, drivers: drivers.length } };
+  return { status: 200, json: { success: true, drivers: targets.length } };
 }
 
 // Driver sent a price → tell the rider (one alert per driver price)
