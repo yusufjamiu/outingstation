@@ -130,6 +130,7 @@ const EventSubmissionsPage = lazy(() => import('./pages/admin/EventSubmissionsPa
 const AdminEarlyAccess = lazy(() => import('./pages/admin/AdminEarlyAccess'));
 const AdminNotifications = lazy(() => import('./pages/admin/AdminNotifications'));
 const AdminAmbassadors = lazy(() => import('./pages/admin/AdminAmbassadors'));
+const AdminDrivers = lazy(() => import('./pages/admin/AdminDrivers'));
 const AdminVendors = lazy(() => import('./pages/admin/AdminVendors'));
 const AdminVendorForm = lazy(() => import('./pages/admin/AdminVendorForm'));
 const AdminMusicTracks = lazy(() => import('./pages/admin/AdminMusicTracks'));
@@ -503,6 +504,12 @@ function App() {
                 <Route path="/admin/early-access" element={
                   <AdminRoute>
                     <AdminEarlyAccess />
+                  </AdminRoute>
+                } />
+
+                <Route path="/admin/drivers" element={
+                  <AdminRoute>
+                    <AdminDrivers />
                   </AdminRoute>
                 } />
 

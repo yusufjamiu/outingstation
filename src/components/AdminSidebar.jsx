@@ -2,7 +2,7 @@ import { useState } from 'react';
 import OutingStationLogo from '../assets/OutingStation.png';
 import {
   Home, Calendar, Users, Grid, GraduationCap, BarChart3, Unlock, LogOut, X,
-  FileText, Bell, Ticket, Mail, Star, MapPin, ShoppingBag, ClipboardList,
+  FileText, Bell, Ticket, Mail, Star, Car, MapPin, ShoppingBag, ClipboardList,
   Wallet, Store, ChevronDown, BadgeCheck, Siren, Music, Sparkles, CalendarCheck,
   AlertTriangle, Banknote, Film, PartyPopper,
 } from 'lucide-react';
@@ -65,6 +65,7 @@ const GROUPS = [
     items: [
       { icon: Users, label: 'Users', path: '/admin/users' },
       { icon: Star, label: 'Ambassadors', path: '/admin/ambassadors' },
+      { icon: Car, label: 'Drivers and Rides', path: '/admin/drivers' },
       { icon: ClipboardList, label: 'Ambassador Applications', path: '/admin/ambassador-applications' },
       { icon: Wallet, label: 'Ambassador Payouts', path: '/admin/ambassador-payouts' },
       { icon: Unlock, label: 'Credit Requests', path: '/admin/credit-requests' },
