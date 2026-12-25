@@ -166,6 +166,9 @@ export default function LoginPage() {
       const result = await phConfirm.confirm(phCode.trim());
       const isNewUser = getAdditionalUserInfo(result)?.isNewUser;
       await finishPhoneLogin(result.user, phName);
+      if (isNewUser && phName.trim()) {
+        try { await setDoc(doc(db, 'users', result.user.uid), { name: phName.trim() }, { merge: true }); } catch { /* ignore */ }
+      }
       if (isNewUser) {
         await createWelcomeNotification(result.user.uid);
         setOnboardingUserId(result.user.uid);
