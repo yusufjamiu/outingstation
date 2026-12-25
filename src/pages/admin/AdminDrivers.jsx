@@ -143,6 +143,7 @@ export default function AdminDrivers() {
                       <p className="text-xs text-gray-400 mt-1">Applied {when(a.createdAt)}</p>
                       <p className={`text-xs mt-1 ${isPast(a.licenceExpiry) ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>Licence expires: {dayText(a.licenceExpiry)}{isPast(a.licenceExpiry) ? ' (expired)' : ''}</p>
                       <p className={`text-xs ${isPast(a.insuranceExpiry) ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>Insurance expires: {dayText(a.insuranceExpiry)}{isPast(a.insuranceExpiry) ? ' (expired)' : ''}</p>
+                      <p className={`text-xs ${isPast(a.roadworthyExpiry) ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>Roadworthy expires: {dayText(a.roadworthyExpiry)}{isPast(a.roadworthyExpiry) ? ' (expired)' : ''}</p>
                       {a.status === 'approved' && (
                         <p className={`text-xs ${isPast(a.paidUntil) ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>Fee paid until: {dayText(a.paidUntil)}{isPast(a.paidUntil) ? ' (fee due)' : ''}</p>
                       )}
@@ -150,8 +151,8 @@ export default function AdminDrivers() {
                     </div>
                     <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${STATUS_STYLE[a.status] || ''}`}>{a.status}</span>
                   </div>
-                  <div className="flex gap-3 mt-4">
-                    {[['Licence', a.licenceUrl], ['Papers', a.vehiclePapersUrl], ['Insurance', a.insuranceUrl], ['Selfie', a.selfieUrl], ['Car', a.carUrl]].map(([l, u]) => u && (
+                  <div className="flex gap-3 mt-4 flex-wrap">
+                    {[['Licence', a.licenceUrl], ['Papers', a.vehiclePapersUrl], ['Insurance', a.insuranceUrl], ['Roadworthy', a.roadworthyUrl], ['ID', a.govIdUrl], ['Selfie', a.selfieUrl], ['Car', a.carUrl]].map(([l, u]) => u && (
                       <button key={l} onClick={() => setPhoto(u)} className="text-center">
                         <img src={u} alt={l} className="w-24 h-24 object-cover rounded-lg border border-gray-200" />
                         <span className="text-xs text-gray-500">{l}</span>

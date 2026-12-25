@@ -6,7 +6,8 @@ import {
 } from 'firebase/firestore';
 import { Car, MapPin, Phone, MessageCircle, Star, Navigation, AlertTriangle, LocateFixed } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { db } from '../firebase';
+import { RecaptchaVerifier, linkWithPhoneNumber } from 'firebase/auth';
+import { auth, db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -79,6 +80,81 @@ function DriverRating({ driverId }) {
   return <span className="text-xs text-gray-500 flex items-center gap-1"><Star size={12} className="text-amber-500 fill-amber-500" /> {p.ratingAvg} ({p.ratingCount})</span>;
 }
 
+// ───────────────────────── Phone verification ─────────────────────────
+function PhoneGate({ currentUser, onVerified }) {
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [confirmation, setConfirmation] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [number, setNumber] = useState('');
+
+  const normalise = (raw) => {
+    const d = raw.replace(/[^0-9+]/g, '');
+    if (d.startsWith('+')) return d.length >= 11 ? d : null;
+    if (d.startsWith('234')) return d.length >= 13 ? `+${d}` : null;
+    if (d.startsWith('0') && d.length === 11) return `+234${d.slice(1)}`;
+    if (d.length === 10) return `+234${d}`;
+    return null;
+  };
+
+  const send = async () => {
+    const n = normalise(phone);
+    if (!n) return toast.error('Enter a valid phone number');
+    setBusy(true);
+    try {
+      if (window.__rideRecaptcha) { try { window.__rideRecaptcha.clear(); } catch { /* ignore */ } }
+      window.__rideRecaptcha = new RecaptchaVerifier(auth, 'ride-recaptcha', { size: 'invisible' });
+      const res = await linkWithPhoneNumber(currentUser, n, window.__rideRecaptcha);
+      setNumber(n);
+      setConfirmation(res);
+    } catch (e) {
+      console.error(e);
+      toast.error(e.code === 'auth/invalid-phone-number' ? 'That phone number is not valid'
+        : e.code === 'auth/provider-already-linked' ? 'A phone is already linked to this account'
+        : 'Could not send the code. Try again.');
+    } finally { setBusy(false); }
+  };
+
+  const verify = async () => {
+    if (code.trim().length < 6) return toast.error('Enter the 6-digit code');
+    setBusy(true);
+    try {
+      await confirmation.confirm(code.trim());
+      await currentUser.reload();
+      await auth.currentUser?.getIdToken(true);
+      try { await updateDoc(doc(db, 'users', currentUser.uid), { phone: auth.currentUser?.phoneNumber || number }); } catch { /* ignore */ }
+      toast.success('Phone verified');
+      onVerified();
+    } catch (e) {
+      console.error(e);
+      toast.error(e.code === 'auth/credential-already-in-use' ? 'This number is already used by another account'
+        : e.code === 'auth/invalid-verification-code' ? 'Wrong code. Check it and try again.' : 'Could not verify. Try again.');
+    } finally { setBusy(false); }
+  };
+
+  const inp = 'w-full px-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl text-[15px] font-medium placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-cyan-400';
+  return (
+    <div className="bg-white border border-gray-200 rounded-2xl p-5 sm:p-7">
+      <Steps step={confirmation ? 1 : 0} total={2} heading={confirmation ? 'Enter the code' : 'Verify your phone'}
+        sub={confirmation ? `We sent a 6-digit code to ${number}.` : 'Drivers and riders call each other, so we confirm every phone number once.'} />
+      {!confirmation ? (
+        <>
+          <label className="block text-sm font-bold text-gray-700 mb-1.5">Phone number</label>
+          <input className={inp} placeholder="e.g. 0803 000 0000" value={phone} onChange={e => setPhone(e.target.value)} />
+          <p className="text-xs text-gray-500 mt-1.5">Nigerian numbers work without +234. For other countries, start with +.</p>
+        </>
+      ) : (
+        <>
+          <label className="block text-sm font-bold text-gray-700 mb-1.5">Code</label>
+          <input className={`${inp} text-xl tracking-[0.5em] font-bold`} maxLength={6} inputMode="numeric" placeholder="------" value={code} onChange={e => setCode(e.target.value)} />
+        </>
+      )}
+      <div id="ride-recaptcha" />
+      <NavButtons step={confirmation ? 1 : 0} last onBack={() => { setConfirmation(null); setCode(''); }} onNext={confirmation ? verify : send} nextLabel={confirmation ? 'Verify' : 'Send code'} busy={busy} />
+    </div>
+  );
+}
+
 // ───────────────────────── Request a ride ─────────────────────────
 function RequestTab({ currentUser, userProfile, onDone }) {
   const [params] = useSearchParams();
@@ -90,6 +166,7 @@ function RequestTab({ currentUser, userProfile, onDone }) {
   const [agreed, setAgreed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [step, setStep] = useState(0);
+  const [verified, setVerified] = useState(!!currentUser?.phoneNumber);
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
   const maxPax = f.vehicle === 'Van' ? 10 : 4;
 
@@ -130,8 +207,8 @@ function RequestTab({ currentUser, userProfile, onDone }) {
     const at = new Date(`${f.date}T${f.time}`);
     if (!agreed) return toast.error('Please accept the rider terms');
     if (f.share.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.share.trim())) return toast.error('Enter a valid email to share your trip');
-    const phone = userProfile?.phone || '';
-    if (!phone) return toast.error('Add your phone number in your profile first');
+    const phone = currentUser.phoneNumber || auth.currentUser?.phoneNumber || '';
+    if (!phone) return toast.error('Verify your phone number first');
     setSaving(true);
     try {
       const ref = await addDoc(collection(db, 'ride_requests'), {
@@ -153,6 +230,7 @@ function RequestTab({ currentUser, userProfile, onDone }) {
     } finally { setSaving(false); }
   };
 
+  if (currentUser && !verified) return <PhoneGate currentUser={currentUser} onVerified={() => setVerified(true)} />;
   const inp = 'w-full px-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl text-[15px] font-medium placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-cyan-400';
   const lab = 'block text-sm font-bold text-gray-700 mb-1.5 mt-5';
   const heads = ['Where are you going?', 'When and who?', 'Check and send'];
@@ -317,11 +395,12 @@ function MyRidesTab({ currentUser }) {
 // ───────────────────────── Drive ─────────────────────────
 function DriveTab({ currentUser, userProfile }) {
   const [app, setApp] = useState(undefined);
-  const [f, setF] = useState({ name: '', phone: '', city: '', make: '', colour: '', plate: '', seats: 4, kinName: '', kinEmail: '', licExp: '', insExp: '' });
+  const [f, setF] = useState({ name: '', phone: '', city: '', make: '', colour: '', plate: '', seats: 4, kinName: '', kinEmail: '', licExp: '', insExp: '', roadExp: '' });
   const [files, setFiles] = useState({});
   const [agreed, setAgreed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [step, setStep] = useState(0);
+  const [verified, setVerified] = useState(!!currentUser?.phoneNumber);
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
 
   const load = async () => {
@@ -330,7 +409,7 @@ function DriveTab({ currentUser, userProfile }) {
     setApp(s.exists() ? s.data() : null);
   };
   useEffect(() => { load().catch(() => setApp(null)); }, [currentUser]);
-  useEffect(() => { if (userProfile) setF(p => ({ ...p, name: p.name || userProfile.name || '', phone: p.phone || userProfile.phone || '' })); }, [userProfile]);
+  useEffect(() => { if (userProfile) setF(p => ({ ...p, name: p.name || userProfile.name || '', phone: currentUser?.phoneNumber || p.phone || userProfile.phone || '' })); }, [userProfile, currentUser]);
 
   if (!currentUser) return <p className="text-gray-600 text-center py-10">Log in to apply as a driver.</p>;
   if (app === undefined) return <p className="text-gray-500">Loading...</p>;
@@ -339,11 +418,11 @@ function DriveTab({ currentUser, userProfile }) {
     if (step === 0 && (!f.name.trim() || !f.phone.trim() || !f.city)) return toast.error('Enter your name, phone and state');
     if (step === 1 && (!f.make.trim() || !f.plate.trim())) return toast.error('Enter the car and plate number');
     if (step === 2) {
-      for (const k of ['licence', 'papers', 'insurance']) if (!files[k]) return toast.error('Add all 3 document photos');
-      if (!f.licExp || !f.insExp) return toast.error('Pick both expiry dates');
+      for (const k of ['licence', 'papers', 'insurance', 'roadworthy']) if (!files[k]) return toast.error('Add all 4 document photos');
+      if (!f.licExp || !f.insExp || !f.roadExp) return toast.error('Pick all 3 expiry dates');
     }
     if (step === 3) {
-      if (!files.selfie || !files.car) return toast.error('Add your selfie and a photo of your car');
+      if (!files.selfie || !files.car || !files.govId) return toast.error('Add your selfie, a photo of your car and your ID');
       if (f.kinEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.kinEmail.trim())) return toast.error('Enter a valid safety contact email');
     }
     if (step < 4) setStep(step + 1); else submit();
@@ -351,8 +430,8 @@ function DriveTab({ currentUser, userProfile }) {
 
   const submit = async () => {
     if (!f.name.trim() || !f.phone.trim() || !f.make.trim() || !f.plate.trim()) return toast.error('Fill in all the details');
-    for (const k of ['licence', 'papers', 'insurance', 'selfie', 'car']) if (!files[k]) return toast.error('Add all 5 photos');
-    if (!f.licExp || !f.insExp) return toast.error('Pick the licence and insurance expiry dates');
+    for (const k of ['licence', 'papers', 'insurance', 'roadworthy', 'selfie', 'car', 'govId']) if (!files[k]) return toast.error('Add all the photos');
+    if (!f.licExp || !f.insExp || !f.roadExp) return toast.error('Pick all the expiry dates');
     if (f.kinEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.kinEmail.trim())) return toast.error('Enter a valid safety contact email');
     if (!agreed) return toast.error('Please accept the driver terms');
     setSaving(true);
@@ -360,11 +439,12 @@ function DriveTab({ currentUser, userProfile }) {
       const up = {};
       for (const k of Object.keys(files)) up[k] = await uploadToCloudinary(files[k], 'drivers');
       await setDoc(doc(db, 'driver_applications', currentUser.uid), {
-        userId: currentUser.uid, fullName: f.name.trim(), phone: f.phone.trim(), city: f.city,
+        userId: currentUser.uid, fullName: f.name.trim(), phone: currentUser.phoneNumber || f.phone.trim(), phoneVerified: true, city: f.city,
         carMakeModel: f.make.trim(), carColour: f.colour.trim(), plate: f.plate.trim().toUpperCase(), seats: f.seats,
         licenceUrl: up.licence, licenceExpiry: Timestamp.fromDate(new Date(f.licExp)),
         selfieUrl: up.selfie, carUrl: up.car, vehiclePapersUrl: up.papers,
         insuranceUrl: up.insurance, insuranceExpiry: Timestamp.fromDate(new Date(f.insExp)),
+        roadworthyUrl: up.roadworthy, roadworthyExpiry: Timestamp.fromDate(new Date(f.roadExp)), govIdUrl: up.govId,
         nextOfKinName: f.kinName.trim(), nextOfKinEmail: f.kinEmail.trim(),
         termsAcceptedAt: serverTimestamp(), status: 'pending', rejectReason: null,
         createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
@@ -388,13 +468,14 @@ function DriveTab({ currentUser, userProfile }) {
     if (app.status === 'rejected') return msgBox('Application not approved', app.rejectReason || 'You can apply again.', <button onClick={() => setApp(null)} className="mt-4 px-4 py-2 bg-cyan-500 text-white rounded-lg text-sm font-bold">Apply again</button>);
     if (app.status === 'suspended') return msgBox('Account suspended', app.suspendReason || 'Contact OutingStation support.');
     if (app.status === 'approved') {
-      const lic = toD(app.licenceExpiry); const ins = toD(app.insuranceExpiry); const paid = toD(app.paidUntil);
-      if (!lic || !ins || lic < now || ins < now) return msgBox('Documents expired', 'Open the OutingStation app to renew your licence and insurance.');
+      const lic = toD(app.licenceExpiry); const ins = toD(app.insuranceExpiry); const road = toD(app.roadworthyExpiry); const paid = toD(app.paidUntil);
+      if (!lic || !ins || !road || lic < now || ins < now || road < now) return msgBox('Documents expired', 'Open the OutingStation app to renew your licence, insurance and roadworthiness certificate.');
       if (!paid || paid < now) return msgBox('Monthly fee due', 'Open the OutingStation app to pay the ₦5,000 monthly fee.');
       return <DriverDashboard app={app} currentUser={currentUser} paidUntil={paid} />;
     }
   }
 
+  if (!verified) return <PhoneGate currentUser={currentUser} onVerified={() => { setVerified(true); set('phone', auth.currentUser?.phoneNumber || ''); }} />;
   const inp = 'w-full px-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl text-[15px] font-medium placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-cyan-400';
   const lab = 'block text-sm font-bold text-gray-700 mb-1.5 mt-5';
   const photo = (k, label) => (
@@ -420,7 +501,7 @@ function DriveTab({ currentUser, userProfile }) {
           <label className={lab} style={{ marginTop: 0 }}>Full name</label>
           <input className={inp} placeholder="Your full name" value={f.name} onChange={e => set('name', e.target.value)} />
           <label className={lab}>Phone number</label>
-          <input className={inp} placeholder="e.g. 0803 000 0000" value={f.phone} onChange={e => set('phone', e.target.value)} />
+          <input className={inp} readOnly placeholder="Verified phone number" value={currentUser.phoneNumber || f.phone} />
           <label className={lab}>State you drive in</label>
           <select className={inp} value={f.city} onChange={e => set('city', e.target.value)}>
             <option value="">Choose your state</option>
@@ -447,9 +528,10 @@ function DriveTab({ currentUser, userProfile }) {
       {step === 2 && (
         <>
           <label className={lab} style={{ marginTop: 0 }}>Photos</label>
-          <div className="grid grid-cols-3 gap-3">{photo('licence', 'Driving licence')}{photo('papers', 'Vehicle papers')}{photo('insurance', 'Insurance')}</div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">{photo('licence', 'Driving licence')}{photo('papers', 'Vehicle papers')}{photo('insurance', 'Insurance')}{photo('roadworthy', 'Roadworthiness')}</div>
           <label className={lab}>Expiry dates</label>
-          <div className="grid sm:grid-cols-2 gap-3">
+          <div className="grid sm:grid-cols-3 gap-3">
+            <label className="block text-xs text-gray-600">Roadworthy expires<input type="date" className={`${inp} mt-1`} value={f.roadExp} onChange={e => set('roadExp', e.target.value)} /></label>
             <label className="block text-xs text-gray-600">Licence expires<input type="date" className={`${inp} mt-1`} value={f.licExp} onChange={e => set('licExp', e.target.value)} /></label>
             <label className="block text-xs text-gray-600">Insurance expires<input type="date" className={`${inp} mt-1`} value={f.insExp} onChange={e => set('insExp', e.target.value)} /></label>
           </div>
@@ -458,7 +540,7 @@ function DriveTab({ currentUser, userProfile }) {
       {step === 3 && (
         <>
           <label className={lab} style={{ marginTop: 0 }}>Photos</label>
-          <div className="grid grid-cols-3 gap-3">{photo('selfie', 'Selfie')}{photo('car', 'Your car')}</div>
+          <div className="grid grid-cols-3 gap-3">{photo('selfie', 'Selfie')}{photo('car', 'Your car')}{photo('govId', 'ID (NIN or passport)')}</div>
           <label className={lab}>Safety contact (optional)</label>
           <p className="text-xs text-gray-500 mb-2">They get a short email for each confirmed ride, with the rider's first name and the trip.</p>
           <input className={inp} placeholder="Their name" value={f.kinName} onChange={e => set('kinName', e.target.value)} />
@@ -470,7 +552,7 @@ function DriveTab({ currentUser, userProfile }) {
           <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 text-sm text-gray-800 font-medium space-y-1.5">
             <p>{f.name} · {f.phone}</p><p>{f.city}</p>
             <p>{f.make}, {f.colour} · {f.plate.toUpperCase()} · {f.seats} seats</p>
-            <p>Licence expires {f.licExp} · Insurance expires {f.insExp}</p>
+            <p>Licence expires {f.licExp} · Insurance expires {f.insExp} · Roadworthy expires {f.roadExp}</p>
             {f.kinEmail && <p>Safety contact: {f.kinEmail}</p>}
           </div>
           <label className="flex items-start gap-2 mt-4 text-sm text-gray-700">
