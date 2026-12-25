@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import { collection, getDocs, updateDoc, doc, serverTimestamp } from 'firebase/firestore';
+import { collection, getDocs, updateDoc, setDoc, doc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { AdminSidebar } from '../../components/AdminSidebar';
-import { Menu, Check, X, Phone, Car } from 'lucide-react';
+import { Menu, Check, X, Phone, Car, Ban } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const when = (ts) => {
@@ -10,10 +10,18 @@ const when = (ts) => {
   return d ? d.toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
 };
 
+const dateOf = (ts) => (ts?.toDate ? ts.toDate() : null);
+const dayText = (ts) => {
+  const d = dateOf(ts);
+  return d ? d.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : 'not set';
+};
+const isPast = (ts) => { const d = dateOf(ts); return !d || d.getTime() < Date.now(); };
+
 const STATUS_STYLE = {
   pending: 'bg-amber-100 text-amber-700',
   approved: 'bg-green-100 text-green-700',
   rejected: 'bg-red-100 text-red-700',
+  suspended: 'bg-red-100 text-red-700',
   open: 'bg-blue-100 text-blue-700',
   quoted: 'bg-amber-100 text-amber-700',
   confirmed: 'bg-green-100 text-green-700',
@@ -53,20 +61,32 @@ export default function AdminDrivers() {
 
   const decide = async (app, status) => {
     let reason = '';
-    if (status === 'rejected') {
-      reason = window.prompt('Reason for rejecting (the driver will see this):') || '';
+    if (status === 'rejected' || status === 'suspended') {
+      reason = window.prompt(status === 'rejected' ? 'Reason for rejecting (the driver will see this):' : 'Reason for suspending (the driver will see this):') || '';
       if (!reason.trim()) return;
     }
     setBusyId(app.id);
     try {
-      await updateDoc(doc(db, 'driver_applications', app.id), {
-        status,
-        rejectReason: status === 'rejected' ? reason.trim() : null,
-        reviewedAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      setApps(prev => prev.map(a => a.id === app.id ? { ...a, status, rejectReason: reason.trim() || null } : a));
-      toast.success(status === 'approved' ? 'Driver approved' : 'Application rejected');
+      const update = { status, reviewedAt: serverTimestamp(), updatedAt: serverTimestamp() };
+      if (status === 'rejected') update.rejectReason = reason.trim();
+      if (status === 'suspended') update.suspendReason = reason.trim();
+      if (status === 'approved') {
+        update.rejectReason = null;
+        update.suspendReason = null;
+        // First approval: first month free
+        if (!app.firstApprovedAt) {
+          update.firstApprovedAt = serverTimestamp();
+          update.paidUntil = Timestamp.fromDate(new Date(Date.now() + 30 * 86400000));
+        }
+      }
+      await updateDoc(doc(db, 'driver_applications', app.id), update);
+      if (status === 'approved') {
+        await setDoc(doc(db, 'driver_profiles', app.id), {
+          name: app.fullName || '', city: app.city || '', car: `${app.carMakeModel || ''} ${app.carColour || ''}`.trim(),
+        }, { merge: true });
+      }
+      toast.success({ approved: 'Driver approved', rejected: 'Application rejected', suspended: 'Driver suspended' }[status]);
+      await load();
     } catch (e) {
       console.error(e);
       toast.error('Failed');
@@ -107,7 +127,7 @@ export default function AdminDrivers() {
           {!loading && tab === 'applications' && (
             <>
               <div className="flex gap-2 flex-wrap">
-                {['pending', 'approved', 'rejected', 'all'].map(f => (
+                {['pending', 'approved', 'suspended', 'rejected', 'all'].map(f => (
                   <button key={f} onClick={() => setFilter(f)}
                     className={`px-3 py-1.5 rounded-full text-xs font-semibold capitalize ${filter === f ? 'bg-gray-900 text-white' : 'bg-white border border-gray-200 text-gray-600'}`}>{f}</button>
                 ))}
@@ -121,19 +141,26 @@ export default function AdminDrivers() {
                       <p className="text-sm text-gray-500 flex items-center gap-1"><Phone size={13} /> {a.phone} · {a.city}</p>
                       <p className="text-sm text-gray-600 flex items-center gap-1 mt-1"><Car size={13} /> {a.carMakeModel}, {a.carColour} · {a.plate} · {a.seats} seats</p>
                       <p className="text-xs text-gray-400 mt-1">Applied {when(a.createdAt)}</p>
+                      <p className={`text-xs mt-1 ${isPast(a.licenceExpiry) ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>Licence expires: {dayText(a.licenceExpiry)}{isPast(a.licenceExpiry) ? ' (expired)' : ''}</p>
+                      <p className={`text-xs ${isPast(a.insuranceExpiry) ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>Insurance expires: {dayText(a.insuranceExpiry)}{isPast(a.insuranceExpiry) ? ' (expired)' : ''}</p>
+                      {a.status === 'approved' && (
+                        <p className={`text-xs ${isPast(a.paidUntil) ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>Fee paid until: {dayText(a.paidUntil)}{isPast(a.paidUntil) ? ' (fee due)' : ''}</p>
+                      )}
+                      {a.nextOfKinEmail && <p className="text-xs text-gray-500">Safety contact: {a.nextOfKinName} {a.nextOfKinEmail}</p>}
                     </div>
                     <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${STATUS_STYLE[a.status] || ''}`}>{a.status}</span>
                   </div>
                   <div className="flex gap-3 mt-4">
-                    {[['Licence', a.licenceUrl], ['Selfie', a.selfieUrl], ['Car', a.carUrl]].map(([l, u]) => u && (
+                    {[['Licence', a.licenceUrl], ['Papers', a.vehiclePapersUrl], ['Insurance', a.insuranceUrl], ['Selfie', a.selfieUrl], ['Car', a.carUrl]].map(([l, u]) => u && (
                       <button key={l} onClick={() => setPhoto(u)} className="text-center">
                         <img src={u} alt={l} className="w-24 h-24 object-cover rounded-lg border border-gray-200" />
                         <span className="text-xs text-gray-500">{l}</span>
                       </button>
                     ))}
                   </div>
+                  {a.status === 'suspended' && a.suspendReason && <p className="text-sm text-red-600 mt-3">Suspended: {a.suspendReason}</p>}
                   {a.status === 'rejected' && a.rejectReason && <p className="text-sm text-red-600 mt-3">Reason: {a.rejectReason}</p>}
-                  {a.status !== 'approved' && (
+                  {(a.status === 'pending' || a.status === 'rejected') && (
                     <div className="flex gap-2 mt-4">
                       <button disabled={busyId === a.id} onClick={() => decide(a, 'approved')}
                         className="flex items-center gap-1 px-4 py-2 bg-green-500 text-white rounded-lg text-sm font-medium disabled:opacity-50"><Check size={16} /> Approve</button>
@@ -144,8 +171,12 @@ export default function AdminDrivers() {
                     </div>
                   )}
                   {a.status === 'approved' && (
-                    <button disabled={busyId === a.id} onClick={() => decide(a, 'rejected')}
-                      className="mt-4 text-sm text-red-600 font-medium">Remove driver</button>
+                    <button disabled={busyId === a.id} onClick={() => decide(a, 'suspended')}
+                      className="mt-4 flex items-center gap-1 px-4 py-2 bg-red-50 text-red-600 rounded-lg text-sm font-medium disabled:opacity-50"><Ban size={16} /> Suspend driver</button>
+                  )}
+                  {a.status === 'suspended' && (
+                    <button disabled={busyId === a.id} onClick={() => decide(a, 'approved')}
+                      className="mt-4 flex items-center gap-1 px-4 py-2 bg-green-500 text-white rounded-lg text-sm font-medium disabled:opacity-50"><Check size={16} /> Reinstate</button>
                   )}
                 </div>
               ))}
@@ -162,6 +193,7 @@ export default function AdminDrivers() {
                       <p className="font-semibold text-gray-900">{r.pickup} → {r.dropoff}</p>
                       <p className="text-sm text-gray-500">{r.city} · {when(r.rideAt)} · {r.vehicleType} · {r.passengers} pax</p>
                       <p className="text-xs text-gray-500 mt-1">Rider: {r.riderName} {r.riderPhone}</p>
+                      {r.rating && <p className="text-xs text-amber-600">Rated {r.rating}/5 {r.ratingComment || ''}</p>}
                       {r.driverName && <p className="text-xs text-gray-500">Driver: {r.driverName} {r.driverPhone} · {r.quotedPrice ? `₦${Number(r.quotedPrice).toLocaleString()}` : ''}</p>}
                       {r.eventTitle && <p className="text-xs text-gray-400">Event: {r.eventTitle}</p>}
                     </div>

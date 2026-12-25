@@ -247,6 +247,18 @@ export default async function handler(req, res) {
     }
   }
 
+  // Book a Ride: alerts, safety emails, reports, ratings, driver fee
+  if (typeof type === 'string' && (type.startsWith('ride_') || type === 'driver_fee_verify')) {
+    try {
+      const { handleRides } = await import('./_lib/rides.js');
+      const out = await handleRides(req.body);
+      return res.status(out.status).json(out.json);
+    } catch (err) {
+      console.error('❌ rides error:', err);
+      return res.status(500).json({ success: false });
+    }
+  }
+
   // Discount codes share this route (keeps us under Vercel's 12-function limit)
   if (typeof type === 'string' && type.startsWith('discount_')) {
     try {

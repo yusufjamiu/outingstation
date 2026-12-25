@@ -1080,6 +1080,15 @@ export default async function handler(req, res) {
     }
 
     const paymentData = event.data;
+    // ─── DRIVER MONTHLY FEE ───────────────────────────────────────────────
+    const rawMeta = paymentData.metadata;
+    if (rawMeta && typeof rawMeta === 'object' && rawMeta.purchase_type === 'driver_fee') {
+      const { applyDriverFee } = await import('./_lib/rides.js');
+      const out = await applyDriverFee({ reference: paymentData.reference, amountKobo: paymentData.amount, driverId: rawMeta.driver_id });
+      console.log('🚗 Driver fee:', out);
+      return res.status(200).json({ success: out.ok });
+    }
+
     const metadata = extractMetadata(paymentData);
     console.log('📦 Processing payment:', paymentData.customer.email, '| type:', metadata.purchaseType);
 
