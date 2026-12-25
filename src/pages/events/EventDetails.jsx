@@ -2263,6 +2263,15 @@ export default function EventDetails() {
                       city={[event.location, event.city].filter((v, i, a) => v && a.indexOf(v) === i).join(', ')}
                     />
                   )}
+                  {event.location?.toLowerCase() !== 'online' && event.eventType !== 'webinar' && event.category !== 'Shortlet' && (
+                    <Link
+                      to={`/book-a-ride?to=${encodeURIComponent(event.address || event.location || '')}&event=${event.id}&title=${encodeURIComponent(event.title || '')}`}
+                      className="flex items-center justify-between gap-3 p-4 bg-cyan-50 border border-cyan-100 rounded-xl hover:bg-cyan-100 transition"
+                    >
+                      <span className="text-sm font-semibold text-gray-900">Book a ride to this {isPlace ? 'place' : 'event'}</span>
+                      <span className="text-sm font-bold text-cyan-600">Book</span>
+                    </Link>
+                  )}
                   <div className="flex items-start gap-3">
                     <DollarSign size={20} className="text-cyan-500 mt-1 flex-shrink-0" />
                     <div className="flex-1">

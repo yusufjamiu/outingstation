@@ -1,0 +1,483 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  collection, doc, addDoc, getDoc, setDoc, updateDoc, onSnapshot, query, where,
+  serverTimestamp, Timestamp, arrayUnion, runTransaction,
+} from 'firebase/firestore';
+import { Car, MapPin, Phone, MessageCircle, Star, Navigation, AlertTriangle, LocateFixed } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { db } from '../firebase';
+import { useAuth } from '../context/AuthContext';
+import Navbar from '../components/Navbar';
+import Footer from '../components/Footer';
+import { uploadToCloudinary } from '../services/cloudinaryService';
+
+const CITIES = ['Lagos', 'FCT (Abuja)', 'Ibadan', 'Port Harcourt', 'Kano', 'Enugu', 'Benin City', 'Abeokuta', 'Ilorin', 'Kaduna', 'Jos', 'Other'];
+
+const RIDER_TERMS = 'OutingStation connects riders with independent drivers. OutingStation is not a transport company and does not employ drivers. The price is agreed between you and the driver, and you pay the driver directly after the ride. Check the driver, car and plate before you get in. You can share your trip with a contact. Use the Report button if anything feels wrong, and call 112 in an emergency. You must be 18 or older to book. Cancel early if your plans change.';
+const DRIVER_TERMS = 'You drive as an independent driver, not as an employee of OutingStation. You confirm that your licence, vehicle papers and insurance are valid and belong to you, and that you will keep them up to date. You are responsible for your car, your fuel, your taxes and following Nigerian traffic and transport laws. You agree to treat riders with respect and to drive safely. OutingStation may suspend or remove you for safety reports, false documents or poor behaviour. The monthly fee keeps your driver account active. Your safety contact receives a short email about each confirmed ride.';
+
+const STATUS_LABEL = { open: 'Waiting for a driver', quoted: 'Driver sent a price', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' };
+const STATUS_STYLE = {
+  open: 'bg-blue-100 text-blue-700', quoted: 'bg-amber-100 text-amber-700', confirmed: 'bg-green-100 text-green-700',
+  completed: 'bg-gray-100 text-gray-600', cancelled: 'bg-red-100 text-red-700',
+};
+
+const naira = (n) => `₦${Math.round(Number(n) || 0).toLocaleString()}`;
+const when = (ts) => {
+  const d = ts?.toDate ? ts.toDate() : null;
+  return d ? d.toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+};
+const waLink = (phone, text) => {
+  let p = String(phone || '').replace(/[^0-9]/g, '');
+  if (p.startsWith('0')) p = `234${p.slice(1)}`;
+  return `https://wa.me/${p}?text=${encodeURIComponent(text)}`;
+};
+const callApi = async (type, body) => {
+  try {
+    const r = await fetch('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, ...body }) });
+    return await r.json();
+  } catch { return { success: false }; }
+};
+
+function StatusPill({ status }) {
+  return <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${STATUS_STYLE[status] || ''}`}>{STATUS_LABEL[status] || status}</span>;
+}
+
+function DriverRating({ driverId }) {
+  const [p, setP] = useState(null);
+  useEffect(() => { getDoc(doc(db, 'driver_profiles', driverId)).then(s => setP(s.data() || null)).catch(() => {}); }, [driverId]);
+  if (!p || !p.ratingCount) return <span className="text-xs text-gray-500">New driver</span>;
+  return <span className="text-xs text-gray-500 flex items-center gap-1"><Star size={12} className="text-amber-500 fill-amber-500" /> {p.ratingAvg} ({p.ratingCount})</span>;
+}
+
+// ───────────────────────── Request a ride ─────────────────────────
+function RequestTab({ currentUser, userProfile, onDone }) {
+  const [params] = useSearchParams();
+  const [f, setF] = useState({
+    pickup: '', dropoff: params.get('to') || '', city: 'Lagos', date: '', time: '16:00',
+    vehicle: 'Standard', passengers: 1, note: '', share: '',
+  });
+  const [coords, setCoords] = useState(null);
+  const [agreed, setAgreed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const set = (k, v) => setF(p => ({ ...p, [k]: v }));
+  const maxPax = f.vehicle === 'Van' ? 10 : 4;
+
+  useEffect(() => {
+    const c = userProfile?.city;
+    if (c && CITIES.includes(c)) setF(p => ({ ...p, city: c }));
+  }, [userProfile]);
+
+  const useMyLocation = () => {
+    if (!navigator.geolocation) return toast.error('Location is not available on this device');
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      const { latitude, longitude } = pos.coords;
+      setCoords({ lat: latitude, lng: longitude });
+      let text = 'My current location';
+      try {
+        const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+        const j = await r.json();
+        if (j?.display_name) text = j.display_name.split(',').slice(0, 3).join(',');
+      } catch { /* keep default */ }
+      set('pickup', text);
+    }, () => toast.error('Allow location in your browser, or type the pickup'), { enableHighAccuracy: true, timeout: 12000 });
+  };
+
+  const submit = async () => {
+    if (!currentUser) return toast.error('Log in to book a ride');
+    if (!f.pickup.trim() || !f.dropoff.trim()) return toast.error('Enter pickup and drop-off');
+    if (!f.date) return toast.error('Pick a date');
+    const at = new Date(`${f.date}T${f.time}`);
+    if (!(at > new Date())) return toast.error('Pick a time in the future');
+    if (!agreed) return toast.error('Please accept the rider terms');
+    if (f.share.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.share.trim())) return toast.error('Enter a valid email to share your trip');
+    const phone = userProfile?.phone || '';
+    if (!phone) return toast.error('Add your phone number in your profile first');
+    setSaving(true);
+    try {
+      const ref = await addDoc(collection(db, 'ride_requests'), {
+        riderId: currentUser.uid,
+        riderName: userProfile?.name || currentUser.displayName || '',
+        riderPhone: phone,
+        pickup: f.pickup.trim(), pickupLat: coords?.lat ?? null, pickupLng: coords?.lng ?? null,
+        dropoff: f.dropoff.trim(), city: f.city,
+        rideAt: Timestamp.fromDate(at), passengers: f.passengers, vehicleType: f.vehicle,
+        note: f.note.trim(), shareEmail: f.share.trim(), eventId: params.get('event') || null, eventTitle: params.get('title') || null,
+        termsAcceptedAt: serverTimestamp(), status: 'open', createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+      });
+      callApi('ride_alert', { rideId: ref.id });
+      toast.success('Request sent. A driver will send you a price.');
+      onDone();
+    } catch (e) {
+      console.error(e);
+      toast.error('Could not send your request. Try again.');
+    } finally { setSaving(false); }
+  };
+
+  const inp = 'w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400';
+  const lab = 'block text-sm font-semibold text-gray-700 mb-1 mt-4';
+  return (
+    <div className="bg-white border border-gray-200 rounded-2xl p-5 sm:p-6">
+      <label className={lab} style={{ marginTop: 0 }}>Pickup</label>
+      <input className={inp} placeholder="e.g. Ikeja City Mall" value={f.pickup} onChange={e => { set('pickup', e.target.value); setCoords(null); }} />
+      <button type="button" onClick={useMyLocation} className="mt-1 text-sm text-cyan-600 font-medium flex items-center gap-1"><LocateFixed size={14} /> Use my current location</button>
+      <label className={lab}>Drop-off</label>
+      <input className={inp} placeholder="Where are you going?" value={f.dropoff} onChange={e => set('dropoff', e.target.value)} />
+      <label className={lab}>City</label>
+      <select className={inp} value={f.city} onChange={e => set('city', e.target.value)}>{CITIES.map(c => <option key={c}>{c}</option>)}</select>
+      <label className={lab}>When</label>
+      <div className="flex gap-2">
+        <input type="date" className={inp} min={new Date().toISOString().slice(0, 10)} value={f.date} onChange={e => set('date', e.target.value)} />
+        <input type="time" className={inp} value={f.time} onChange={e => set('time', e.target.value)} />
+      </div>
+      <label className={lab}>Car type</label>
+      <div className="grid grid-cols-2 gap-2">
+        {[['Standard', 'Up to 4 people'], ['Van', 'Up to 10 people']].map(([n, s]) => (
+          <button type="button" key={n} onClick={() => { set('vehicle', n); if (n === 'Standard' && f.passengers > 4) set('passengers', 4); }}
+            className={`text-left p-3 rounded-xl border-2 ${f.vehicle === n ? 'border-cyan-400' : 'border-gray-200'}`}>
+            <p className="font-bold text-gray-900 text-sm">{n}</p><p className="text-xs text-gray-500">{s}</p>
+          </button>
+        ))}
+      </div>
+      <label className={lab}>Passengers</label>
+      <div className="flex items-center gap-3">
+        <button type="button" disabled={f.passengers <= 1} onClick={() => set('passengers', f.passengers - 1)} className="w-9 h-9 rounded-full border border-gray-300 disabled:opacity-40">−</button>
+        <span className="font-bold">{f.passengers}</span>
+        <button type="button" disabled={f.passengers >= maxPax} onClick={() => set('passengers', f.passengers + 1)} className="w-9 h-9 rounded-full border border-gray-300 disabled:opacity-40">+</button>
+      </div>
+      <label className={lab}>Note for the driver (optional)</label>
+      <textarea className={inp} rows={2} value={f.note} onChange={e => set('note', e.target.value)} placeholder="Luggage, landmarks, anything useful" />
+      <label className={lab}>Share your trip with someone (optional)</label>
+      <input className={inp} type="email" placeholder="Their email, for your safety" value={f.share} onChange={e => set('share', e.target.value)} />
+      <label className="flex items-start gap-2 mt-4 text-sm text-gray-700">
+        <input type="checkbox" className="mt-1" checked={agreed} onChange={e => setAgreed(e.target.checked)} />
+        <span>I agree to the rider terms. <button type="button" className="underline" onClick={() => window.alert(RIDER_TERMS)}>Read</button></span>
+      </label>
+      <button onClick={submit} disabled={saving} className="w-full mt-5 py-3 bg-cyan-500 hover:bg-cyan-600 text-white rounded-xl font-bold disabled:opacity-60">
+        {saving ? 'Sending...' : 'Request ride'}
+      </button>
+      <p className="text-xs text-gray-500 text-center mt-2">A driver confirms the price. You pay the driver directly after the ride.</p>
+    </div>
+  );
+}
+
+// ───────────────────────── My rides ─────────────────────────
+function RideCard({ r }) {
+  const [stars, setStars] = useState(0);
+  const [comment, setComment] = useState('');
+  const ref = doc(db, 'ride_requests', r.id);
+
+  const accept = async () => { await updateDoc(ref, { status: 'confirmed', updatedAt: serverTimestamp() }); callApi('ride_confirmed', { rideId: r.id }); };
+  const decline = async () => {
+    await updateDoc(ref, { status: 'open', declinedBy: arrayUnion(r.driverId || ''), driverId: null, driverName: null, driverPhone: null, carInfo: null, quotedPrice: null, updatedAt: serverTimestamp() });
+  };
+  const cancel = async () => { if (window.confirm('Cancel this ride?')) await updateDoc(ref, { status: 'cancelled', updatedAt: serverTimestamp() }); };
+  const rate = async () => {
+    await updateDoc(ref, { rating: stars, ratingComment: comment.trim(), ratedAt: serverTimestamp() });
+    callApi('ride_rating_apply', { rideId: r.id });
+  };
+  const report = async (sos) => {
+    const message = window.prompt(sos ? 'What is happening? (optional)' : 'What happened?') || '';
+    await callApi('ride_report', { rideId: r.id, role: 'rider', message, sos });
+    toast.success(sos ? 'Emergency sent to the team. If you are in danger, call 112.' : 'Report sent. We will look into it.');
+  };
+
+  return (
+    <div className="bg-white border border-gray-200 rounded-2xl p-4">
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-bold text-gray-900 text-sm">{when(r.rideAt)}</p><StatusPill status={r.status} />
+      </div>
+      <p className="text-sm text-gray-700 mt-2">{r.pickup} → {r.dropoff}</p>
+      <p className="text-xs text-gray-500 mt-1">{r.vehicleType} · {r.passengers} passenger(s) · {r.city}</p>
+
+      {r.status === 'quoted' && (
+        <div className="border-t border-gray-100 mt-3 pt-3">
+          <p className="text-sm text-gray-600">{r.driverName} will take you for</p>
+          <p className="text-2xl font-black text-gray-900">{naira(r.quotedPrice)}</p>
+          {r.carInfo && <p className="text-xs text-gray-500">{r.carInfo}</p>}
+          {r.driverId && <DriverRating driverId={r.driverId} />}
+          <div className="flex gap-2 mt-3">
+            <button onClick={decline} className="flex-1 py-2 border border-gray-300 rounded-lg text-sm font-medium">Decline</button>
+            <button onClick={accept} className="flex-1 py-2 bg-cyan-500 text-white rounded-lg text-sm font-bold">Accept</button>
+          </div>
+        </div>
+      )}
+
+      {r.status === 'confirmed' && (
+        <div className="border-t border-gray-100 mt-3 pt-3">
+          <p className="font-bold text-gray-900 text-sm">{r.driverName} · {naira(r.quotedPrice)}</p>
+          {r.carInfo && <p className="text-xs text-gray-500">{r.carInfo}</p>}
+          <p className="text-xs text-gray-500 mt-1">Pay the driver directly after the ride.</p>
+          <div className="flex flex-wrap gap-2 mt-3">
+            {r.driverPhone && <a href={`tel:${r.driverPhone}`} className="px-3 py-2 border border-gray-300 rounded-lg text-sm flex items-center gap-1"><Phone size={14} /> Call</a>}
+            {r.driverPhone && <a href={waLink(r.driverPhone, 'Hi, I booked a ride with you on OutingStation.')} target="_blank" rel="noreferrer" className="px-3 py-2 border border-gray-300 rounded-lg text-sm flex items-center gap-1"><MessageCircle size={14} /> WhatsApp</a>}
+            {r.driverLat && <a href={`https://www.google.com/maps?q=${r.driverLat},${r.driverLng}`} target="_blank" rel="noreferrer" className="px-3 py-2 bg-cyan-500 text-white rounded-lg text-sm flex items-center gap-1"><MapPin size={14} /> Driver location</a>}
+            <button onClick={() => report(false)} className="px-3 py-2 border border-red-200 text-red-600 rounded-lg text-sm">Report</button>
+            <button onClick={() => report(true)} className="px-3 py-2 bg-red-500 text-white rounded-lg text-sm flex items-center gap-1"><AlertTriangle size={14} /> Emergency</button>
+          </div>
+          <p className="text-xs text-gray-400 mt-2">Live map tracking is in the OutingStation app.</p>
+        </div>
+      )}
+
+      {r.status === 'completed' && !r.rating && r.driverId && (
+        <div className="border-t border-gray-100 mt-3 pt-3">
+          <p className="text-sm font-semibold text-gray-800">How was your ride with {r.driverName}?</p>
+          <div className="flex gap-1 my-2">
+            {[1, 2, 3, 4, 5].map(i => (
+              <button key={i} onClick={() => setStars(i)}><Star size={28} className={i <= stars ? 'text-amber-500 fill-amber-500' : 'text-gray-300'} /></button>
+            ))}
+          </div>
+          <input className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm" placeholder="Add a comment (optional)" value={comment} onChange={e => setComment(e.target.value)} />
+          <button disabled={!stars} onClick={rate} className="mt-2 px-4 py-2 bg-cyan-500 text-white rounded-lg text-sm font-bold disabled:opacity-50">Send rating</button>
+        </div>
+      )}
+      {r.status === 'completed' && r.rating && <p className="text-sm text-gray-600 mt-3">You rated {r.rating}/5</p>}
+
+      {['open', 'quoted', 'confirmed'].includes(r.status) && (
+        <div className="text-right mt-2"><button onClick={cancel} className="text-sm text-red-500 font-medium">Cancel ride</button></div>
+      )}
+    </div>
+  );
+}
+
+function MyRidesTab({ currentUser }) {
+  const [rides, setRides] = useState(null);
+  useEffect(() => {
+    if (!currentUser) { setRides([]); return undefined; }
+    return onSnapshot(query(collection(db, 'ride_requests'), where('riderId', '==', currentUser.uid)), (s) => {
+      setRides(s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)));
+    }, () => setRides([]));
+  }, [currentUser]);
+  if (rides === null) return <p className="text-gray-500">Loading...</p>;
+  if (!rides.length) return <p className="text-gray-500 text-center py-10">No rides yet. Request one in the first tab.</p>;
+  return <div className="space-y-3">{rides.map(r => <RideCard key={r.id} r={r} />)}</div>;
+}
+
+// ───────────────────────── Drive ─────────────────────────
+function DriveTab({ currentUser, userProfile }) {
+  const [app, setApp] = useState(undefined);
+  const [f, setF] = useState({ name: '', phone: '', city: 'Lagos', make: '', colour: '', plate: '', seats: 4, kinName: '', kinEmail: '', licExp: '', insExp: '' });
+  const [files, setFiles] = useState({});
+  const [agreed, setAgreed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const set = (k, v) => setF(p => ({ ...p, [k]: v }));
+
+  const load = async () => {
+    if (!currentUser) return setApp(null);
+    const s = await getDoc(doc(db, 'driver_applications', currentUser.uid));
+    setApp(s.exists() ? s.data() : null);
+  };
+  useEffect(() => { load().catch(() => setApp(null)); }, [currentUser]);
+  useEffect(() => { if (userProfile) setF(p => ({ ...p, name: p.name || userProfile.name || '', phone: p.phone || userProfile.phone || '' })); }, [userProfile]);
+
+  if (!currentUser) return <p className="text-gray-600 text-center py-10">Log in to apply as a driver.</p>;
+  if (app === undefined) return <p className="text-gray-500">Loading...</p>;
+
+  const submit = async () => {
+    if (!f.name.trim() || !f.phone.trim() || !f.make.trim() || !f.plate.trim()) return toast.error('Fill in all the details');
+    for (const k of ['licence', 'papers', 'insurance', 'selfie', 'car']) if (!files[k]) return toast.error('Add all 5 photos');
+    if (!f.licExp || !f.insExp) return toast.error('Pick the licence and insurance expiry dates');
+    if (f.kinEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.kinEmail.trim())) return toast.error('Enter a valid safety contact email');
+    if (!agreed) return toast.error('Please accept the driver terms');
+    setSaving(true);
+    try {
+      const up = {};
+      for (const k of Object.keys(files)) up[k] = await uploadToCloudinary(files[k], 'drivers');
+      await setDoc(doc(db, 'driver_applications', currentUser.uid), {
+        userId: currentUser.uid, fullName: f.name.trim(), phone: f.phone.trim(), city: f.city,
+        carMakeModel: f.make.trim(), carColour: f.colour.trim(), plate: f.plate.trim().toUpperCase(), seats: f.seats,
+        licenceUrl: up.licence, licenceExpiry: Timestamp.fromDate(new Date(f.licExp)),
+        selfieUrl: up.selfie, carUrl: up.car, vehiclePapersUrl: up.papers,
+        insuranceUrl: up.insurance, insuranceExpiry: Timestamp.fromDate(new Date(f.insExp)),
+        nextOfKinName: f.kinName.trim(), nextOfKinEmail: f.kinEmail.trim(),
+        termsAcceptedAt: serverTimestamp(), status: 'pending', rejectReason: null,
+        createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+      });
+      await load();
+    } catch (e) { console.error(e); toast.error('Could not send. Try again.'); } finally { setSaving(false); }
+  };
+
+  const msgBox = (title, body, btn) => (
+    <div className="bg-white border border-gray-200 rounded-2xl p-8 text-center">
+      <h3 className="text-lg font-black text-gray-900">{title}</h3>
+      <p className="text-gray-500 text-sm mt-2">{body}</p>
+      {btn}
+    </div>
+  );
+
+  if (app) {
+    const now = new Date();
+    const toD = (t) => (t?.toDate ? t.toDate() : null);
+    if (app.status === 'pending') return msgBox('Application received', 'We are checking your documents. You will see the result here.');
+    if (app.status === 'rejected') return msgBox('Application not approved', app.rejectReason || 'You can apply again.', <button onClick={() => setApp(null)} className="mt-4 px-4 py-2 bg-cyan-500 text-white rounded-lg text-sm font-bold">Apply again</button>);
+    if (app.status === 'suspended') return msgBox('Account suspended', app.suspendReason || 'Contact OutingStation support.');
+    if (app.status === 'approved') {
+      const lic = toD(app.licenceExpiry); const ins = toD(app.insuranceExpiry); const paid = toD(app.paidUntil);
+      if (!lic || !ins || lic < now || ins < now) return msgBox('Documents expired', 'Open the OutingStation app to renew your licence and insurance.');
+      if (!paid || paid < now) return msgBox('Monthly fee due', 'Open the OutingStation app to pay the ₦5,000 monthly fee.');
+      return <DriverDashboard app={app} currentUser={currentUser} paidUntil={paid} />;
+    }
+  }
+
+  const inp = 'w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm';
+  const photo = (k, label) => (
+    <label className="block text-xs text-gray-600">{label}
+      <input type="file" accept="image/*" className="block mt-1 text-xs" onChange={e => setFiles(p => ({ ...p, [k]: e.target.files?.[0] || null }))} />
+    </label>
+  );
+  return (
+    <div className="bg-white border border-gray-200 rounded-2xl p-5 sm:p-6 space-y-3">
+      <p className="text-sm text-gray-500">Earn by driving people to events, stays and places. Your documents stay private and are seen only by our team.</p>
+      <input className={inp} placeholder="Full name" value={f.name} onChange={e => set('name', e.target.value)} />
+      <input className={inp} placeholder="Phone number" value={f.phone} onChange={e => set('phone', e.target.value)} />
+      <select className={inp} value={f.city} onChange={e => set('city', e.target.value)}>{CITIES.map(c => <option key={c}>{c}</option>)}</select>
+      <input className={inp} placeholder="Car make and model" value={f.make} onChange={e => set('make', e.target.value)} />
+      <input className={inp} placeholder="Car colour" value={f.colour} onChange={e => set('colour', e.target.value)} />
+      <input className={inp} placeholder="Plate number" value={f.plate} onChange={e => set('plate', e.target.value)} />
+      <label className="block text-sm text-gray-700">Seats for passengers
+        <input type="number" min={2} max={14} className={`${inp} mt-1`} value={f.seats} onChange={e => set('seats', Math.min(14, Math.max(2, Number(e.target.value) || 2)))} />
+      </label>
+      <p className="text-sm font-semibold text-gray-800 pt-2">Safety contact (optional)</p>
+      <p className="text-xs text-gray-500">They get a short email for each confirmed ride, with the rider's first name and the trip.</p>
+      <input className={inp} placeholder="Their name" value={f.kinName} onChange={e => set('kinName', e.target.value)} />
+      <input className={inp} type="email" placeholder="Their email" value={f.kinEmail} onChange={e => set('kinEmail', e.target.value)} />
+      <p className="text-sm font-semibold text-gray-800 pt-2">Documents</p>
+      <div className="grid sm:grid-cols-2 gap-3">
+        {photo('licence', 'Driving licence')}{photo('papers', 'Vehicle papers')}{photo('insurance', 'Insurance')}{photo('selfie', 'Selfie')}{photo('car', 'Your car')}
+      </div>
+      <div className="grid sm:grid-cols-2 gap-3">
+        <label className="block text-xs text-gray-600">Licence expires<input type="date" className={`${inp} mt-1`} value={f.licExp} onChange={e => set('licExp', e.target.value)} /></label>
+        <label className="block text-xs text-gray-600">Insurance expires<input type="date" className={`${inp} mt-1`} value={f.insExp} onChange={e => set('insExp', e.target.value)} /></label>
+      </div>
+      <label className="flex items-start gap-2 text-sm text-gray-700">
+        <input type="checkbox" className="mt-1" checked={agreed} onChange={e => setAgreed(e.target.checked)} />
+        <span>I agree to the driver terms. <button type="button" className="underline" onClick={() => window.alert(DRIVER_TERMS)}>Read</button></span>
+      </label>
+      <button onClick={submit} disabled={saving} className="w-full py-3 bg-cyan-500 hover:bg-cyan-600 text-white rounded-xl font-bold disabled:opacity-60">{saving ? 'Sending...' : 'Send application'}</button>
+    </div>
+  );
+}
+
+function DriverDashboard({ app, currentUser, paidUntil }) {
+  const [open, setOpen] = useState([]);
+  const [jobs, setJobs] = useState([]);
+  const daysLeft = Math.max(0, Math.ceil((paidUntil - new Date()) / 86400000));
+
+  useEffect(() => onSnapshot(query(collection(db, 'ride_requests'), where('status', '==', 'open'), where('city', '==', app.city)), (s) => {
+    const now = new Date();
+    setOpen(s.docs.map(d => ({ id: d.id, ...d.data() }))
+      .filter(r => !(r.declinedBy || []).includes(currentUser.uid) && (!r.rideAt?.toDate || r.rideAt.toDate() > now))
+      .sort((a, b) => (a.rideAt?.seconds || 0) - (b.rideAt?.seconds || 0)));
+  }, () => setOpen([])), [app.city, currentUser.uid]);
+
+  useEffect(() => onSnapshot(query(collection(db, 'ride_requests'), where('driverId', '==', currentUser.uid)), (s) => {
+    setJobs(s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.rideAt?.seconds || 0) - (a.rideAt?.seconds || 0)));
+  }, () => setJobs([])), [currentUser.uid]);
+
+  const take = async (r) => {
+    const raw = window.prompt('Your price in naira (e.g. 15000):');
+    const price = parseInt(raw, 10);
+    if (!price || price < 500) return;
+    try {
+      await runTransaction(db, async (tx) => {
+        const ref = doc(db, 'ride_requests', r.id);
+        const fresh = await tx.get(ref);
+        if (fresh.data()?.status !== 'open') throw new Error('taken');
+        tx.update(ref, {
+          status: 'quoted', driverId: currentUser.uid, driverName: app.fullName, driverPhone: app.phone,
+          carInfo: `${app.carMakeModel} · ${app.carColour} · ${app.plate}`, quotedPrice: price, updatedAt: serverTimestamp(),
+        });
+      });
+      callApi('ride_quoted', { rideId: r.id });
+      toast.success('Price sent. Waiting for the rider.');
+    } catch { toast.error('Another driver already took this ride'); }
+  };
+  const complete = (r) => updateDoc(doc(db, 'ride_requests', r.id), { status: 'completed', updatedAt: serverTimestamp() });
+  const dir = (text) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(text)}`;
+  const report = async (r, sos) => {
+    const message = window.prompt('What happened?') || '';
+    await callApi('ride_report', { rideId: r.id, role: 'driver', message, sos });
+    toast.success('Sent to the team.');
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className={`rounded-xl px-4 py-2 text-sm font-semibold ${daysLeft <= 5 ? 'bg-amber-100 text-amber-800' : 'bg-cyan-50 text-gray-800'}`}>
+        Active for {daysLeft} more day{daysLeft === 1 ? '' : 's'}. To share your live location or pay the fee, use the OutingStation app.
+      </div>
+      <section>
+        <h3 className="font-black text-gray-900 mb-2">Open requests in {app.city}</h3>
+        {!open.length && <p className="text-sm text-gray-500">No open requests right now.</p>}
+        <div className="space-y-3">
+          {open.map(r => (
+            <div key={r.id} className="bg-white border border-gray-200 rounded-2xl p-4">
+              <p className="font-bold text-gray-900 text-sm">{when(r.rideAt)}</p>
+              <p className="text-sm text-gray-700 mt-1">{r.pickup} → {r.dropoff}</p>
+              <p className="text-xs text-gray-500">{r.vehicleType} · {r.passengers} passenger(s){r.eventTitle ? ` · Going to ${r.eventTitle}` : ''}</p>
+              {r.note && <p className="text-xs text-gray-500">Note: {r.note}</p>}
+              <button onClick={() => take(r)} className="mt-3 w-full py-2 bg-cyan-500 text-white rounded-lg text-sm font-bold">Take this ride</button>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section>
+        <h3 className="font-black text-gray-900 mb-2">My jobs</h3>
+        {!jobs.length && <p className="text-sm text-gray-500">No jobs yet.</p>}
+        <div className="space-y-3">
+          {jobs.map(r => (
+            <div key={r.id} className="bg-white border border-gray-200 rounded-2xl p-4">
+              <div className="flex justify-between gap-2"><p className="font-bold text-gray-900 text-sm">{when(r.rideAt)}</p><StatusPill status={r.status} /></div>
+              <p className="text-sm text-gray-700 mt-1">{r.pickup} → {r.dropoff}</p>
+              <p className="text-xs text-gray-500">{r.riderName} · {naira(r.quotedPrice)}</p>
+              {r.status === 'completed' && r.rating && <p className="text-xs text-amber-600 mt-1">Rider rated you {r.rating}/5</p>}
+              {r.status === 'confirmed' && (
+                <div className="flex flex-wrap gap-2 mt-3">
+                  <a href={dir(r.pickup)} target="_blank" rel="noreferrer" className="px-3 py-2 border border-gray-300 rounded-lg text-sm flex items-center gap-1"><Navigation size={14} /> Go to pickup</a>
+                  <a href={dir(r.dropoff)} target="_blank" rel="noreferrer" className="px-3 py-2 border border-gray-300 rounded-lg text-sm">To drop-off</a>
+                  {r.riderPhone && <a href={`tel:${r.riderPhone}`} className="px-3 py-2 border border-gray-300 rounded-lg text-sm flex items-center gap-1"><Phone size={14} /> Call</a>}
+                  {r.riderPhone && <a href={waLink(r.riderPhone, 'Hi, I am your OutingStation driver.')} target="_blank" rel="noreferrer" className="px-3 py-2 border border-gray-300 rounded-lg text-sm flex items-center gap-1"><MessageCircle size={14} /> WhatsApp</a>}
+                  <button onClick={() => report(r, false)} className="px-3 py-2 border border-red-200 text-red-600 rounded-lg text-sm">Report</button>
+                  <button onClick={() => complete(r)} className="px-3 py-2 bg-green-500 text-white rounded-lg text-sm font-bold">Mark completed</button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+// ───────────────────────── Page ─────────────────────────
+export default function BookRidePage() {
+  const { currentUser, userProfile } = useAuth();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState(params.get('tab') || 'request');
+
+  const tabs = [['request', 'Request a ride'], ['rides', 'My rides'], ['drive', 'Drive with us']];
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Navbar />
+      <div className="max-w-2xl mx-auto px-4 py-8">
+        <div className="flex items-center gap-3 mb-1"><Car className="text-cyan-500" /><h1 className="text-2xl font-black text-gray-900">Book a ride</h1></div>
+        <p className="text-sm text-gray-500 mb-5">Tell us where you are going. A driver sends you a price.</p>
+        {!currentUser && (
+          <div className="bg-cyan-50 border border-cyan-100 rounded-xl p-3 mb-4 text-sm text-gray-700">
+            <button className="font-bold text-cyan-600" onClick={() => navigate('/login')}>Log in</button> to book a ride or drive.
+          </div>
+        )}
+        <div className="flex gap-2 mb-5 overflow-x-auto">
+          {tabs.map(([k, l]) => (
+            <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${tab === k ? 'bg-cyan-500 text-white' : 'bg-white border border-gray-200 text-gray-600'}`}>{l}</button>
+          ))}
+        </div>
+        {tab === 'request' && <RequestTab currentUser={currentUser} userProfile={userProfile} onDone={() => setTab('rides')} />}
+        {tab === 'rides' && <MyRidesTab currentUser={currentUser} />}
+        {tab === 'drive' && <DriveTab currentUser={currentUser} userProfile={userProfile} />}
+      </div>
+      <Footer />
+    </div>
+  );
+}

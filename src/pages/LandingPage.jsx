@@ -32,7 +32,7 @@ const QUICK_ACTIONS = [
   { label: 'Host an Event', to: '/create', icon: Ticket },
   { label: 'List My Service', to: '/business/register', icon: Store },
   // { label: 'Find Campus Events', to: '/campus-events', icon: School },
-  { label: 'Rent a Ride', to: '/rent-a-ride', icon: Car },
+  { label: 'Book a ride', to: '/rent-a-ride', icon: Car },
   // { label: 'Ask Outing AI', to: '/', icon: Sparkles, isAI: true },
 ];
 

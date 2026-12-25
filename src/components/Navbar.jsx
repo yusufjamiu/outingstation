@@ -31,7 +31,7 @@ const DISCOVER_ITEMS = [
   { icon: UtensilsCrossed,label: 'Restaurants',    to: '/restaurants',    live: true  },
   { icon: Palmtree,       label: 'Resorts',        to: '/resorts',        live: true  },
   { icon: Home,           label: 'Shortlets',      to: '/shortlets',      live: true  }, // ✅ NEW
-  { icon: Car,          label: 'Rent a Ride',    to: '/rent-a-ride',    live: true  },
+  { icon: Car,          label: 'Book a ride',    to: '/rent-a-ride',    live: true  },
   { icon: Store,          label: 'Marketplace',    to: '/marketplace',    live: true  },
   { icon: Briefcase,      label: 'Opportunities',  to: '/opportunities',  live: false },
   { icon: Sparkles, label: 'Experiences', to: '/experiences', live: true },

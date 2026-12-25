@@ -52,6 +52,7 @@ const OpportunitiesPage = lazy(() => import('./pages/OpportunitiesPage'));
 const ResortsPage = lazy(() => import('./pages/ResortsPage'));
 const ShortletsPage = lazy(() => import('./pages/ShortletsPage')); // ✅ NEW
 const RentARidePage = lazy(() => import('./pages/RentARidePage'));
+const BookRidePage = lazy(() => import('./pages/BookRidePage'));
 const MyBookingsPage = lazy(() => import('./pages/MyBookingsPage')); // ✅ NEW
 const MarketplacePage = lazy(() => import('./pages/MarketplacePage'));
 const MarketplaceCategoryPage = lazy(() => import('./pages/MarketplaceCategoryPage'));
@@ -227,7 +228,8 @@ function App() {
                     real visitor, since api/og.js serves the React app
                     directly here instead of redirecting anywhere. */}
                 <Route path="/s/:id" element={<ShortletsPage />} />
-                <Route path="/rent-a-ride" element={<RentARidePage />} />
+                <Route path="/rent-a-ride" element={<BookRidePage />} />
+                <Route path="/book-a-ride" element={<BookRidePage />} />
                 {/* ✅ NEW — same pattern as Shortlet's equivalent above. */}
                 <Route path="/rent-a-ride/:id" element={<RentARidePage />} />
                 <Route path="/r/:id" element={<RentARidePage />} />
