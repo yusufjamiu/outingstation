@@ -665,7 +665,7 @@ function DriverDashboard({ app, currentUser, paidUntil }) {
       toast.success('Price sent. The rider will pick a driver.');
     } catch { toast.error('This ride is no longer open'); }
   };
-  const complete = (r) => updateDoc(doc(db, 'ride_requests', r.id), { status: 'completed', updatedAt: serverTimestamp() });
+  const complete = async (r) => { await updateDoc(doc(db, 'ride_requests', r.id), { status: 'completed', updatedAt: serverTimestamp() }); callApi('ride_completed', { rideId: r.id }); };
   const dir = (text) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(text)}`;
   const report = async (r, sos) => {
     const message = window.prompt('What happened?') || '';

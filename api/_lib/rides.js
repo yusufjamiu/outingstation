@@ -131,6 +131,27 @@ async function rideConfirmed(body) {
   return { status: 200, json: { success: true } };
 }
 
+// Driver marked the ride completed → tell the safety contacts and the rider
+async function rideCompleted(body) {
+  const r = await loadRide(body.rideId);
+  if (!r || r.status !== 'completed' || r.completedMailAt) return { status: 200, json: { success: true, skipped: true } };
+  await updateDoc(r.ref, { completedMailAt: serverTimestamp() });
+  await notify(r.riderId, 'Ride completed', `Your ride with ${r.driverName || 'your driver'} is complete. Please rate it in My rides.`);
+  const appSnap = r.driverId ? await getDoc(doc(db, 'driver_applications', r.driverId)) : null;
+  const app = appSnap && appSnap.exists() ? appSnap.data() : {};
+  if (isEmail(r.shareEmail)) {
+    await send(r.shareEmail, `${r.riderName || 'Someone'} has finished their ride`, wrap(`${r.riderName || 'Someone'} has finished their ride`, [
+      ['Driver', app.fullName || r.driverName], ['Pickup', r.pickup], ['Drop-off', r.dropoff], ['When', whenText(r.rideAt)],
+    ], 'The driver marked the ride as completed. You are getting this because they chose to share their trip with you on OutingStation.')).catch(() => {});
+  }
+  if (isEmail(app.nextOfKinEmail)) {
+    await send(app.nextOfKinEmail, `${app.fullName} finished a ride`, wrap(`${app.fullName} finished a ride`, [
+      ['Pickup', r.pickup], ['Drop-off', r.dropoff], ['When', whenText(r.rideAt)],
+    ], 'You are getting this because the driver added you as a safety contact on OutingStation.')).catch(() => {});
+  }
+  return { status: 200, json: { success: true } };
+}
+
 // Report or emergency → admin inbox
 async function rideReport(body) {
   const r = await loadRide(body.rideId);
@@ -203,6 +224,7 @@ export async function handleRides(body) {
     case 'ride_alert': return rideAlert(body);
     case 'ride_quoted': return rideQuoted(body);
     case 'ride_confirmed': return rideConfirmed(body);
+    case 'ride_completed': return rideCompleted(body);
     case 'ride_report': return rideReport(body);
     case 'ride_rating_apply': return rideRatingApply(body);
     case 'driver_fee_verify': return driverFeeVerify(body);
