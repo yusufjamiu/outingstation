@@ -12,7 +12,35 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { uploadToCloudinary } from '../services/cloudinaryService';
 
-const CITIES = ['Lagos', 'FCT (Abuja)', 'Ibadan', 'Port Harcourt', 'Kano', 'Enugu', 'Benin City', 'Abeokuta', 'Ilorin', 'Kaduna', 'Jos', 'Other'];
+const CITIES = [
+  'Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu',
+  'FCT (Abuja)', 'Gombe', 'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos', 'Nasarawa', 'Niger', 'Ogun', 'Ondo',
+  'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara',
+];
+
+function Steps({ step, total, heading, sub }) {
+  return (
+    <div className="mb-4">
+      <div className="flex gap-1.5 mb-4">
+        {Array.from({ length: total }).map((_, i) => <div key={i} className={`h-1 flex-1 rounded-full ${i <= step ? 'bg-cyan-400' : 'bg-gray-200'}`} />)}
+      </div>
+      <p className="text-xs font-bold text-gray-400">Step {step + 1} of {total}</p>
+      <h2 className="text-2xl font-black text-gray-900 leading-tight">{heading}</h2>
+      <p className="text-sm text-gray-500 mt-1">{sub}</p>
+    </div>
+  );
+}
+
+function NavButtons({ step, last, onBack, onNext, nextLabel, busy }) {
+  return (
+    <div className="flex gap-3 mt-6">
+      {step > 0 && <button type="button" onClick={onBack} className="px-5 py-3 border border-gray-300 rounded-xl font-semibold text-gray-700">Back</button>}
+      <button type="button" onClick={onNext} disabled={busy} className="flex-1 py-3 bg-cyan-500 hover:bg-cyan-600 text-white rounded-xl font-bold disabled:opacity-60">
+        {busy ? 'Please wait...' : (last ? nextLabel : 'Next')}
+      </button>
+    </div>
+  );
+}
 
 const RIDER_TERMS = 'OutingStation connects riders with independent drivers. OutingStation is not a transport company and does not employ drivers. The price is agreed between you and the driver, and you pay the driver directly after the ride. Check the driver, car and plate before you get in. You can share your trip with a contact. Use the Report button if anything feels wrong, and call 112 in an emergency. You must be 18 or older to book. Cancel early if your plans change.';
 const DRIVER_TERMS = 'You drive as an independent driver, not as an employee of OutingStation. You confirm that your licence, vehicle papers and insurance are valid and belong to you, and that you will keep them up to date. You are responsible for your car, your fuel, your taxes and following Nigerian traffic and transport laws. You agree to treat riders with respect and to drive safely. OutingStation may suspend or remove you for safety reports, false documents or poor behaviour. The monthly fee keeps your driver account active. Your safety contact receives a short email about each confirmed ride.';
@@ -61,6 +89,7 @@ function RequestTab({ currentUser, userProfile, onDone }) {
   const [coords, setCoords] = useState(null);
   const [agreed, setAgreed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [step, setStep] = useState(0);
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
   const maxPax = f.vehicle === 'Van' ? 10 : 4;
 
@@ -78,18 +107,27 @@ function RequestTab({ currentUser, userProfile, onDone }) {
       try {
         const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
         const j = await r.json();
-        if (j?.display_name) text = j.display_name.split(',').slice(0, 3).join(',');
+        if (j?.display_name) text = j.display_name.split(',').slice(0, 3).join(',').trim();
       } catch { /* keep default */ }
       set('pickup', text);
     }, () => toast.error('Allow location in your browser, or type the pickup'), { enableHighAccuracy: true, timeout: 12000 });
   };
 
+  const next = () => {
+    if (step === 0) {
+      if (!f.pickup.trim() || !f.dropoff.trim()) return toast.error('Enter pickup and drop-off');
+      if (!f.city) return toast.error('Choose your state');
+    }
+    if (step === 1) {
+      if (!f.date) return toast.error('Pick a date');
+      if (!(new Date(`${f.date}T${f.time}`) > new Date())) return toast.error('Pick a time in the future');
+    }
+    if (step < 2) setStep(step + 1); else submit();
+  };
+
   const submit = async () => {
     if (!currentUser) return toast.error('Log in to book a ride');
-    if (!f.pickup.trim() || !f.dropoff.trim()) return toast.error('Enter pickup and drop-off');
-    if (!f.date) return toast.error('Pick a date');
     const at = new Date(`${f.date}T${f.time}`);
-    if (!(at > new Date())) return toast.error('Pick a time in the future');
     if (!agreed) return toast.error('Please accept the rider terms');
     if (f.share.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.share.trim())) return toast.error('Enter a valid email to share your trip');
     const phone = userProfile?.phone || '';
@@ -115,49 +153,71 @@ function RequestTab({ currentUser, userProfile, onDone }) {
     } finally { setSaving(false); }
   };
 
-  const inp = 'w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400';
-  const lab = 'block text-sm font-semibold text-gray-700 mb-1 mt-4';
+  const inp = 'w-full px-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl text-[15px] font-medium placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-cyan-400';
+  const lab = 'block text-sm font-bold text-gray-700 mb-1.5 mt-5';
+  const heads = ['Where are you going?', 'When and who?', 'Check and send'];
+  const subs = ['Tell us where to pick you up and where to go.', 'Pick the time and the car that fits your group.', 'Make sure it looks right, then send it to drivers.'];
   return (
-    <div className="bg-white border border-gray-200 rounded-2xl p-5 sm:p-6">
-      <label className={lab} style={{ marginTop: 0 }}>Pickup</label>
-      <input className={inp} placeholder="e.g. Ikeja City Mall" value={f.pickup} onChange={e => { set('pickup', e.target.value); setCoords(null); }} />
-      <button type="button" onClick={useMyLocation} className="mt-1 text-sm text-cyan-600 font-medium flex items-center gap-1"><LocateFixed size={14} /> Use my current location</button>
-      <label className={lab}>Drop-off</label>
-      <input className={inp} placeholder="Where are you going?" value={f.dropoff} onChange={e => set('dropoff', e.target.value)} />
-      <label className={lab}>City</label>
-      <select className={inp} value={f.city} onChange={e => set('city', e.target.value)}>{CITIES.map(c => <option key={c}>{c}</option>)}</select>
-      <label className={lab}>When</label>
-      <div className="flex gap-2">
-        <input type="date" className={inp} min={new Date().toISOString().slice(0, 10)} value={f.date} onChange={e => set('date', e.target.value)} />
-        <input type="time" className={inp} value={f.time} onChange={e => set('time', e.target.value)} />
-      </div>
-      <label className={lab}>Car type</label>
-      <div className="grid grid-cols-2 gap-2">
-        {[['Standard', 'Up to 4 people'], ['Van', 'Up to 10 people']].map(([n, s]) => (
-          <button type="button" key={n} onClick={() => { set('vehicle', n); if (n === 'Standard' && f.passengers > 4) set('passengers', 4); }}
-            className={`text-left p-3 rounded-xl border-2 ${f.vehicle === n ? 'border-cyan-400' : 'border-gray-200'}`}>
-            <p className="font-bold text-gray-900 text-sm">{n}</p><p className="text-xs text-gray-500">{s}</p>
-          </button>
-        ))}
-      </div>
-      <label className={lab}>Passengers</label>
-      <div className="flex items-center gap-3">
-        <button type="button" disabled={f.passengers <= 1} onClick={() => set('passengers', f.passengers - 1)} className="w-9 h-9 rounded-full border border-gray-300 disabled:opacity-40">−</button>
-        <span className="font-bold">{f.passengers}</span>
-        <button type="button" disabled={f.passengers >= maxPax} onClick={() => set('passengers', f.passengers + 1)} className="w-9 h-9 rounded-full border border-gray-300 disabled:opacity-40">+</button>
-      </div>
-      <label className={lab}>Note for the driver (optional)</label>
-      <textarea className={inp} rows={2} value={f.note} onChange={e => set('note', e.target.value)} placeholder="Luggage, landmarks, anything useful" />
-      <label className={lab}>Share your trip with someone (optional)</label>
-      <input className={inp} type="email" placeholder="Their email, for your safety" value={f.share} onChange={e => set('share', e.target.value)} />
-      <label className="flex items-start gap-2 mt-4 text-sm text-gray-700">
-        <input type="checkbox" className="mt-1" checked={agreed} onChange={e => setAgreed(e.target.checked)} />
-        <span>I agree to the rider terms. <button type="button" className="underline" onClick={() => window.alert(RIDER_TERMS)}>Read</button></span>
-      </label>
-      <button onClick={submit} disabled={saving} className="w-full mt-5 py-3 bg-cyan-500 hover:bg-cyan-600 text-white rounded-xl font-bold disabled:opacity-60">
-        {saving ? 'Sending...' : 'Request ride'}
-      </button>
-      <p className="text-xs text-gray-500 text-center mt-2">A driver confirms the price. You pay the driver directly after the ride.</p>
+    <div className="bg-white border border-gray-200 rounded-2xl p-5 sm:p-7">
+      <Steps step={step} total={3} heading={heads[step]} sub={subs[step]} />
+      {step === 0 && (
+        <>
+          <label className={lab} style={{ marginTop: 0 }}>Pickup</label>
+          <input className={inp} placeholder="Where should we pick you up?" value={f.pickup} onChange={e => { set('pickup', e.target.value); setCoords(null); }} />
+          <button type="button" onClick={useMyLocation} className="mt-2 text-sm text-cyan-600 font-semibold flex items-center gap-1"><LocateFixed size={14} /> Use my current location</button>
+          <label className={lab}>Drop-off</label>
+          <input className={inp} placeholder="Where are you going?" value={f.dropoff} onChange={e => set('dropoff', e.target.value)} />
+          <label className={lab}>State</label>
+          <select className={inp} value={f.city} onChange={e => set('city', e.target.value)}>
+            <option value="">Choose your state</option>
+            {CITIES.map(c => <option key={c}>{c}</option>)}
+          </select>
+          <p className="text-xs text-gray-500 mt-1.5">Drivers in this state will see your request.</p>
+        </>
+      )}
+      {step === 1 && (
+        <>
+          <label className={lab} style={{ marginTop: 0 }}>Date and time</label>
+          <div className="flex gap-2">
+            <input type="date" className={inp} min={new Date().toISOString().slice(0, 10)} value={f.date} onChange={e => set('date', e.target.value)} />
+            <input type="time" className={inp} value={f.time} onChange={e => set('time', e.target.value)} />
+          </div>
+          <label className={lab}>Car type</label>
+          <div className="grid grid-cols-2 gap-3">
+            {[['Standard', 'Up to 4 people'], ['Van', 'Up to 10 people']].map(([n, sub]) => (
+              <button type="button" key={n} onClick={() => { set('vehicle', n); if (n === 'Standard' && f.passengers > 4) set('passengers', 4); }}
+                className={`text-left p-4 rounded-2xl border-2 ${f.vehicle === n ? 'border-cyan-400 bg-cyan-50' : 'border-gray-200 bg-gray-50'}`}>
+                <Car size={20} className={f.vehicle === n ? 'text-cyan-600' : 'text-gray-400'} />
+                <p className="font-bold text-gray-900 text-sm mt-2">{n}</p><p className="text-xs text-gray-500">{sub}</p>
+              </button>
+            ))}
+          </div>
+          <label className={lab}>Passengers</label>
+          <div className="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-xl px-3 py-2">
+            <button type="button" disabled={f.passengers <= 1} onClick={() => set('passengers', f.passengers - 1)} className="w-10 h-10 rounded-full border border-gray-300 disabled:opacity-40">−</button>
+            <span className="text-xl font-black">{f.passengers}</span>
+            <button type="button" disabled={f.passengers >= maxPax} onClick={() => set('passengers', f.passengers + 1)} className="w-10 h-10 rounded-full border border-gray-300 disabled:opacity-40">+</button>
+          </div>
+        </>
+      )}
+      {step === 2 && (
+        <>
+          <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 text-sm text-gray-800 font-medium space-y-1.5">
+            <p>From: {f.pickup}</p><p>To: {f.dropoff}</p>
+            <p>When: {f.date} {f.time}</p><p>{f.vehicle} · {f.passengers} passenger(s) · {f.city}</p>
+          </div>
+          <label className={lab}>Note for the driver (optional)</label>
+          <textarea className={inp} rows={2} value={f.note} onChange={e => set('note', e.target.value)} placeholder="Luggage, landmarks, anything useful" />
+          <label className={lab}>Share your trip with someone (optional)</label>
+          <input className={inp} type="email" placeholder="Their email, so they know you're safe" value={f.share} onChange={e => set('share', e.target.value)} />
+          <label className="flex items-start gap-2 mt-4 text-sm text-gray-700">
+            <input type="checkbox" className="mt-1" checked={agreed} onChange={e => setAgreed(e.target.checked)} />
+            <span>I agree to the rider terms. <button type="button" className="underline" onClick={() => window.alert(RIDER_TERMS)}>Read</button></span>
+          </label>
+          <p className="text-xs text-gray-500 mt-2">A driver confirms the price. You pay the driver directly after the ride.</p>
+        </>
+      )}
+      <NavButtons step={step} last={step === 2} onBack={() => setStep(step - 1)} onNext={next} nextLabel="Request ride" busy={saving} />
     </div>
   );
 }
@@ -257,10 +317,11 @@ function MyRidesTab({ currentUser }) {
 // ───────────────────────── Drive ─────────────────────────
 function DriveTab({ currentUser, userProfile }) {
   const [app, setApp] = useState(undefined);
-  const [f, setF] = useState({ name: '', phone: '', city: 'Lagos', make: '', colour: '', plate: '', seats: 4, kinName: '', kinEmail: '', licExp: '', insExp: '' });
+  const [f, setF] = useState({ name: '', phone: '', city: '', make: '', colour: '', plate: '', seats: 4, kinName: '', kinEmail: '', licExp: '', insExp: '' });
   const [files, setFiles] = useState({});
   const [agreed, setAgreed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [step, setStep] = useState(0);
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
 
   const load = async () => {
@@ -273,6 +334,20 @@ function DriveTab({ currentUser, userProfile }) {
 
   if (!currentUser) return <p className="text-gray-600 text-center py-10">Log in to apply as a driver.</p>;
   if (app === undefined) return <p className="text-gray-500">Loading...</p>;
+
+  const next = () => {
+    if (step === 0 && (!f.name.trim() || !f.phone.trim() || !f.city)) return toast.error('Enter your name, phone and state');
+    if (step === 1 && (!f.make.trim() || !f.plate.trim())) return toast.error('Enter the car and plate number');
+    if (step === 2) {
+      for (const k of ['licence', 'papers', 'insurance']) if (!files[k]) return toast.error('Add all 3 document photos');
+      if (!f.licExp || !f.insExp) return toast.error('Pick both expiry dates');
+    }
+    if (step === 3) {
+      if (!files.selfie || !files.car) return toast.error('Add your selfie and a photo of your car');
+      if (f.kinEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.kinEmail.trim())) return toast.error('Enter a valid safety contact email');
+    }
+    if (step < 4) setStep(step + 1); else submit();
+  };
 
   const submit = async () => {
     if (!f.name.trim() || !f.phone.trim() || !f.make.trim() || !f.plate.trim()) return toast.error('Fill in all the details');
@@ -320,41 +395,91 @@ function DriveTab({ currentUser, userProfile }) {
     }
   }
 
-  const inp = 'w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm';
+  const inp = 'w-full px-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl text-[15px] font-medium placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-cyan-400';
+  const lab = 'block text-sm font-bold text-gray-700 mb-1.5 mt-5';
   const photo = (k, label) => (
-    <label className="block text-xs text-gray-600">{label}
-      <input type="file" accept="image/*" className="block mt-1 text-xs" onChange={e => setFiles(p => ({ ...p, [k]: e.target.files?.[0] || null }))} />
+    <label className={`flex flex-col items-center justify-center text-center gap-1 h-28 rounded-2xl border-2 cursor-pointer text-xs font-semibold ${files[k] ? 'border-cyan-400 bg-cyan-50 text-cyan-700' : 'border-dashed border-gray-300 bg-gray-50 text-gray-500'}`}>
+      <span>{files[k] ? '✓ ' : ''}{label}</span>
+      {files[k] && <span className="text-[10px] font-normal truncate max-w-[90%]">{files[k].name}</span>}
+      <input type="file" accept="image/*" className="hidden" onChange={e => setFiles(p => ({ ...p, [k]: e.target.files?.[0] || null }))} />
     </label>
   );
+  const heads = ['About you', 'Your car', 'Your documents', 'Photos and safety', 'Check and send'];
+  const subs = [
+    'Riders will see your name and phone after they accept your price.',
+    'Tell us about the car you will drive.',
+    'Clear photos of valid documents. Only our team sees them.',
+    'A selfie and your car, plus someone we can email for your safety.',
+    'Make sure everything is right, then send it for review.',
+  ];
   return (
-    <div className="bg-white border border-gray-200 rounded-2xl p-5 sm:p-6 space-y-3">
-      <p className="text-sm text-gray-500">Earn by driving people to events, stays and places. Your documents stay private and are seen only by our team.</p>
-      <input className={inp} placeholder="Full name" value={f.name} onChange={e => set('name', e.target.value)} />
-      <input className={inp} placeholder="Phone number" value={f.phone} onChange={e => set('phone', e.target.value)} />
-      <select className={inp} value={f.city} onChange={e => set('city', e.target.value)}>{CITIES.map(c => <option key={c}>{c}</option>)}</select>
-      <input className={inp} placeholder="Car make and model" value={f.make} onChange={e => set('make', e.target.value)} />
-      <input className={inp} placeholder="Car colour" value={f.colour} onChange={e => set('colour', e.target.value)} />
-      <input className={inp} placeholder="Plate number" value={f.plate} onChange={e => set('plate', e.target.value)} />
-      <label className="block text-sm text-gray-700">Seats for passengers
-        <input type="number" min={2} max={14} className={`${inp} mt-1`} value={f.seats} onChange={e => set('seats', Math.min(14, Math.max(2, Number(e.target.value) || 2)))} />
-      </label>
-      <p className="text-sm font-semibold text-gray-800 pt-2">Safety contact (optional)</p>
-      <p className="text-xs text-gray-500">They get a short email for each confirmed ride, with the rider's first name and the trip.</p>
-      <input className={inp} placeholder="Their name" value={f.kinName} onChange={e => set('kinName', e.target.value)} />
-      <input className={inp} type="email" placeholder="Their email" value={f.kinEmail} onChange={e => set('kinEmail', e.target.value)} />
-      <p className="text-sm font-semibold text-gray-800 pt-2">Documents</p>
-      <div className="grid sm:grid-cols-2 gap-3">
-        {photo('licence', 'Driving licence')}{photo('papers', 'Vehicle papers')}{photo('insurance', 'Insurance')}{photo('selfie', 'Selfie')}{photo('car', 'Your car')}
-      </div>
-      <div className="grid sm:grid-cols-2 gap-3">
-        <label className="block text-xs text-gray-600">Licence expires<input type="date" className={`${inp} mt-1`} value={f.licExp} onChange={e => set('licExp', e.target.value)} /></label>
-        <label className="block text-xs text-gray-600">Insurance expires<input type="date" className={`${inp} mt-1`} value={f.insExp} onChange={e => set('insExp', e.target.value)} /></label>
-      </div>
-      <label className="flex items-start gap-2 text-sm text-gray-700">
-        <input type="checkbox" className="mt-1" checked={agreed} onChange={e => setAgreed(e.target.checked)} />
-        <span>I agree to the driver terms. <button type="button" className="underline" onClick={() => window.alert(DRIVER_TERMS)}>Read</button></span>
-      </label>
-      <button onClick={submit} disabled={saving} className="w-full py-3 bg-cyan-500 hover:bg-cyan-600 text-white rounded-xl font-bold disabled:opacity-60">{saving ? 'Sending...' : 'Send application'}</button>
+    <div className="bg-white border border-gray-200 rounded-2xl p-5 sm:p-7">
+      <Steps step={step} total={5} heading={heads[step]} sub={subs[step]} />
+      {step === 0 && (
+        <>
+          <label className={lab} style={{ marginTop: 0 }}>Full name</label>
+          <input className={inp} placeholder="Your full name" value={f.name} onChange={e => set('name', e.target.value)} />
+          <label className={lab}>Phone number</label>
+          <input className={inp} placeholder="e.g. 0803 000 0000" value={f.phone} onChange={e => set('phone', e.target.value)} />
+          <label className={lab}>State you drive in</label>
+          <select className={inp} value={f.city} onChange={e => set('city', e.target.value)}>
+            <option value="">Choose your state</option>
+            {CITIES.map(c => <option key={c}>{c}</option>)}
+          </select>
+        </>
+      )}
+      {step === 1 && (
+        <>
+          <label className={lab} style={{ marginTop: 0 }}>Car make and model</label>
+          <input className={inp} placeholder="e.g. Toyota Camry 2015" value={f.make} onChange={e => set('make', e.target.value)} />
+          <label className={lab}>Car colour</label>
+          <input className={inp} placeholder="e.g. Silver" value={f.colour} onChange={e => set('colour', e.target.value)} />
+          <label className={lab}>Plate number</label>
+          <input className={inp} placeholder="e.g. ABC 123 XY" value={f.plate} onChange={e => set('plate', e.target.value)} />
+          <label className={lab}>Seats for passengers</label>
+          <div className="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-xl px-3 py-2">
+            <button type="button" disabled={f.seats <= 2} onClick={() => set('seats', f.seats - 1)} className="w-10 h-10 rounded-full border border-gray-300 disabled:opacity-40">−</button>
+            <span className="text-xl font-black">{f.seats}</span>
+            <button type="button" disabled={f.seats >= 14} onClick={() => set('seats', f.seats + 1)} className="w-10 h-10 rounded-full border border-gray-300 disabled:opacity-40">+</button>
+          </div>
+        </>
+      )}
+      {step === 2 && (
+        <>
+          <label className={lab} style={{ marginTop: 0 }}>Photos</label>
+          <div className="grid grid-cols-3 gap-3">{photo('licence', 'Driving licence')}{photo('papers', 'Vehicle papers')}{photo('insurance', 'Insurance')}</div>
+          <label className={lab}>Expiry dates</label>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <label className="block text-xs text-gray-600">Licence expires<input type="date" className={`${inp} mt-1`} value={f.licExp} onChange={e => set('licExp', e.target.value)} /></label>
+            <label className="block text-xs text-gray-600">Insurance expires<input type="date" className={`${inp} mt-1`} value={f.insExp} onChange={e => set('insExp', e.target.value)} /></label>
+          </div>
+        </>
+      )}
+      {step === 3 && (
+        <>
+          <label className={lab} style={{ marginTop: 0 }}>Photos</label>
+          <div className="grid grid-cols-3 gap-3">{photo('selfie', 'Selfie')}{photo('car', 'Your car')}</div>
+          <label className={lab}>Safety contact (optional)</label>
+          <p className="text-xs text-gray-500 mb-2">They get a short email for each confirmed ride, with the rider's first name and the trip.</p>
+          <input className={inp} placeholder="Their name" value={f.kinName} onChange={e => set('kinName', e.target.value)} />
+          <input className={`${inp} mt-3`} type="email" placeholder="Their email" value={f.kinEmail} onChange={e => set('kinEmail', e.target.value)} />
+        </>
+      )}
+      {step === 4 && (
+        <>
+          <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 text-sm text-gray-800 font-medium space-y-1.5">
+            <p>{f.name} · {f.phone}</p><p>{f.city}</p>
+            <p>{f.make}, {f.colour} · {f.plate.toUpperCase()} · {f.seats} seats</p>
+            <p>Licence expires {f.licExp} · Insurance expires {f.insExp}</p>
+            {f.kinEmail && <p>Safety contact: {f.kinEmail}</p>}
+          </div>
+          <label className="flex items-start gap-2 mt-4 text-sm text-gray-700">
+            <input type="checkbox" className="mt-1" checked={agreed} onChange={e => setAgreed(e.target.checked)} />
+            <span>I agree to the driver terms. <button type="button" className="underline" onClick={() => window.alert(DRIVER_TERMS)}>Read</button></span>
+          </label>
+        </>
+      )}
+      <NavButtons step={step} last={step === 4} onBack={() => setStep(step - 1)} onNext={next} nextLabel="Send application" busy={saving} />
     </div>
   );
 }
