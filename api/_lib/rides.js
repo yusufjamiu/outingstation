@@ -66,7 +66,7 @@ async function rideAlert(body) {
   const now = Date.now();
   const drivers = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((d) => {
     const paid = toDate(d.paidUntil);
-    return paid && paid.getTime() > now;
+    return paid && paid.getTime() > now && (d.vehicleType || 'Standard') === (r.vehicleType || 'Standard');
   });
   const emails = [];
   for (const d of drivers) {
@@ -78,24 +78,30 @@ async function rideAlert(body) {
     await Promise.all(emails.map((e) => send(e, `New ride request in ${r.city}`, wrap('New ride request', [
       ['From', r.pickup], ['To', r.dropoff], ['When', whenText(r.rideAt)],
       ['Car', `${r.vehicleType}, ${r.passengers} passenger(s)`],
-    ], 'Open the OutingStation app, go to Book a ride, and tap "Take this ride" to send your price.')).catch(() => {})));
+    ], 'Open the OutingStation app, go to Book a ride, and tap "Send your price".')).catch(() => {})));
   }
   return { status: 200, json: { success: true, drivers: drivers.length } };
 }
 
-// Driver sent a price → tell the rider
+// Driver sent a price → tell the rider (one alert per driver price)
 async function rideQuoted(body) {
   const r = await loadRide(body.rideId);
-  if (!r || r.status !== 'quoted') return { status: 200, json: { success: true, skipped: true } };
-  const key = `${r.driverId}:${r.quotedPrice}`;
-  if (r.lastQuoteNotified === key) return { status: 200, json: { success: true, skipped: true } };
-  await updateDoc(r.ref, { lastQuoteNotified: key });
-  await notify(r.riderId, 'A driver sent you a price', `${r.driverName} will take you for ₦${Number(r.quotedPrice).toLocaleString()}. Open My rides to accept.`);
+  const driverId = String(body.driverId || '').slice(0, 80);
+  if (!r || r.status !== 'open' || !driverId) return { status: 200, json: { success: true, skipped: true } };
+  const offerRef = doc(db, 'ride_requests', r.id, 'offers', driverId);
+  const snap = await getDoc(offerRef);
+  if (!snap.exists()) return { status: 200, json: { success: true, skipped: true } };
+  const o = snap.data();
+  const key = String(o.price);
+  if (o.notifiedFor === key) return { status: 200, json: { success: true, skipped: true } };
+  await updateDoc(offerRef, { notifiedFor: key });
+  const price = `₦${Number(o.price).toLocaleString()}`;
+  await notify(r.riderId, 'A driver sent you a price', `${o.driverName} will take you for ${price}. Open My rides to choose a driver.`);
   const e = await userEmail(r.riderId);
   await send(e, 'A driver sent you a price', wrap('A driver sent you a price', [
-    ['Driver', r.driverName], ['Price', `₦${Number(r.quotedPrice).toLocaleString()}`],
+    ['Driver', o.driverName], ['Price', price],
     ['Trip', `${r.pickup} to ${r.dropoff}`],
-  ], 'Open the OutingStation app, go to My rides, and tap Accept or Decline.')).catch(() => {});
+  ], 'Open the OutingStation app, go to My rides, and accept the price you like. More drivers may send prices too.')).catch(() => {});
   return { status: 200, json: { success: true } };
 }
 

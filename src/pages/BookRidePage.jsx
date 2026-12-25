@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   collection, doc, addDoc, getDoc, setDoc, updateDoc, onSnapshot, query, where,
-  serverTimestamp, Timestamp, arrayUnion, runTransaction,
+  serverTimestamp, Timestamp, arrayUnion, runTransaction, writeBatch,
 } from 'firebase/firestore';
 import { Car, MapPin, Phone, MessageCircle, Star, Navigation, AlertTriangle, LocateFixed } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -45,6 +45,9 @@ function NavButtons({ step, last, onBack, onNext, nextLabel, busy }) {
 
 const RIDER_TERMS = 'OutingStation connects riders with independent drivers. OutingStation is not a transport company and does not employ drivers. The price is agreed between you and the driver, and you pay the driver directly after the ride. Check the driver, car and plate before you get in. You can share your trip with a contact. Use the Report button if anything feels wrong, and call 112 in an emergency. You must be 18 or older to book. Cancel early if your plans change.';
 const DRIVER_TERMS = 'You drive as an independent driver, not as an employee of OutingStation. You confirm that your licence, vehicle papers and insurance are valid and belong to you, and that you will keep them up to date. You are responsible for your car, your fuel, your taxes and following Nigerian traffic and transport laws. You agree to treat riders with respect and to drive safely. OutingStation may suspend or remove you for safety reports, false documents or poor behaviour. The monthly fee keeps your driver account active. Your safety contact receives a short email about each confirmed ride.';
+
+const VEHICLES = [['Standard', 'Car, up to 4 people', 4], ['Van', 'Up to 10 people', 10], ['Korope', 'Small bus, up to 8 people', 8], ['Yellow bus', 'Big bus, up to 18 people', 18]];
+const vehicleMax = (n) => (VEHICLES.find(v => v[0] === n) || VEHICLES[0])[2];
 
 const STATUS_LABEL = { open: 'Waiting for a driver', quoted: 'Driver sent a price', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' };
 const STATUS_STYLE = {
@@ -168,7 +171,7 @@ function RequestTab({ currentUser, userProfile, onDone }) {
   const [step, setStep] = useState(0);
   const [verified, setVerified] = useState(!!currentUser?.phoneNumber);
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
-  const maxPax = f.vehicle === 'Van' ? 10 : 4;
+  const maxPax = vehicleMax(f.vehicle);
 
   useEffect(() => {
     const c = userProfile?.city;
@@ -262,8 +265,8 @@ function RequestTab({ currentUser, userProfile, onDone }) {
           </div>
           <label className={lab}>Car type</label>
           <div className="grid grid-cols-2 gap-3">
-            {[['Standard', 'Up to 4 people'], ['Van', 'Up to 10 people']].map(([n, sub]) => (
-              <button type="button" key={n} onClick={() => { set('vehicle', n); if (n === 'Standard' && f.passengers > 4) set('passengers', 4); }}
+            {VEHICLES.map(([n, sub, mx]) => (
+              <button type="button" key={n} onClick={() => { set('vehicle', n); if (f.passengers > mx) set('passengers', mx); }}
                 className={`text-left p-4 rounded-2xl border-2 ${f.vehicle === n ? 'border-cyan-400 bg-cyan-50' : 'border-gray-200 bg-gray-50'}`}>
                 <Car size={20} className={f.vehicle === n ? 'text-cyan-600' : 'text-gray-400'} />
                 <p className="font-bold text-gray-900 text-sm mt-2">{n}</p><p className="text-xs text-gray-500">{sub}</p>
@@ -306,6 +309,21 @@ function RideCard({ r }) {
   const [comment, setComment] = useState('');
   const ref = doc(db, 'ride_requests', r.id);
 
+  const [offers, setOffers] = useState([]);
+  useEffect(() => {
+    if (r.status !== 'open') return undefined;
+    return onSnapshot(collection(db, 'ride_requests', r.id, 'offers'), (s) => {
+      setOffers(s.docs.map(d => d.data()).filter(o => (o.status || 'sent') === 'sent').sort((a, b) => (a.price || 0) - (b.price || 0)));
+    }, () => setOffers([]));
+  }, [r.id, r.status]);
+  const acceptOffer = async (o) => {
+    const batch = writeBatch(db);
+    batch.update(ref, { status: 'confirmed', driverId: o.driverId, driverName: o.driverName, driverPhone: o.driverPhone, carInfo: o.carInfo, quotedPrice: o.price, updatedAt: serverTimestamp() });
+    batch.update(doc(db, 'ride_requests', r.id, 'offers', o.driverId), { status: 'accepted', updatedAt: serverTimestamp() });
+    await batch.commit();
+    callApi('ride_confirmed', { rideId: r.id });
+  };
+  const declineOffer = (o) => updateDoc(doc(db, 'ride_requests', r.id, 'offers', o.driverId), { status: 'declined', updatedAt: serverTimestamp() });
   const accept = async () => { await updateDoc(ref, { status: 'confirmed', updatedAt: serverTimestamp() }); callApi('ride_confirmed', { rideId: r.id }); };
   const decline = async () => {
     await updateDoc(ref, { status: 'open', declinedBy: arrayUnion(r.driverId || ''), driverId: null, driverName: null, driverPhone: null, carInfo: null, quotedPrice: null, updatedAt: serverTimestamp() });
@@ -328,6 +346,31 @@ function RideCard({ r }) {
       </div>
       <p className="text-sm text-gray-700 mt-2">{r.pickup} → {r.dropoff}</p>
       <p className="text-xs text-gray-500 mt-1">{r.vehicleType} · {r.passengers} passenger(s) · {r.city}</p>
+
+      {r.status === 'open' && (
+        <div className="border-t border-gray-100 mt-3 pt-3">
+          {!offers.length ? (
+            <p className="text-sm text-gray-500">Waiting for drivers to send their prices. We will notify you.</p>
+          ) : (
+            <>
+              <p className="font-bold text-gray-900 text-sm mb-2">{offers.length} driver{offers.length === 1 ? '' : 's'} sent a price</p>
+              <div className="space-y-2">
+                {offers.map(o => (
+                  <div key={o.driverId} className="bg-gray-50 border border-gray-200 rounded-xl p-3">
+                    <div className="flex justify-between gap-2"><p className="font-bold text-gray-900 text-sm">{o.driverName}</p><p className="text-xl font-black text-gray-900">{naira(o.price)}</p></div>
+                    {o.carInfo && <p className="text-xs text-gray-500">{o.carInfo}</p>}
+                    <DriverRating driverId={o.driverId} />
+                    <div className="flex gap-2 mt-2">
+                      <button onClick={() => declineOffer(o)} className="flex-1 py-2 border border-gray-300 rounded-lg text-sm font-medium">Decline</button>
+                      <button onClick={() => acceptOffer(o)} className="flex-1 py-2 bg-cyan-500 text-white rounded-lg text-sm font-bold">Accept</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       {r.status === 'quoted' && (
         <div className="border-t border-gray-100 mt-3 pt-3">
@@ -395,7 +438,7 @@ function MyRidesTab({ currentUser }) {
 // ───────────────────────── Drive ─────────────────────────
 function DriveTab({ currentUser, userProfile }) {
   const [app, setApp] = useState(undefined);
-  const [f, setF] = useState({ name: '', phone: '', city: '', make: '', colour: '', plate: '', seats: 4, kinName: '', kinEmail: '', licExp: '', insExp: '', roadExp: '' });
+  const [f, setF] = useState({ name: '', phone: '', city: '', make: '', colour: '', plate: '', seats: 4, vehicleType: 'Standard', kinName: '', kinEmail: '', licExp: '', insExp: '', roadExp: '' });
   const [files, setFiles] = useState({});
   const [agreed, setAgreed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -440,7 +483,7 @@ function DriveTab({ currentUser, userProfile }) {
       for (const k of Object.keys(files)) up[k] = await uploadToCloudinary(files[k], 'drivers');
       await setDoc(doc(db, 'driver_applications', currentUser.uid), {
         userId: currentUser.uid, fullName: f.name.trim(), phone: currentUser.phoneNumber || f.phone.trim(), phoneVerified: true, city: f.city,
-        carMakeModel: f.make.trim(), carColour: f.colour.trim(), plate: f.plate.trim().toUpperCase(), seats: f.seats,
+        vehicleType: f.vehicleType, carMakeModel: f.make.trim(), carColour: f.colour.trim(), plate: f.plate.trim().toUpperCase(), seats: f.seats,
         licenceUrl: up.licence, licenceExpiry: Timestamp.fromDate(new Date(f.licExp)),
         selfieUrl: up.selfie, carUrl: up.car, vehiclePapersUrl: up.papers,
         insuranceUrl: up.insurance, insuranceExpiry: Timestamp.fromDate(new Date(f.insExp)),
@@ -511,7 +554,14 @@ function DriveTab({ currentUser, userProfile }) {
       )}
       {step === 1 && (
         <>
-          <label className={lab} style={{ marginTop: 0 }}>Car make and model</label>
+          <label className={lab} style={{ marginTop: 0 }}>What do you drive?</label>
+          <div className="flex flex-wrap gap-2">
+            {VEHICLES.map(([n, , mx]) => (
+              <button type="button" key={n} onClick={() => { set('vehicleType', n); if (f.seats > mx) set('seats', mx); }}
+                className={`px-4 py-2 rounded-full text-sm font-semibold border ${f.vehicleType === n ? 'bg-cyan-500 text-white border-cyan-500' : 'bg-white text-gray-700 border-gray-200'}`}>{n}</button>
+            ))}
+          </div>
+          <label className={lab}>Car make and model</label>
           <input className={inp} placeholder="e.g. Toyota Camry 2015" value={f.make} onChange={e => set('make', e.target.value)} />
           <label className={lab}>Car colour</label>
           <input className={inp} placeholder="e.g. Silver" value={f.colour} onChange={e => set('colour', e.target.value)} />
@@ -521,7 +571,7 @@ function DriveTab({ currentUser, userProfile }) {
           <div className="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-xl px-3 py-2">
             <button type="button" disabled={f.seats <= 2} onClick={() => set('seats', f.seats - 1)} className="w-10 h-10 rounded-full border border-gray-300 disabled:opacity-40">−</button>
             <span className="text-xl font-black">{f.seats}</span>
-            <button type="button" disabled={f.seats >= 14} onClick={() => set('seats', f.seats + 1)} className="w-10 h-10 rounded-full border border-gray-300 disabled:opacity-40">+</button>
+            <button type="button" disabled={f.seats >= vehicleMax(f.vehicleType)} onClick={() => set('seats', f.seats + 1)} className="w-10 h-10 rounded-full border border-gray-300 disabled:opacity-40">+</button>
           </div>
         </>
       )}
@@ -551,7 +601,7 @@ function DriveTab({ currentUser, userProfile }) {
         <>
           <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 text-sm text-gray-800 font-medium space-y-1.5">
             <p>{f.name} · {f.phone}</p><p>{f.city}</p>
-            <p>{f.make}, {f.colour} · {f.plate.toUpperCase()} · {f.seats} seats</p>
+            <p>{f.vehicleType} · {f.make}, {f.colour} · {f.plate.toUpperCase()} · {f.seats} seats</p>
             <p>Licence expires {f.licExp} · Insurance expires {f.insExp} · Roadworthy expires {f.roadExp}</p>
             {f.kinEmail && <p>Safety contact: {f.kinEmail}</p>}
           </div>
@@ -566,6 +616,20 @@ function DriveTab({ currentUser, userProfile }) {
   );
 }
 
+function OpenOffer({ r, uid, onSend }) {
+  const [o, setO] = useState(undefined);
+  useEffect(() => onSnapshot(doc(db, 'ride_requests', r.id, 'offers', uid), (s) => setO(s.exists() ? s.data() : null), () => setO(null)), [r.id, uid]);
+  if (o === undefined) return null;
+  if (!o) return <button onClick={() => onSend()} className="mt-3 w-full py-2 bg-cyan-500 text-white rounded-lg text-sm font-bold">Send your price</button>;
+  if (o.status === 'declined') return <p className="mt-3 text-sm text-gray-500">The rider passed on your price of {naira(o.price)}</p>;
+  return (
+    <div className="mt-3 flex items-center justify-between gap-2">
+      <p className="text-sm font-semibold text-gray-800">Your price: {naira(o.price)}. Waiting for the rider.</p>
+      <button onClick={() => onSend(o.price)} className="text-sm font-bold text-cyan-600">Change</button>
+    </div>
+  );
+}
+
 function DriverDashboard({ app, currentUser, paidUntil }) {
   const [open, setOpen] = useState([]);
   const [jobs, setJobs] = useState([]);
@@ -574,31 +638,32 @@ function DriverDashboard({ app, currentUser, paidUntil }) {
   useEffect(() => onSnapshot(query(collection(db, 'ride_requests'), where('status', '==', 'open'), where('city', '==', app.city)), (s) => {
     const now = new Date();
     setOpen(s.docs.map(d => ({ id: d.id, ...d.data() }))
-      .filter(r => !(r.declinedBy || []).includes(currentUser.uid) && (!r.rideAt?.toDate || r.rideAt.toDate() > now))
+      .filter(r => (r.vehicleType || 'Standard') === (app.vehicleType || 'Standard') && !(r.declinedBy || []).includes(currentUser.uid) && (!r.rideAt?.toDate || r.rideAt.toDate() > now))
       .sort((a, b) => (a.rideAt?.seconds || 0) - (b.rideAt?.seconds || 0)));
-  }, () => setOpen([])), [app.city, currentUser.uid]);
+  }, () => setOpen([])), [app.city, app.vehicleType, currentUser.uid]);
 
   useEffect(() => onSnapshot(query(collection(db, 'ride_requests'), where('driverId', '==', currentUser.uid)), (s) => {
     setJobs(s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.rideAt?.seconds || 0) - (a.rideAt?.seconds || 0)));
   }, () => setJobs([])), [currentUser.uid]);
 
-  const take = async (r) => {
-    const raw = window.prompt('Your price in naira (e.g. 15000):');
+  const take = async (r, current) => {
+    const raw = window.prompt(current ? 'Change your price in naira:' : 'Your price in naira (e.g. 15000):', current ? String(current) : '');
     const price = parseInt(raw, 10);
     if (!price || price < 500) return;
     try {
-      await runTransaction(db, async (tx) => {
-        const ref = doc(db, 'ride_requests', r.id);
-        const fresh = await tx.get(ref);
-        if (fresh.data()?.status !== 'open') throw new Error('taken');
-        tx.update(ref, {
-          status: 'quoted', driverId: currentUser.uid, driverName: app.fullName, driverPhone: app.phone,
-          carInfo: `${app.carMakeModel} · ${app.carColour} · ${app.plate}`, quotedPrice: price, updatedAt: serverTimestamp(),
+      const offerRef = doc(db, 'ride_requests', r.id, 'offers', currentUser.uid);
+      if (current) {
+        await updateDoc(offerRef, { price, updatedAt: serverTimestamp() });
+      } else {
+        await setDoc(offerRef, {
+          driverId: currentUser.uid, driverName: app.fullName, driverPhone: app.phone,
+          carInfo: `${app.carMakeModel} · ${app.carColour} · ${app.plate}`, price, status: 'sent',
+          createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
         });
-      });
-      callApi('ride_quoted', { rideId: r.id });
-      toast.success('Price sent. Waiting for the rider.');
-    } catch { toast.error('Another driver already took this ride'); }
+      }
+      callApi('ride_quoted', { rideId: r.id, driverId: currentUser.uid });
+      toast.success('Price sent. The rider will pick a driver.');
+    } catch { toast.error('This ride is no longer open'); }
   };
   const complete = (r) => updateDoc(doc(db, 'ride_requests', r.id), { status: 'completed', updatedAt: serverTimestamp() });
   const dir = (text) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(text)}`;
@@ -623,7 +688,7 @@ function DriverDashboard({ app, currentUser, paidUntil }) {
               <p className="text-sm text-gray-700 mt-1">{r.pickup} → {r.dropoff}</p>
               <p className="text-xs text-gray-500">{r.vehicleType} · {r.passengers} passenger(s){r.eventTitle ? ` · Going to ${r.eventTitle}` : ''}</p>
               {r.note && <p className="text-xs text-gray-500">Note: {r.note}</p>}
-              <button onClick={() => take(r)} className="mt-3 w-full py-2 bg-cyan-500 text-white rounded-lg text-sm font-bold">Take this ride</button>
+              <OpenOffer r={r} uid={currentUser.uid} onSend={(cur) => take(r, cur)} />
             </div>
           ))}
         </div>

@@ -139,7 +139,7 @@ export default function AdminDrivers() {
                     <div>
                       <p className="font-bold text-gray-900">{a.fullName}</p>
                       <p className="text-sm text-gray-500 flex items-center gap-1"><Phone size={13} /> {a.phone} · {a.city}</p>
-                      <p className="text-sm text-gray-600 flex items-center gap-1 mt-1"><Car size={13} /> {a.carMakeModel}, {a.carColour} · {a.plate} · {a.seats} seats</p>
+                      <p className="text-sm text-gray-600 flex items-center gap-1 mt-1"><Car size={13} /> {a.vehicleType || "Standard"} · {a.carMakeModel}, {a.carColour} · {a.plate} · {a.seats} seats</p>
                       <p className="text-xs text-gray-400 mt-1">Applied {when(a.createdAt)}</p>
                       <p className={`text-xs mt-1 ${isPast(a.licenceExpiry) ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>Licence expires: {dayText(a.licenceExpiry)}{isPast(a.licenceExpiry) ? ' (expired)' : ''}</p>
                       <p className={`text-xs ${isPast(a.insuranceExpiry) ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>Insurance expires: {dayText(a.insuranceExpiry)}{isPast(a.insuranceExpiry) ? ' (expired)' : ''}</p>
