@@ -191,6 +191,7 @@ export default function ManageExperience() {
     const matchesSearch =
       b.buyerName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       b.buyerEmail?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (!!searchTerm.replace(/\D/g, '').replace(/^0+/, '') && (b.buyerPhone || '').replace(/\D/g, '').includes(searchTerm.replace(/\D/g, '').replace(/^0+/, ''))) ||
       b.bookingId?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesSession = filterSessionId === 'all' || b.sessionId === filterSessionId;
     const matchesCheckedIn =
@@ -460,7 +461,7 @@ export default function ManageExperience() {
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
                   <input
                     type="text"
-                    placeholder="Search by name, email, or booking ID..."
+                    placeholder="Search by name, email, phone number, or booking ID..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="w-full pl-9 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-cyan-400 focus:border-transparent"

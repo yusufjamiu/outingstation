@@ -46,8 +46,16 @@ function NavButtons({ step, last, onBack, onNext, nextLabel, busy }) {
 const RIDER_TERMS = 'OutingStation connects riders with independent drivers. OutingStation is not a transport company and does not employ drivers. The price is agreed between you and the driver, and you pay the driver directly after the ride. Check the driver, car and plate before you get in. You can share your trip with a contact. Use the Report button if anything feels wrong, and call 112 in an emergency. You must be 18 or older to book. Cancel early if your plans change.';
 const DRIVER_TERMS = 'You drive as an independent driver, not as an employee of OutingStation. You confirm that your licence, vehicle papers and insurance are valid and belong to you, and that you will keep them up to date. You are responsible for your car, your fuel, your taxes and following Nigerian traffic and transport laws. You agree to treat riders with respect and to drive safely. OutingStation may suspend or remove you for safety reports, false documents or poor behaviour. The monthly fee keeps your driver account active. Your safety contact receives a short email about each confirmed ride.';
 
-const VEHICLES = [['Standard', 'Car, up to 4 people', 4], ['Van', 'Up to 10 people', 10], ['Korope', 'Small bus, up to 8 people', 8], ['Yellow bus', 'Big bus, up to 18 people', 18]];
-const vehicleMax = (n) => (VEHICLES.find(v => v[0] === n) || VEHICLES[0])[2];
+// name, description, max people, can have air conditioning
+const VEHICLES = [
+  ['Car', 'Sedan, SUV or hatchback', 7, true], ['Van', 'Family van or minibus', 12, true],
+  ['Hummer bus', 'Hiace-type bus', 18, true], ['Korope', 'Small mini-bus', 14, false],
+  ['Danfo', 'Yellow city bus', 18, false], ['Coaster bus', 'Large coach, for groups', 30, true],
+];
+const CAR_BODIES = ['Sedan', 'SUV', 'Hatchback'];
+const normVehicle = (v) => (!v || v === 'Standard' ? 'Car' : v === 'Yellow bus' ? 'Danfo' : v);
+const vehicleMax = (n) => (VEHICLES.find(v => v[0] === normVehicle(n)) || VEHICLES[0])[2];
+const vehicleHasAc = (n) => (VEHICLES.find(v => v[0] === normVehicle(n)) || VEHICLES[0])[3];
 
 const STATUS_LABEL = { open: 'Waiting for a driver', quoted: 'Driver sent a price', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' };
 const STATUS_STYLE = {
@@ -75,6 +83,12 @@ const callApi = async (type, body) => {
 function StatusPill({ status }) {
   return <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${STATUS_STYLE[status] || ''}`}>{STATUS_LABEL[status] || status}</span>;
 }
+
+const kmBetween = (lat1, lng1, lat2, lng2) => {
+  const rad = (x) => (x * Math.PI) / 180;
+  const h = Math.sin(rad(lat2 - lat1) / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+};
 
 function DriverRating({ driverId }) {
   const [p, setP] = useState(null);
@@ -163,7 +177,7 @@ function RequestTab({ currentUser, userProfile, onDone }) {
   const [params] = useSearchParams();
   const [f, setF] = useState({
     pickup: '', dropoff: params.get('to') || '', city: 'Lagos', date: '', time: '16:00',
-    vehicle: 'Standard', passengers: 1, note: '', share: '',
+    vehicle: 'Car', needAC: false, passengers: 1, note: '', share: '',
   });
   const [coords, setCoords] = useState(null);
   const [agreed, setAgreed] = useState(false);
@@ -220,7 +234,7 @@ function RequestTab({ currentUser, userProfile, onDone }) {
         riderPhone: phone,
         pickup: f.pickup.trim(), pickupLat: coords?.lat ?? null, pickupLng: coords?.lng ?? null,
         dropoff: f.dropoff.trim(), city: f.city,
-        rideAt: Timestamp.fromDate(at), passengers: f.passengers, vehicleType: f.vehicle,
+        rideAt: Timestamp.fromDate(at), passengers: f.passengers, vehicleType: f.vehicle, needAC: !!(f.needAC && vehicleHasAc(f.vehicle)),
         note: f.note.trim(), shareEmail: f.share.trim(), eventId: params.get('event') || null, eventTitle: params.get('title') || null,
         termsAcceptedAt: serverTimestamp(), status: 'open', createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
       });
@@ -263,16 +277,22 @@ function RequestTab({ currentUser, userProfile, onDone }) {
             <input type="date" className={inp} min={new Date().toISOString().slice(0, 10)} value={f.date} onChange={e => set('date', e.target.value)} />
             <input type="time" className={inp} value={f.time} onChange={e => set('time', e.target.value)} />
           </div>
-          <label className={lab}>Car type</label>
+          <label className={lab}>What do you need?</label>
           <div className="grid grid-cols-2 gap-3">
-            {VEHICLES.map(([n, sub, mx]) => (
-              <button type="button" key={n} onClick={() => { set('vehicle', n); if (f.passengers > mx) set('passengers', mx); }}
+            {VEHICLES.map(([n, sub, mx, ac]) => (
+              <button type="button" key={n} onClick={() => { set('vehicle', n); if (!ac) set('needAC', false); if (f.passengers > mx) set('passengers', mx); }}
                 className={`text-left p-4 rounded-2xl border-2 ${f.vehicle === n ? 'border-cyan-400 bg-cyan-50' : 'border-gray-200 bg-gray-50'}`}>
                 <Car size={20} className={f.vehicle === n ? 'text-cyan-600' : 'text-gray-400'} />
                 <p className="font-bold text-gray-900 text-sm mt-2">{n}</p><p className="text-xs text-gray-500">{sub}</p>
               </button>
             ))}
           </div>
+          {vehicleHasAc(f.vehicle) && (
+            <label className="flex items-center gap-3 mt-4 text-sm text-gray-800 font-semibold">
+              <input type="checkbox" checked={f.needAC} onChange={e => set('needAC', e.target.checked)} className="w-5 h-5" />
+              I need air conditioning (only drivers with AC will see it)
+            </label>
+          )}
           <label className={lab}>Passengers</label>
           <div className="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-xl px-3 py-2">
             <button type="button" disabled={f.passengers <= 1} onClick={() => set('passengers', f.passengers - 1)} className="w-10 h-10 rounded-full border border-gray-300 disabled:opacity-40">−</button>
@@ -345,7 +365,7 @@ function RideCard({ r }) {
         <p className="font-bold text-gray-900 text-sm">{when(r.rideAt)}</p><StatusPill status={r.status} />
       </div>
       <p className="text-sm text-gray-700 mt-2">{r.pickup} → {r.dropoff}</p>
-      <p className="text-xs text-gray-500 mt-1">{r.vehicleType} · {r.passengers} passenger(s) · {r.city}</p>
+      <p className="text-xs text-gray-500 mt-1">{normVehicle(r.vehicleType)}{r.needAC ? ' · AC' : ''} · {r.passengers} passenger(s) · {r.city}</p>
 
       {r.status === 'open' && (
         <div className="border-t border-gray-100 mt-3 pt-3">
@@ -357,9 +377,21 @@ function RideCard({ r }) {
               <div className="space-y-2">
                 {offers.map(o => (
                   <div key={o.driverId} className="bg-gray-50 border border-gray-200 rounded-xl p-3">
-                    <div className="flex justify-between gap-2"><p className="font-bold text-gray-900 text-sm">{o.driverName}</p><p className="text-xl font-black text-gray-900">{naira(o.price)}</p></div>
+                    <div className="flex items-start gap-3">
+                      {o.driverPhoto ? <img src={o.driverPhoto} alt="" className="w-12 h-12 rounded-full object-cover" /> : <div className="w-12 h-12 rounded-full bg-gray-200" />}
+                      <div className="flex-1 min-w-0">
+                        <p className="font-bold text-gray-900 text-sm">{o.driverName}</p>
+                        <DriverRating driverId={o.driverId} />
+                      </div>
+                      <p className="text-xl font-black text-gray-900">{naira(o.price)}</p>
+                    </div>
+                    <p className="text-sm font-semibold text-gray-800 mt-2">{[normVehicle(o.vehicleType), o.bodyType, o.seats ? `${o.seats} seats` : '', o.hasAC ? 'AC' : ''].filter(Boolean).join(' · ')}</p>
                     {o.carInfo && <p className="text-xs text-gray-500">{o.carInfo}</p>}
-                    <DriverRating driverId={o.driverId} />
+                    <p className="text-xs font-semibold text-green-600 mt-1">Verified driver</p>
+                    {(() => {
+                      const km = (r.pickupLat != null && o.driverLat != null) ? kmBetween(r.pickupLat, r.pickupLng, o.driverLat, o.driverLng) : null;
+                      return km != null ? <p className="text-xs font-semibold text-cyan-700 mt-1">{km.toFixed(1)} km from pickup · about {Math.max(1, Math.round(km / 20 * 60))} min away</p> : null;
+                    })()}
                     <div className="flex gap-2 mt-2">
                       <button onClick={() => declineOffer(o)} className="flex-1 py-2 border border-gray-300 rounded-lg text-sm font-medium">Decline</button>
                       <button onClick={() => acceptOffer(o)} className="flex-1 py-2 bg-cyan-500 text-white rounded-lg text-sm font-bold">Accept</button>
@@ -438,7 +470,7 @@ function MyRidesTab({ currentUser }) {
 // ───────────────────────── Drive ─────────────────────────
 function DriveTab({ currentUser, userProfile }) {
   const [app, setApp] = useState(undefined);
-  const [f, setF] = useState({ name: '', phone: '', city: '', make: '', colour: '', plate: '', seats: 4, vehicleType: 'Standard', kinName: '', kinEmail: '', licExp: '', insExp: '', roadExp: '' });
+  const [f, setF] = useState({ name: '', phone: '', city: '', make: '', colour: '', plate: '', seats: 4, vehicleType: 'Car', bodyType: 'Sedan', hasAC: true, kinName: '', kinEmail: '', licExp: '', insExp: '', roadExp: '' });
   const [files, setFiles] = useState({});
   const [agreed, setAgreed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -483,7 +515,7 @@ function DriveTab({ currentUser, userProfile }) {
       for (const k of Object.keys(files)) up[k] = await uploadToCloudinary(files[k], 'drivers');
       await setDoc(doc(db, 'driver_applications', currentUser.uid), {
         userId: currentUser.uid, fullName: f.name.trim(), phone: currentUser.phoneNumber || f.phone.trim(), phoneVerified: true, city: f.city,
-        vehicleType: f.vehicleType, carMakeModel: f.make.trim(), carColour: f.colour.trim(), plate: f.plate.trim().toUpperCase(), seats: f.seats,
+        vehicleType: f.vehicleType, bodyType: f.vehicleType === 'Car' ? f.bodyType : null, hasAC: vehicleHasAc(f.vehicleType) ? f.hasAC : false, carMakeModel: f.make.trim(), carColour: f.colour.trim(), plate: f.plate.trim().toUpperCase(), seats: f.seats,
         licenceUrl: up.licence, licenceExpiry: Timestamp.fromDate(new Date(f.licExp)),
         selfieUrl: up.selfie, carUrl: up.car, vehiclePapersUrl: up.papers,
         insuranceUrl: up.insurance, insuranceExpiry: Timestamp.fromDate(new Date(f.insExp)),
@@ -507,7 +539,7 @@ function DriveTab({ currentUser, userProfile }) {
   if (app) {
     const now = new Date();
     const toD = (t) => (t?.toDate ? t.toDate() : null);
-    if (app.status === 'pending') return msgBox('Application received', 'We are checking your documents. You will see the result here.');
+    if (app.status === 'pending') return msgBox('Application received', 'We are checking your documents, usually within 24 to 48 hours. You will get a notification when you are approved. Then come back here and you can start taking rides.');
     if (app.status === 'rejected') return msgBox('Application not approved', app.rejectReason || 'You can apply again.', <button onClick={() => setApp(null)} className="mt-4 px-4 py-2 bg-cyan-500 text-white rounded-lg text-sm font-bold">Apply again</button>);
     if (app.status === 'suspended') return msgBox('Account suspended', app.suspendReason || 'Contact OutingStation support.');
     if (app.status === 'approved') {
@@ -556,11 +588,26 @@ function DriveTab({ currentUser, userProfile }) {
         <>
           <label className={lab} style={{ marginTop: 0 }}>What do you drive?</label>
           <div className="flex flex-wrap gap-2">
-            {VEHICLES.map(([n, , mx]) => (
-              <button type="button" key={n} onClick={() => { set('vehicleType', n); if (f.seats > mx) set('seats', mx); }}
+            {VEHICLES.map(([n, , mx, ac]) => (
+              <button type="button" key={n} onClick={() => { set('vehicleType', n); if (!ac) set('hasAC', false); if (f.seats > mx) set('seats', mx); }}
                 className={`px-4 py-2 rounded-full text-sm font-semibold border ${f.vehicleType === n ? 'bg-cyan-500 text-white border-cyan-500' : 'bg-white text-gray-700 border-gray-200'}`}>{n}</button>
             ))}
           </div>
+          {f.vehicleType === 'Car' && (
+            <>
+              <label className={lab}>Type of car</label>
+              <div className="flex gap-2">
+                {CAR_BODIES.map(b => (
+                  <button type="button" key={b} onClick={() => set('bodyType', b)} className={`px-4 py-2 rounded-full text-sm font-semibold border ${f.bodyType === b ? 'bg-cyan-500 text-white border-cyan-500' : 'bg-white text-gray-700 border-gray-200'}`}>{b}</button>
+                ))}
+              </div>
+            </>
+          )}
+          {vehicleHasAc(f.vehicleType) && (
+            <label className="flex items-center gap-3 mt-4 text-sm text-gray-800 font-semibold">
+              <input type="checkbox" checked={f.hasAC} onChange={e => set('hasAC', e.target.checked)} className="w-5 h-5" /> My vehicle has air conditioning
+            </label>
+          )}
           <label className={lab}>Car make and model</label>
           <input className={inp} placeholder="e.g. Toyota Camry 2015" value={f.make} onChange={e => set('make', e.target.value)} />
           <label className={lab}>Car colour</label>
@@ -601,7 +648,7 @@ function DriveTab({ currentUser, userProfile }) {
         <>
           <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 text-sm text-gray-800 font-medium space-y-1.5">
             <p>{f.name} · {f.phone}</p><p>{f.city}</p>
-            <p>{f.vehicleType} · {f.make}, {f.colour} · {f.plate.toUpperCase()} · {f.seats} seats</p>
+            <p>{f.vehicleType}{f.vehicleType === 'Car' ? ` (${f.bodyType})` : ''}{vehicleHasAc(f.vehicleType) && f.hasAC ? ', AC' : ''} · {f.make}, {f.colour} · {f.plate.toUpperCase()} · {f.seats} seats</p>
             <p>Licence expires {f.licExp} · Insurance expires {f.insExp} · Roadworthy expires {f.roadExp}</p>
             {f.kinEmail && <p>Safety contact: {f.kinEmail}</p>}
           </div>
@@ -638,7 +685,7 @@ function DriverDashboard({ app, currentUser, paidUntil }) {
   useEffect(() => onSnapshot(query(collection(db, 'ride_requests'), where('status', '==', 'open'), where('city', '==', app.city)), (s) => {
     const now = new Date();
     setOpen(s.docs.map(d => ({ id: d.id, ...d.data() }))
-      .filter(r => (r.vehicleType || 'Standard') === (app.vehicleType || 'Standard') && !(r.declinedBy || []).includes(currentUser.uid) && (!r.rideAt?.toDate || r.rideAt.toDate() > now))
+      .filter(r => normVehicle(r.vehicleType) === normVehicle(app.vehicleType) && (app.seats || 4) >= (r.passengers || 1) && (r.needAC !== true || app.hasAC === true) && !(r.declinedBy || []).includes(currentUser.uid) && (!r.rideAt?.toDate || r.rideAt.toDate() > now))
       .sort((a, b) => (a.rideAt?.seconds || 0) - (b.rideAt?.seconds || 0)));
   }, () => setOpen([])), [app.city, app.vehicleType, currentUser.uid]);
 
@@ -657,7 +704,7 @@ function DriverDashboard({ app, currentUser, paidUntil }) {
       } else {
         await setDoc(offerRef, {
           driverId: currentUser.uid, driverName: app.fullName, driverPhone: app.phone,
-          carInfo: `${app.carMakeModel} · ${app.carColour} · ${app.plate}`, price, status: 'sent',
+          carInfo: `${app.carMakeModel} · ${app.carColour} · ${app.plate}`, driverPhoto: app.selfieUrl || '', vehicleType: normVehicle(app.vehicleType), bodyType: app.bodyType || '', seats: app.seats || null, hasAC: app.hasAC === true, price, status: 'sent',
           createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
         });
       }
@@ -678,6 +725,18 @@ function DriverDashboard({ app, currentUser, paidUntil }) {
       <div className={`rounded-xl px-4 py-2 text-sm font-semibold ${daysLeft <= 5 ? 'bg-amber-100 text-amber-800' : 'bg-cyan-50 text-gray-800'}`}>
         Active for {daysLeft} more day{daysLeft === 1 ? '' : 's'}. To share your live location or pay the fee, use the OutingStation app.
       </div>
+      <details className="bg-white border border-gray-200 rounded-xl p-4 text-sm text-gray-700">
+        <summary className="font-bold text-gray-900 cursor-pointer">How it works for drivers</summary>
+        <ol className="list-decimal ml-5 mt-3 space-y-1.5">
+          <li>Open requests below match your vehicle type, your seats and the state you drive in.</li>
+          <li>Tap a request, then send your price. You can send one even if other drivers have.</li>
+          <li>The rider sees your photo, rating and price, then picks a driver. You get a notification if you are chosen.</li>
+          <li>Call or WhatsApp the rider, then go to the pickup. Use Directions to find them.</li>
+          <li>When the trip ends, tap Complete. The rider then rates you.</li>
+          <li>Keep your documents valid and pay the monthly fee to keep receiving requests.</li>
+        </ol>
+        <p className="mt-3 text-xs text-gray-500">Open the app and tap Go online to get alerts for pickups near you.</p>
+      </details>
       <section>
         <h3 className="font-black text-gray-900 mb-2">Open requests in {app.city}</h3>
         {!open.length && <p className="text-sm text-gray-500">No open requests right now.</p>}
@@ -686,7 +745,7 @@ function DriverDashboard({ app, currentUser, paidUntil }) {
             <div key={r.id} className="bg-white border border-gray-200 rounded-2xl p-4">
               <p className="font-bold text-gray-900 text-sm">{when(r.rideAt)}</p>
               <p className="text-sm text-gray-700 mt-1">{r.pickup} → {r.dropoff}</p>
-              <p className="text-xs text-gray-500">{r.vehicleType} · {r.passengers} passenger(s){r.eventTitle ? ` · Going to ${r.eventTitle}` : ''}</p>
+              <p className="text-xs text-gray-500">{normVehicle(r.vehicleType)}{r.needAC ? ' · AC' : ''} · {r.passengers} passenger(s){r.eventTitle ? ` · Going to ${r.eventTitle}` : ''}</p>
               {r.note && <p className="text-xs text-gray-500">Note: {r.note}</p>}
               <OpenOffer r={r} uid={currentUser.uid} onSend={(cur) => take(r, cur)} />
             </div>

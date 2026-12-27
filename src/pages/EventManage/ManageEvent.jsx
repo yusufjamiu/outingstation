@@ -810,6 +810,7 @@ export default function ManageEvent() {
     const matchesSearch =
       ticket.buyerName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       ticket.buyerEmail?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (!!searchTerm.replace(/\D/g, '').replace(/^0+/, '') && (ticket.buyerPhone || '').replace(/\D/g, '').includes(searchTerm.replace(/\D/g, '').replace(/^0+/, ''))) ||
       ticket.ticketId?.toLowerCase().includes(searchTerm.toLowerCase());
 
     const checkedInNow = isCheckedInNow(ticket);
@@ -1543,7 +1544,7 @@ export default function ManageEvent() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
               <input
                 type="text"
-                placeholder="Search by name, email, or ticket ID..."
+                placeholder="Search by name, email, phone number, or ticket ID..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-400 focus:border-transparent"

@@ -5,7 +5,7 @@ import { useLocation } from 'react-router-dom';
 import { collection, addDoc, serverTimestamp, getDocs } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
-import { Gift, X, Upload, Plus, ChevronRight, ChevronLeft, Check, Ticket, Trash2, Building2, UserPlus, Lock, Globe } from 'lucide-react';
+import { PartyPopper, Landmark, Store, Users, BadgePercent, Zap, Gift, X, Upload, Plus, ChevronRight, ChevronLeft, Check, Ticket, Trash2, Building2, UserPlus, Lock, Globe } from 'lucide-react';
 import CustomQuestionBuilder from '../components/CustomQuestionBuilder';
 
 const makeSlug = (title, id) =>
@@ -1150,9 +1150,9 @@ const SubmitEventPage = () => {
           </div>
           <div className="space-y-4 mb-10">
             {[
-              { value: 'event', icon: '🎉', title: 'Event', desc: 'Concert, festival, workshop, conference, party', color: 'from-cyan-500 to-blue-600' },
-              { value: 'place', icon: '🏛️', title: 'Place or Venue', desc: 'Museum, restaurant, cinema, park, spa, mall', color: 'from-purple-500 to-pink-500' },
-              { value: 'vendor', icon: '🛒', title: 'Campus Vendor', desc: 'Food stall, fashion, accessories, gadgets on campus', color: 'from-emerald-500 to-cyan-500' },
+              { value: 'event', icon: PartyPopper, title: 'Event', desc: 'Concert, festival, workshop, conference, party', color: 'from-cyan-500 to-blue-600' },
+              { value: 'place', icon: Landmark, title: 'Place or Venue', desc: 'Museum, restaurant, cinema, park, spa, mall', color: 'from-purple-500 to-pink-500' },
+              { value: 'vendor', icon: Store, title: 'Campus Vendor', desc: 'Food stall, fashion, accessories, gadgets on campus', color: 'from-emerald-500 to-cyan-500' },
             ].map(item => (
               <button key={item.value} type="button" onClick={() => {
                 setListingType(item.value); setEventImages([]); setVendorImages([]);
@@ -1160,7 +1160,7 @@ const SubmitEventPage = () => {
                 setMaxGroupSize(1); setCustomQuestions([]); setGroupCodes([]); setSubmittedGroupCodes([]);
                 setStep(item.value === 'event' ? -1 : 1); scrollTop();
               }} className="w-full flex items-center gap-5 p-5 bg-white rounded-2xl border-2 border-gray-100 hover:border-cyan-400 hover:shadow-lg transition-all text-left group">
-                <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${item.color} flex items-center justify-center text-2xl flex-shrink-0 shadow-md`}>{item.icon}</div>
+                <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${item.color} flex items-center justify-center flex-shrink-0 shadow-md text-white`}><item.icon size={26} strokeWidth={2} /></div>
                 <div className="flex-1">
                   <p className="font-black text-gray-900 text-base">{item.title}</p>
                   <p className="text-sm text-gray-500 mt-0.5">{item.desc}</p>
@@ -1171,12 +1171,12 @@ const SubmitEventPage = () => {
           </div>
           <div className="grid grid-cols-3 gap-3 text-center">
             {[
-              { icon: '📱', label: 'Massive Reach', sub: 'Thousands daily' },
-              { icon: '💰', label: '100% Free', sub: 'Zero fees' },
-              { icon: '⚡', label: 'Fast Review', sub: '24–48 hours' },
+              { icon: Users, label: 'Massive Reach', sub: 'Thousands daily' },
+              { icon: BadgePercent, label: '100% Free', sub: 'Zero fees' },
+              { icon: Zap, label: 'Fast Review', sub: '24–48 hours' },
             ].map((b, i) => (
               <div key={i} className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
-                <div className="text-2xl mb-1">{b.icon}</div>
+                <div className="flex justify-center mb-2 text-cyan-600"><b.icon size={24} /></div>
                 <p className="text-xs font-bold text-gray-800">{b.label}</p>
                 <p className="text-xs text-gray-400">{b.sub}</p>
               </div>
