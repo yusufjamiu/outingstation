@@ -67,7 +67,7 @@ async function rideAlert(body) {
   const drivers = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((d) => {
     const paid = toDate(d.paidUntil);
     const nv = (v) => { const x = String(v || ''); return !x || x === 'Standard' ? 'Car' : x === 'Yellow bus' ? 'Danfo' : x; };
-    return paid && paid.getTime() > now && nv(d.vehicleType) === nv(r.vehicleType)
+    return d.id !== r.riderId && paid && paid.getTime() > now && nv(d.vehicleType) === nv(r.vehicleType)
       && Number(d.seats || 4) >= Number(r.passengers || 1)
       && (r.needAC !== true || d.hasAC === true);
   });
