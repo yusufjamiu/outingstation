@@ -211,6 +211,43 @@ async function rideRatingApply(body) {
   return { status: 200, json: { success: true } };
 }
 
+// Driver is close to the pickup → tell the rider (once)
+async function rideNear(body) {
+  const r = await loadRide(body.rideId);
+  if (!r || r.status !== 'confirmed' || r.nearSentAt) return { status: 200, json: { success: true, skipped: true } };
+  await updateDoc(r.ref, { nearSentAt: serverTimestamp() });
+  await notify(r.riderId, 'Your driver is almost there', `${r.driverName || 'Your driver'} is about 2 minutes away. Get ready at the pickup point.`);
+  return { status: 200, json: { success: true } };
+}
+
+// Driver rated the rider → add to the rider's record
+async function rideRiderRatingApply(body) {
+  const r = await loadRide(body.rideId);
+  if (!r || r.status !== 'completed' || !r.riderRating || r.riderRatingCounted || !r.riderId) return { status: 200, json: { success: true, skipped: true } };
+  const stars = Math.min(5, Math.max(1, Number(r.riderRating) || 0));
+  await updateDoc(r.ref, { riderRatingCounted: true });
+  const ref = doc(db, 'rider_stats', r.riderId);
+  const s = await getDoc(ref);
+  const p = s.exists() ? s.data() : {};
+  const sum = (Number(p.ratingSum) || 0) + stars;
+  const count = (Number(p.ratingCount) || 0) + 1;
+  await setDoc(ref, { ratingSum: sum, ratingCount: count, ratingAvg: Math.round((sum / count) * 10) / 10 }, { merge: true });
+  return { status: 200, json: { success: true } };
+}
+
+// Driver reported the rider did not show up → record it and tell the rider
+async function rideNoShow(body) {
+  const r = await loadRide(body.rideId);
+  if (!r || r.status !== 'cancelled' || r.noShow !== true || r.noShowCounted || !r.riderId) return { status: 200, json: { success: true, skipped: true } };
+  await updateDoc(r.ref, { noShowCounted: true });
+  const ref = doc(db, 'rider_stats', r.riderId);
+  const s = await getDoc(ref);
+  const n = (s.exists() ? Number(s.data().noShows) || 0 : 0) + 1;
+  await setDoc(ref, { noShows: n }, { merge: true });
+  await notify(r.riderId, 'Ride cancelled: missed pickup', `${r.driverName || 'Your driver'} reported that the pickup did not happen. After 3 missed pickups, booking is paused.`);
+  return { status: 200, json: { success: true } };
+}
+
 // Monthly fee: extend the driver's paid-until date (one time per reference)
 export async function applyDriverFee({ reference, amountKobo, driverId }) {
   if (!reference || !driverId) return { ok: false, message: 'Missing details' };
@@ -249,6 +286,9 @@ export async function handleRides(body) {
     case 'ride_quoted': return rideQuoted(body);
     case 'ride_confirmed': return rideConfirmed(body);
     case 'ride_completed': return rideCompleted(body);
+    case 'ride_near': return rideNear(body);
+    case 'ride_rider_rating_apply': return rideRiderRatingApply(body);
+    case 'ride_no_show': return rideNoShow(body);
     case 'ride_report': return rideReport(body);
     case 'ride_rating_apply': return rideRatingApply(body);
     case 'driver_fee_verify': return driverFeeVerify(body);
