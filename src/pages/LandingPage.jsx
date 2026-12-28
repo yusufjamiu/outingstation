@@ -23,7 +23,7 @@ import {
 import { collection, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
 import { db } from '../firebase';
 
-// ✅ Replaces the old search bar — direct shortcuts into the 8 things people
+// ✅ Replaces the old search bar, direct shortcuts into the 8 things people
 // actually come to OutingStation to do.
 const QUICK_ACTIONS = [
   { label: 'Find an Event', to: '/events', icon: Calendar },
@@ -42,7 +42,7 @@ export default function LandingPage() {
   const [fade, setFade] = useState(true);
   const [tickerEvents, setTickerEvents] = useState([]);
   const [totalUpcomingEvents, setTotalUpcomingEvents] = useState(0);
-  const [upcomingEvents, setUpcomingEvents] = useState([]); // ✅ shared with EventsCarousel — one fetch, not two
+  const [upcomingEvents, setUpcomingEvents] = useState([]); // ✅ shared with EventsCarousel, one fetch, not two
   const [aboutVisible, setAboutVisible] = useState(false);
   const [featuresVisible, setFeaturesVisible] = useState([false, false, false]);
   const aboutRef = useRef(null);
@@ -131,9 +131,9 @@ export default function LandingPage() {
       .filter(e =>
         e.status === 'published' &&
         e.date &&
-        // ✅ NEW — this feeds BOTH the homepage ticker and the
+        // ✅ NEW, this feeds BOTH the homepage ticker and the
         // EventsCarousel shown to every single visitor, so this was the
-        // single most exposed gap in the whole private-events feature —
+        // single most exposed gap in the whole private-events feature,
         // a private event with no visibility check here could have
         // literally scrolled across the public homepage. `|| 'public'`
         // keeps pre-existing events (no visibility field) showing
@@ -228,7 +228,7 @@ export default function LandingPage() {
                 </p>
               </div>
 
-              {/* ✅ Quick action grid — replaces the old search bar + Explore button */}
+              {/* ✅ Quick action grid, replaces the old search bar + Explore button */}
               <div className="grid grid-cols-3 md:grid-cols-3 gap-3 md:gap-4 max-w-4xl mx-auto mb-10 md:mb-16">
                 {QUICK_ACTIONS.map((item) => {
                   const Icon = item.icon;

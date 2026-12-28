@@ -31,9 +31,9 @@ export default function AdminAmbassadorApplications() {
   const [filterType, setFilterType] = useState('all');
   const [selectedApp, setSelectedApp] = useState(null);
   const [expandedId, setExpandedId] = useState(null);
-  // ✅ NEW — admin-side view into a specific ambassador's referral
+  // ✅ NEW, admin-side view into a specific ambassador's referral
   // tracking (current cycle + history). Keyed by application id, loaded
-  // lazily only when that row is expanded — not fetched for every row up
+  // lazily only when that row is expanded, not fetched for every row up
   // front, since that'd be one extra read pair per application on every
   // page load for data most rows will never need to show.
   const [trackingByApp, setTrackingByApp] = useState({});
@@ -79,14 +79,14 @@ export default function AdminAmbassadorApplications() {
     }
   };
 
-  // ✅ NEW — covers people who are ambassadors (or should be) but never
-  // went through the public /join application form — e.g. an existing
+  // ✅ NEW, covers people who are ambassadors (or should be) but never
+  // went through the public /join application form, e.g. an existing
   // admin, or anyone added directly in Firestore in the past. Without a
   // real application record, they can't be assigned a city/campus and
   // don't show up anywhere to toggle tracking on for them.
   //
   // This creates a synthetic ambassadorApplications doc with status
-  // already 'approved' — same shape handleApprove produces — so this
+  // already 'approved', same shape handleApprove produces, so this
   // person shows up in the SAME list, gets the SAME tracking panel, and
   // uses the SAME Activate Tracking toggle as anyone who applied for
   // real. Nothing downstream needs to know the difference.
@@ -125,7 +125,7 @@ export default function AdminAmbassadorApplications() {
       );
       const usersSnap = await getDocs(usersQuery);
       if (usersSnap.empty) {
-        toast.error('No account found with that email — they need to have an account first');
+        toast.error('No account found with that email, they need to have an account first');
         return;
       }
       const userDoc = usersSnap.docs[0];
@@ -140,7 +140,7 @@ export default function AdminAmbassadorApplications() {
         ...(ambassadorType === 'campus' ? { university: university.trim() } : { city: city.trim(), state: state.trim() }),
         status: 'approved',
         // ✅ Flags this row as manually added rather than a real
-        // submission, purely for admin's own reference — nothing reads
+        // submission, purely for admin's own reference, nothing reads
         // this to change behavior anywhere.
         addedManually: true,
         createdAt: new Date(),
@@ -200,7 +200,7 @@ export default function AdminAmbassadorApplications() {
       await updateDoc(doc(db, 'ambassadorApplications', app.id), {
         status: 'approved',
         approvedAt: new Date(),
-        // ✅ NEW — denormalized copy of the user doc's earningActivated,
+        // ✅ NEW, denormalized copy of the user doc's earningActivated,
         // purely so this list can show/toggle earning status without a
         // second Firestore read per row. The user doc is still the
         // source of truth the cron and Firestore rules actually check.
@@ -222,7 +222,7 @@ export default function AdminAmbassadorApplications() {
             ambassadorSince: new Date(),
             creditsUnlocked: true,
             updatedAt: new Date(),
-            // ✅ CHANGED — approval no longer starts the 30-day tracking
+            // ✅ CHANGED, approval no longer starts the 30-day tracking
             // cycle by itself. Not every approved ambassador is meant to
             // have their referrals tracked; that's a separate admin
             // decision made later via "Activate Tracking" below.
@@ -237,7 +237,7 @@ export default function AdminAmbassadorApplications() {
       }
 
       // Send approval email
-      // ✅ CHANGED — send-ambassador-approval-email.js was merged into
+      // ✅ CHANGED, send-ambassador-approval-email.js was merged into
       // send-notification.js (Vercel's Hobby plan caps deployments at 12
       // serverless functions; this project had 14). Same request body as
       // before, just a different URL plus a `type` field.
@@ -294,15 +294,15 @@ export default function AdminAmbassadorApplications() {
     }
   };
 
-  // ✅ NEW — approval alone no longer starts the 30-day tracking cycle.
+  // ✅ NEW, approval alone no longer starts the 30-day tracking cycle.
   // This is the separate admin decision of WHICH approved ambassadors
   // actually get their referrals tracked. Turning it ON starts a fresh
   // cycle (cycleStartAt: now, cycleReferrals: 0) on the matching user
   // doc; turning it OFF just stops the cron from picking them up again.
-  // ✅ RENAMED from handleToggleEarning — plan change: this is now pure
+  // ✅ RENAMED from handleToggleEarning, plan change: this is now pure
   // referral tracking, not payout eligibility. Ambassadors get paid
   // manually/upfront outside the app, so there's no unclaimed-amount risk
-  // on reactivation anymore — always safe to just start a fresh cycle.
+  // on reactivation anymore, always safe to just start a fresh cycle.
   const handleToggleTracking = async (app) => {
     const activating = !app.earningActivated;
     const verb = activating ? 'Activate' : 'Deactivate';
@@ -328,7 +328,7 @@ export default function AdminAmbassadorApplications() {
       const userDoc = usersSnap.docs[0];
 
       await updateDoc(doc(db, 'users', userDoc.id), {
-        // ✅ NOTE — field name kept as "earningActivated" even though the
+        // ✅ NOTE, field name kept as "earningActivated" even though the
         // UI now calls this "tracking", to avoid touching the cron query,
         // Firestore rules, and this field name all in the same change.
         earningActivated: activating,
@@ -372,7 +372,7 @@ export default function AdminAmbassadorApplications() {
   };
 
   const formatDate = (ts) => {
-    if (!ts) return '—';
+    if (!ts) return '-';
     const d = ts.toDate ? ts.toDate() : new Date(ts);
     return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   };
@@ -553,7 +553,7 @@ export default function AdminAmbassadorApplications() {
                         {isOpen && (
                           <div className="px-4 sm:px-5 pb-5 border-t border-gray-100 pt-4">
 
-                            {/* ✅ NEW — referral tracking, admin's view into
+                            {/* ✅ NEW, referral tracking, admin's view into
                                 the same data the ambassador sees on their
                                 own dashboard: current cycle + history. */}
                             {app.status === 'approved' && (
@@ -592,7 +592,7 @@ export default function AdminAmbassadorApplications() {
                                             return (
                                               <div key={i} className="flex items-center justify-between text-xs bg-white rounded-lg px-3 py-1.5">
                                                 <span className="text-gray-700 flex items-center gap-1.5"><Users size={11} className="text-gray-400" /> {cycle.referrals} referral{cycle.referrals === 1 ? '' : 's'}</span>
-                                                <span className="text-gray-400">{endDate ? endDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</span>
+                                                <span className="text-gray-400">{endDate ? endDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'}</span>
                                               </div>
                                             );
                                           })}
@@ -601,7 +601,7 @@ export default function AdminAmbassadorApplications() {
                                     )}
                                   </>
                                 ) : (
-                                  <p className="text-sm text-gray-500">—</p>
+                                  <p className="text-sm text-gray-500">,</p>
                                 )}
                               </div>
                             )}
@@ -614,11 +614,11 @@ export default function AdminAmbassadorApplications() {
                                 <div className="space-y-2">
                                   <div className="flex items-center gap-2 text-sm">
                                     <Phone size={13} className="text-gray-400" />
-                                    <span>{app.phone || '—'}</span>
+                                    <span>{app.phone || '-'}</span>
                                   </div>
                                   <div className="flex items-center gap-2 text-sm">
                                     <Mail size={13} className="text-gray-400" />
-                                    <span className="truncate">{app.accountEmail || '—'}</span>
+                                    <span className="truncate">{app.accountEmail || '-'}</span>
                                   </div>
                                   {app.isContentCreator === 'Yes' && (
                                     <div className="flex items-center gap-2 text-sm">
@@ -661,10 +661,10 @@ export default function AdminAmbassadorApplications() {
                                 <div className="space-y-2 text-sm">
                                   <div className="flex items-center gap-2">
                                     <CreditCard size={13} className="text-gray-400" />
-                                    <span>{app.bankName || '—'}</span>
+                                    <span>{app.bankName || '-'}</span>
                                   </div>
-                                  <p className="text-gray-600">Acct No: <span className="font-mono">{app.accountNumber || '—'}</span></p>
-                                  <p className="text-gray-600">Acct Name: {app.accountName || '—'}</p>
+                                  <p className="text-gray-600">Acct No: <span className="font-mono">{app.accountNumber || '-'}</span></p>
+                                  <p className="text-gray-600">Acct Name: {app.accountName || '-'}</p>
                                 </div>
                               </div>
 
@@ -672,8 +672,8 @@ export default function AdminAmbassadorApplications() {
                               <div className="bg-gray-50 rounded-xl p-4">
                                 <p className="text-xs font-bold text-gray-500 uppercase mb-3">ID Verification</p>
                                 <div className="space-y-2 text-sm">
-                                  <p className="text-gray-600">Type: {app.idType || '—'}</p>
-                                  <p className="text-gray-600">Number: <span className="font-mono">{app.idNumber || '—'}</span></p>
+                                  <p className="text-gray-600">Type: {app.idType || '-'}</p>
+                                  <p className="text-gray-600">Number: <span className="font-mono">{app.idNumber || '-'}</span></p>
                                   {app.idImageUrl && (
                                     <a href={app.idImageUrl} target="_blank" rel="noopener noreferrer"
                                       className="inline-flex items-center gap-1.5 mt-2 px-3 py-1.5 bg-cyan-50 text-cyan-600 rounded-lg text-xs font-semibold hover:bg-cyan-100 transition">
@@ -686,7 +686,7 @@ export default function AdminAmbassadorApplications() {
                               {/* Why Join */}
                               <div className="bg-gray-50 rounded-xl p-4 sm:col-span-2">
                                 <p className="text-xs font-bold text-gray-500 uppercase mb-3">Why They Want to Join</p>
-                                <p className="text-sm text-gray-700 leading-relaxed">{app.whyJoin || '—'}</p>
+                                <p className="text-sm text-gray-700 leading-relaxed">{app.whyJoin || '-'}</p>
                               </div>
 
                             </div>
@@ -739,7 +739,7 @@ export default function AdminAmbassadorApplications() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Full Name <span className="text-gray-300 font-normal normal-case">(optional — falls back to their account name)</span></label>
+                <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Full Name <span className="text-gray-300 font-normal normal-case">(optional, falls back to their account name)</span></label>
                 <input
                   type="text"
                   value={addForm.fullName}

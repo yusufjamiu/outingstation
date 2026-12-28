@@ -9,9 +9,9 @@ import { doc, updateDoc, onSnapshot } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { formatCredits } from '../../utils/referralUtils';
 
-// ✅ NEW — same list used across the app for city collection (mobile
+// ✅ NEW, same list used across the app for city collection (mobile
 // signup/profile, Outing upload, BecomeABusinessPage.jsx). This is what
-// makes "we'll show you events based on this city" actually work — free
+// makes "we'll show you events based on this city" actually work, free
 // text let people type anything, which never matched exactly.
 const NIGERIAN_STATES = [
   'Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue',
@@ -240,7 +240,7 @@ export default function Settings() {
               <p className="font-bold text-base">My Rewards</p>
               <p className="text-xs text-white/70 mt-0.5">
                 {totalCredits > 0
-                  ? `${formatCredits(totalCredits)} credits · Referral code: ${userData?.referralCode || '—'}`
+                  ? `${formatCredits(totalCredits)} credits · Referral code: ${userData?.referralCode || '-'}`
                   : 'Credits, referral code & earnings'}
               </p>
             </div>

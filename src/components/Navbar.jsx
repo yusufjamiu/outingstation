@@ -18,7 +18,7 @@ import appStoreBadge from '../assets/app-store.svg';
 import ThemeToggle from './ThemeToggle';
 
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.outingstation&pcampaignid=web_share';
-// ✅ NEW — iOS is genuinely live now, was previously disabled/grayed out
+// ✅ NEW, iOS is genuinely live now, was previously disabled/grayed out
 // with a "99% Ready" badge and "final review" messaging that's no longer
 // accurate.
 const APP_STORE_URL = 'https://apps.apple.com/ng/app/outingstation/id6774141538';
@@ -50,7 +50,7 @@ const PLAN_ITEMS = [
 ];
 
 const BUSINESS_ITEMS = [
-  { icon: LayoutDashboard, label: 'OSB — Business Dashboard', to: '/business',         live: true  },
+  { icon: LayoutDashboard, label: 'OSB, Business Dashboard', to: '/business',         live: true  },
   { icon: Store,           label: 'List Your Business',        to: '/business/register',live: true  },
   { icon: CalendarDays,    label: 'Manage Events',             to: '/manage-events',   live: true  },
   { icon: GraduationCap,   label: 'Ambassador',                to: '/ambassador',       live: true  },
@@ -163,11 +163,11 @@ export default function Navbar() {
   const [mobileSection, setMobileSection] = useState(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const [myBusinesses, setMyBusinesses] = useState([]);
-  // ✅ NEW — live count of bookings awaiting the guest's check-in/trip
+  // ✅ NEW, live count of bookings awaiting the guest's check-in/trip
   // confirmation, feeding the small red dot next to "My Bookings" in
   // this dropdown. Same shared bookingAwaitsConfirmation() check as
   // MyBookingsPage.jsx's own card highlight and the Flutter equivalents
-  // (main_screen.dart's nav badge, home_screen.dart's banner) — one
+  // (main_screen.dart's nav badge, home_screen.dart's banner), one
   // source of truth for this threshold, mirrored across every surface
   // that shows it.
   const [pendingBookingCount, setPendingBookingCount] = useState(0);
@@ -189,7 +189,7 @@ export default function Navbar() {
     loadMyBusinesses();
   }, [currentUser]);
 
-  // ✅ NEW — live listener, not a one-off fetch, so the badge updates
+  // ✅ NEW, live listener, not a one-off fetch, so the badge updates
   // immediately if a booking enters its confirm window or gets
   // confirmed while this dropdown is open, without needing a page
   // refresh.
@@ -313,7 +313,7 @@ export default function Navbar() {
                         <span className="font-semibold text-gray-900 truncate">{displayName}</span>
                       </Link>
 
-                      {/* ✅ NEW — was completely missing on web; only
+                      {/* ✅ NEW, was completely missing on web; only
                           Flutter's My Bookings screen existed until now. */}
                       <Link
                         to="/my-bookings"
@@ -322,7 +322,7 @@ export default function Navbar() {
                       >
                         <Home size={15} className="text-cyan-500" />
                         My Bookings
-                        {/* ✅ NEW — small red dot when a booking is
+                        {/* ✅ NEW, small red dot when a booking is
                             waiting on confirmation, matching the mobile
                             nav badge. */}
                         {pendingBookingCount > 0 && (
@@ -422,7 +422,7 @@ export default function Navbar() {
                   Dashboard
                 </Link>
 
-                {/* ✅ NEW — same addition as the desktop dropdown. */}
+                {/* ✅ NEW, same addition as the desktop dropdown. */}
                 <Link
                   to="/my-bookings"
                   onClick={closeMobile}
@@ -643,9 +643,9 @@ export default function Navbar() {
               >
                 <img src={googlePlayBadge} alt="Get it on Google Play" className="h-20 w-auto" />
               </a>
-              {/* ✅ FIXED — iOS is genuinely live now. Was a disabled div
+              {/* ✅ FIXED, iOS is genuinely live now. Was a disabled div
               with grayscale/opacity styling, a "99% Ready" badge, and
-              "final review" copy below — all inaccurate now. Matches the
+              "final review" copy below, all inaccurate now. Matches the
               Play Store link's exact treatment (real <a>, same container
               style, opens in a new tab). */}
               <a

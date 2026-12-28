@@ -3,10 +3,10 @@
 // Issues a comped ticket (₦0, no payment involved) for each invited email
 // on a private, invite-only event, and emails each guest their QR code
 // ticket directly. Reused from two call sites:
-//   1. EventSubmissionsPage.jsx — automatically, right after an
+//   1. EventSubmissionsPage.jsx, automatically, right after an
 //      invite-only private event is approved, for the organizer's
 //      original invite list.
-//   2. ManageEvent.jsx's "Invite Guests" panel — later, whenever the
+//   2. ManageEvent.jsx's "Invite Guests" panel, later, whenever the
 //      organizer adds more guests after the event is already live.
 // Both call this same endpoint so ticket generation, dedupe, and the
 // email template only exist in one place.
@@ -40,7 +40,7 @@ function formatEventTime(event) {
   return 'TBD';
 }
 
-// ✅ Invite email — branded "You're Invited!" instead of the free
+// ✅ Invite email, branded "You're Invited!" instead of the free
 // registration "You're Registered!" template, since this is a personal
 // invitation the guest didn't request, not a form they filled in.
 function generateInviteEmail(ticketData, eventData) {
@@ -77,7 +77,7 @@ function generateInviteEmail(ticketData, eventData) {
                     <p style="margin: 0; font-size: 18px; font-weight: 900; color: #6d28d9; font-family: 'Courier New', monospace;">${ticketData.ticketId}</p>
                   </div>
                   <p style="margin: 0 0 2px; font-size: 10px; color: #94a3b8; font-weight: 700; text-transform: uppercase;">You're On The Guest List</p>
-                  <p style="margin: 0; font-size: 14px; color: #1e293b; font-weight: 700;">No payment or registration needed — just show this ticket at the door.</p>
+                  <p style="margin: 0; font-size: 14px; color: #1e293b; font-weight: 700;">No payment or registration needed, just show this ticket at the door.</p>
                 </td>
                 <td style="vertical-align: top; width: 150px; text-align: center;">
                   <div style="background: white; border: 2px solid #e9d5ff; border-radius: 14px; padding: 10px; display: inline-block;">
@@ -145,7 +145,7 @@ export default async function handler(req, res) {
 
     for (const email of normalizedEmails) {
       try {
-        // ✅ Dedupe — don't double-invite someone already on this event's
+        // ✅ Dedupe, don't double-invite someone already on this event's
         // ticket list (whether from an earlier invite batch, or if they
         // separately bought/registered a ticket for the same event).
         const existingQuery = query(
@@ -187,14 +187,14 @@ export default async function handler(req, res) {
           tierId: null,
           tierName: 'Invited Guest',
           isFreeRegistration: false,
-          // ✅ NEW — marks this ticket as issued via invite rather than
+          // ✅ NEW, marks this ticket as issued via invite rather than
           // purchased/registered. Purely informational for anyone
           // inspecting the ticket doc later (e.g. Manage Event's list);
           // nothing in the check-in/scan flow needs to treat it
-          // differently — a valid ticket is a valid ticket at the gate.
+          // differently, a valid ticket is a valid ticket at the gate.
           isInvited: true,
           invitedAt: serverTimestamp(),
-          // ✅ NEW — invite-only tickets are always from private events by
+          // ✅ NEW, invite-only tickets are always from private events by
           // definition, but stamping it explicitly here (rather than
           // relying on callers to infer "isInvited implies private") keeps
           // this field consistent across all three ticket-creation paths,
@@ -211,11 +211,11 @@ export default async function handler(req, res) {
             await transporter.sendMail({
               from: `"OutingStation" <${process.env.GMAIL_USER}>`,
               to: email,
-              subject: `💌 You're Invited — ${eventData.title}`,
+              subject: `💌 You're Invited, ${eventData.title}`,
               html: generateInviteEmail(ticketData, eventData)
             });
           } catch (emailErr) {
-            // Ticket already exists at this point — don't fail the whole
+            // Ticket already exists at this point, don't fail the whole
             // invite over a flaky email send, just note it in the response.
             console.error(`❌ Failed to send invite email to ${email}:`, emailErr);
           }

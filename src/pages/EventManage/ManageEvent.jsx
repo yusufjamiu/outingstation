@@ -23,16 +23,16 @@ import Footer from '../../components/Footer';
 import VendorStandsManager from '../../components/VendorStandsManager';
 import { manageWrite } from '../../utils/manageApi';
 import { formatEventDateFull, formatEventTime } from '../../utils/dateTimeHelpers';
-// ✅ NEW — SheetJS, for the Excel (.xlsx) export option alongside CSV
+// ✅ NEW, SheetJS, for the Excel (.xlsx) export option alongside CSV
 import * as XLSX from 'xlsx';
 
-// ✅ NEW — multi-day check-in support. A single-day event's ticket keeps
+// ✅ NEW, multi-day check-in support. A single-day event's ticket keeps
 // the original one-time checkedIn/status toggle (untouched below). A
 // multi-day event instead tracks WHICH calendar days a ticket has been
 // checked in on, so checking a guest in on day 1 doesn't permanently
 // lock them out of day 2's scan.
 function getTodayKey() {
-  // en-CA renders as YYYY-MM-DD in the browser's LOCAL timezone — what
+  // en-CA renders as YYYY-MM-DD in the browser's LOCAL timezone, what
   // we want for "which calendar day is it right now for this staff
   // member", not a UTC day boundary.
   return new Date().toLocaleDateString('en-CA');
@@ -72,15 +72,15 @@ export default function ManageEvent() {
     totalRevenue: 0,
     tierBreakdown: [], // ✅ Per-tier stats
   });
-  // ✅ NEW — Invite Guests panel state. Lets the organizer add more
+  // ✅ NEW, Invite Guests panel state. Lets the organizer add more
   // invited guests after the event is already live, reusing the exact
   // same /api/invite-guest endpoint the approval flow calls for the
-  // original invite list — same ticket generation, same dedupe, same
+  // original invite list, same ticket generation, same dedupe, same
   // email template, just triggered from here instead.
   const [inviteEmailsText, setInviteEmailsText] = useState('');
   const [sendingInvites, setSendingInvites] = useState(false);
   const [inviteResult, setInviteResult] = useState(null);
-  // ✅ CHANGED — was `editingMax`, only tracking a group's max-guests
+  // ✅ CHANGED, was `editingMax`, only tracking a group's max-guests
   // edit. Now `editingGroup` tracks a full in-progress edit (name, code,
   // AND max together) keyed by group id, so organizers can rename a
   // group or change its code, not just raise the limit.
@@ -88,10 +88,10 @@ export default function ManageEvent() {
   const [savingGroups, setSavingGroups] = useState(false);
   const [newGroupName, setNewGroupName] = useState('');
   const [newGroupMax, setNewGroupMax] = useState(5);
-  // ✅ NEW — optional custom code when adding a new group, mirrors the
+  // ✅ NEW, optional custom code when adding a new group, mirrors the
   // same field added to SubmitEventPage.jsx's GroupCodeBuilder
   const [newGroupCode, setNewGroupCode] = useState('');
-  // ✅ NEW — "Resend ticket emails" state. `resend` is null until a bulk
+  // ✅ NEW, "Resend ticket emails" state. `resend` is null until a bulk
   // resend starts, then tracks live progress + any failures.
   const [resend, setResend] = useState(null); // { running, stopped, done, total, sent, skipped, failed: [{ ticketId, name, email, error }] }
   const stopResendRef = useRef(false);
@@ -138,9 +138,9 @@ export default function ManageEvent() {
 
       setTickets(ticketsData);
 
-      // ✅ CHANGED — for a multi-day event, "checked in" now means
+      // ✅ CHANGED, for a multi-day event, "checked in" now means
       // "checked in TODAY" (per checkedInDates), not "ever checked in
-      // on any day" — matches what the organizer actually wants to see
+      // on any day", matches what the organizer actually wants to see
       // on a live attendance dashboard during a multi-day event.
       const multiDay = isMultiDayEvent(eventData);
       const todayKey = getTodayKey();
@@ -177,7 +177,7 @@ export default function ManageEvent() {
     setLoading(false);
   };
 
-  // ✅ NEW — parses the pasted email list (newline or comma-separated,
+  // ✅ NEW, parses the pasted email list (newline or comma-separated,
   // same tolerant parsing as SubmitEventPage.jsx's invite step) and
   // sends them to /api/invite-guest. Reloads tickets afterward so newly
   // invited guests show up in the ticket list immediately, same as any
@@ -209,7 +209,7 @@ export default function ManageEvent() {
         setInviteEmailsText('');
         loadEventAndTickets(); // refresh ticket list to show the new invites
       } else {
-        toast.error('No new invites sent — everyone on that list already has a ticket');
+        toast.error('No new invites sent, everyone on that list already has a ticket');
       }
     } catch (err) {
       console.error('Error sending invites:', err);
@@ -219,7 +219,7 @@ export default function ManageEvent() {
     }
   };
 
-  // ✅ NEW — same code-generation logic as SubmitEventPage.jsx's
+  // ✅ NEW, same code-generation logic as SubmitEventPage.jsx's
   // GroupCodeBuilder, duplicated here rather than shared since this is a
   // separate file with no shared utils module for it yet. Keeping the
   // exact same shape (name + random suffix) so codes look consistent
@@ -231,14 +231,14 @@ export default function ManageEvent() {
     return `${base}${suffix}`;
   };
 
-  // ✅ NEW — raises (or lowers, but never below usedGuests) an existing
-  // group's maxGuests. Writes the whole groupCodes array back — Firestore
-  // ✅ CHANGED — was handleUpdateGroupMax, only ever touching maxGuests.
+  // ✅ NEW, raises (or lowers, but never below usedGuests) an existing
+  // group's maxGuests. Writes the whole groupCodes array back, Firestore
+  // ✅ CHANGED, was handleUpdateGroupMax, only ever touching maxGuests.
   // Now saves groupName, code, AND maxGuests together from one edit
   // session, so an organizer can rename a group or change its code, not
   // just raise the limit. Validates: code isn't blank, code doesn't
   // collide with another group's code on this same event (case/format-
-  // insensitive — normalizes both sides the same way generation does),
+  // insensitive, normalizes both sides the same way generation does),
   // and the new max never drops below guests already checked in under
   // that code.
   const handleSaveGroupEdit = async (groupId) => {
@@ -250,11 +250,11 @@ export default function ManageEvent() {
       toast.error('Enter a valid number for max guests');
       return;
     }
-    // ✅ FIXED — was forcibly uppercasing AND stripping non-alphanumeric
+    // ✅ FIXED, was forcibly uppercasing AND stripping non-alphanumeric
     // characters from whatever the organizer typed here, e.g.
     // "sarah-vip" silently became "SARAHVIP". Gate matching already
     // compares both sides case-insensitively at comparison time, so the
-    // STORED code never needed to already be uppercase — and it never
+    // STORED code never needed to already be uppercase, and it never
     // strips special characters either. Now saves exactly what was
     // typed (trimmed of leading/trailing whitespace only).
     const savedCode = (draft.code || '').trim();
@@ -270,17 +270,17 @@ export default function ManageEvent() {
     const currentGroups = event.groupCodes || [];
     const target = currentGroups.find(g => g.id === groupId);
     if (target && newMax < (target.usedGuests || 0)) {
-      toast.error(`Can't set limit below ${target.usedGuests} — that many guests already used this code`);
+      toast.error(`Can't set limit below ${target.usedGuests}, that many guests already used this code`);
       return;
     }
-    // ✅ FIXED — collision check now mirrors gate-matching exactly:
+    // ✅ FIXED, collision check now mirrors gate-matching exactly:
     // case-insensitive only, no character stripping. "sarah-vip" and
     // "sarahvip" are genuinely different codes and shouldn't be flagged
     // as a collision with each other.
     const collision = currentGroups.find(g => g.id !== groupId &&
       (g.code || '').toUpperCase() === savedCode.toUpperCase());
     if (collision) {
-      toast.error(`"${collision.groupName}" already uses this code — pick a different one`);
+      toast.error(`"${collision.groupName}" already uses this code, pick a different one`);
       return;
     }
 
@@ -301,7 +301,7 @@ export default function ManageEvent() {
     }
   };
 
-  // ✅ CHANGED — now accepts an optional custom code (newGroupCode),
+  // ✅ CHANGED, now accepts an optional custom code (newGroupCode),
   // matching SubmitEventPage.jsx's GroupCodeBuilder. Falls back to
   // auto-generation when left blank, and checks for a collision against
   // every existing group on this event before saving.
@@ -316,7 +316,7 @@ export default function ManageEvent() {
     }
 
     const currentGroups = event.groupCodes || [];
-    // ✅ FIXED — was forcibly uppercasing AND stripping non-alphanumeric
+    // ✅ FIXED, was forcibly uppercasing AND stripping non-alphanumeric
     // characters. Now preserves exactly what was typed (trimmed only);
     // collision check still compares case-insensitively (matching
     // gate-logic exactly) without stripping any characters.
@@ -324,7 +324,7 @@ export default function ManageEvent() {
     if (customTrimmed) {
       const collision = currentGroups.find(g => (g.code || '').toUpperCase() === customTrimmed.toUpperCase());
       if (collision) {
-        toast.error(`"${collision.groupName}" already uses this code — pick a different one`);
+        toast.error(`"${collision.groupName}" already uses this code, pick a different one`);
         return;
       }
     }
@@ -344,7 +344,7 @@ export default function ManageEvent() {
       setNewGroupName('');
       setNewGroupMax(5);
       setNewGroupCode('');
-      toast.success(`Group added — code: ${newGroup.code}`);
+      toast.success(`Group added, code: ${newGroup.code}`);
     } catch (err) {
       console.error('Error adding group:', err);
       toast.error('Failed to add group');
@@ -357,21 +357,21 @@ export default function ManageEvent() {
     try {
       const ticketRef = doc(db, 'tickets', ticketId);
 
-      // ✅ NEW — multi-day events check in PER DAY instead of flipping a
+      // ✅ NEW, multi-day events check in PER DAY instead of flipping a
       // single permanent `status: 'used'` flag. A guest checked in on
-      // day 1 can still be checked in again on day 2 — their ticket
+      // day 1 can still be checked in again on day 2, their ticket
       // never gets permanently stuck as "Already Used".
       if (isMultiDayEvent(event)) {
         const ticket = tickets.find(t => t.id === ticketId);
         const existingDates = ticket?.checkedInDates || [];
         const todayKey = getTodayKey();
         const alreadyToday = existingDates.includes(todayKey);
-        // ✅ NEW — day-based tickets: a ticket bought for specific days
+        // ✅ NEW, day-based tickets: a ticket bought for specific days
         // can't be checked in on any other day.
         const allowedDays = ticket?.validDays || [];
         if (!alreadyToday && allowedDays.length > 0 && !allowedDays.includes(todayKey)) {
           const list = allowedDays.map(k => new Date(k + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })).join(', ');
-          toast.error(`Wrong day — this ticket is only valid on: ${list}`);
+          toast.error(`Wrong day, this ticket is only valid on: ${list}`);
           return;
         }
         const updatedDates = alreadyToday
@@ -380,9 +380,9 @@ export default function ManageEvent() {
 
         await updateDoc(ticketRef, {
           checkedInDates: updatedDates,
-          // `checkedIn` stays true once they've attended ANY day — kept
+          // `checkedIn` stays true once they've attended ANY day, kept
           // for stats/export compatibility. `status` is deliberately
-          // left alone (stays 'valid') for multi-day tickets —
+          // left alone (stays 'valid') for multi-day tickets,
           // VerifyTicket.jsx decides "used today" from checkedInDates,
           // not from status, for these.
           checkedIn: updatedDates.length > 0,
@@ -403,10 +403,10 @@ export default function ManageEvent() {
         return;
       }
 
-      // ── Single-day events — unchanged original behavior ──────────────
-      // ✅ FIXED — was only ever toggling `checkedIn`. VerifyTicket.jsx
+      // ── Single-day events, unchanged original behavior ──────────────
+      // ✅ FIXED, was only ever toggling `checkedIn`. VerifyTicket.jsx
       // (the public gate-scan page) has a complete, already-built
-      // "⚠️ Already Used" state — but it's driven by `status === 'used'`,
+      // "⚠️ Already Used" state, but it's driven by `status === 'used'`,
       // a field this handler never touched. That meant a ticket could be
       // checked in here and still scan as fully "valid" every time,
       // including a screenshot-shared copy after the real holder already
@@ -437,7 +437,7 @@ export default function ManageEvent() {
     }
   };
 
-  // ✅ NEW — resend ticket emails. The server (/api/resend-tickets) takes
+  // ✅ NEW, resend ticket emails. The server (/api/resend-tickets) takes
   // at most 5 tickets per call, so a bulk resend goes out in batches of 5
   // with live progress. Auth is the same manageKey that protects this page.
   const RESEND_BATCH = 5;
@@ -569,13 +569,13 @@ export default function ManageEvent() {
     else toast(`${sent} sent, ${failed.length} failed${stopped ? ' (stopped early)' : ''}`);
   };
 
-  // ✅ NEW — free registration flag, drives several display tweaks below
+  // ✅ NEW, free registration flag, drives several display tweaks below
   const isFreeRegistration = event?.ticketingOption === 'free_registration';
-  // ✅ NEW — for code-gated events, the REAL total capacity is the sum of
+  // ✅ NEW, for code-gated events, the REAL total capacity is the sum of
   // every group's own maxGuests, not event.ticketsAvailable. That field
   // is either null (private free events, per the earlier fix) or an
   // admin-set default from the paid-ticketing setup modal (defaults to
-  // 100) that has nothing to do with the organizer's actual groups —
+  // 100) that has nothing to do with the organizer's actual groups,
   // raising a group's limit or adding a new group never touched it,
   // which is exactly why the "out of 100" stat never moved. This
   // recomputes live from event.groupCodes on every render, so it
@@ -589,11 +589,11 @@ export default function ManageEvent() {
     : null;
   const displayCapacity = isCodeGated ? groupTotalCapacity : event?.ticketsAvailable;
 
-  // ✅ NEW — the actual gap: organizers of unlisted/code-gated private
+  // ✅ NEW, the actual gap: organizers of unlisted/code-gated private
   // events had no way to grab their event's shareable link from Manage
   // Event at all. Invite-only doesn't need this (guests get emailed
   // directly), but unlisted and code-gated both genuinely require the
-  // organizer to copy and share this URL — that's the only way anyone
+  // organizer to copy and share this URL, that's the only way anyone
   // reaches the event page in the first place. Mirrors EventDetails.jsx's
   // canonicalUrl logic exactly (slug when available, id otherwise).
   const eventShareUrl = event
@@ -607,7 +607,7 @@ export default function ManageEvent() {
     toast.success('Link copied!');
   };
 
-  // ✅ NEW — shared row-building logic, used by both exportToCSV and
+  // ✅ NEW, shared row-building logic, used by both exportToCSV and
   // exportToExcel so the two formats never drift out of sync with each other
   const getExportData = () => {
     const customQuestions = event?.customQuestions || [];
@@ -671,7 +671,7 @@ export default function ManageEvent() {
     toast.success('✅ Attendee list exported (CSV)!');
   };
 
-  // ✅ NEW — Excel export via SheetJS, reusing the same headers/rows as CSV
+  // ✅ NEW, Excel export via SheetJS, reusing the same headers/rows as CSV
   // so both formats always show identical data
   const exportToExcel = () => {
     const { headers, rows } = getExportData();
@@ -698,12 +698,12 @@ export default function ManageEvent() {
   };
 
   // ✅ Get unique tier names from tickets for filter dropdown
-  // ✅ NEW — pause / resume ticket sales. A paused ticket type (or the
+  // ✅ NEW, pause / resume ticket sales. A paused ticket type (or the
   // whole event, when it has just one price) can't be bought until the
   // organizer resumes it. Tickets already sold are untouched.
   const [savingPause, setSavingPause] = useState(null);
 
-  // ✅ NEW — discount codes. Everything goes through the server
+  // ✅ NEW, discount codes. Everything goes through the server
   // (/api/notify, type "discount_*"), which checks the manage link.
   const [codes, setCodes] = useState([]);
   const [codeForm, setCodeForm] = useState({ code: '', kind: 'percent', value: '', maxUses: '', expires: '' });
@@ -795,7 +795,7 @@ export default function ManageEvent() {
   const uniqueTiers = [...new Set(tickets.map(t => t.tierName).filter(Boolean))];
   const hasTierData = uniqueTiers.length > 0 && !isFreeRegistration;
 
-  // ✅ NEW — "checked in" for a multi-day event means "checked in
+  // ✅ NEW, "checked in" for a multi-day event means "checked in
   // TODAY", mirroring the same isCheckedInNow logic used for the stats
   // cards above. Single-day events are unaffected (ticket.checkedIn as
   // always).
@@ -805,7 +805,7 @@ export default function ManageEvent() {
     ? (ticket.checkedInDates || []).includes(todayKey)
     : !!ticket.checkedIn;
 
-  // ✅ Filter tickets — includes tier filter
+  // ✅ Filter tickets, includes tier filter
   const filteredTickets = tickets.filter(ticket => {
     const matchesSearch =
       ticket.buyerName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -826,7 +826,7 @@ export default function ManageEvent() {
     return matchesSearch && matchesFilter && matchesTier;
   });
 
-  // ✅ NEW — counts for the Resend Ticket Emails panel
+  // ✅ NEW, counts for the Resend Ticket Emails panel
   const resendableCount = tickets.filter(t => t.buyerEmail).length;
   const failedEmailCount = tickets.filter(t => t.emailStatus === 'failed').length;
   const sentTodayCount = tickets.filter(t => t.buyerEmail && sentRecently(t)).length;
@@ -873,7 +873,7 @@ export default function ManageEvent() {
             <div>
               <div className="flex items-center gap-2 flex-wrap mb-2">
                 <h1 className="text-3xl font-bold text-gray-900">{event.title}</h1>
-                {/* ✅ NEW — private event badge */}
+                {/* ✅ NEW, private event badge */}
                 {event.visibility === 'private' && (
                   <span className="inline-flex items-center gap-1 bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-sm font-semibold">
                     🔒 {event.privacyMode === 'invite_only' ? 'Invite-only' : event.privacyMode === 'code_gated' ? 'Code-gated' : 'Unlisted'}
@@ -900,7 +900,7 @@ export default function ManageEvent() {
                 </div>
               </div>
             </div>
-            {/* ✅ NEW — Excel export added alongside CSV */}
+            {/* ✅ NEW, Excel export added alongside CSV */}
             <div className="flex gap-2">
               <button
                 onClick={exportToCSV}
@@ -920,8 +920,8 @@ export default function ManageEvent() {
           </div>
         </div>
 
-        {/* ✅ NEW — Share Link section. Only for unlisted and code-gated
-            private events — invite-only guests already get their ticket
+        {/* ✅ NEW, Share Link section. Only for unlisted and code-gated
+            private events, invite-only guests already get their ticket
             emailed directly, so there's nothing for the organizer to
             share here. This is the piece that was genuinely missing:
             without this, an organizer had no way to actually get their
@@ -934,8 +934,8 @@ export default function ManageEvent() {
             </div>
             <p className="text-sm text-gray-500 mb-4">
               {event.privacyMode === 'code_gated'
-                ? 'Share this link along with each group\'s code — guests need both to register.'
-                : 'This is the only way anyone finds this event — it\'s hidden from search, browse, and AI recommendations.'}
+                ? 'Share this link along with each group\'s code, guests need both to register.'
+                : 'This is the only way anyone finds this event, it\'s hidden from search, browse, and AI recommendations.'}
             </p>
             <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3">
               <span className="flex-1 text-sm text-gray-700 truncate font-mono">{eventShareUrl}</span>
@@ -959,7 +959,7 @@ export default function ManageEvent() {
             </div>
             <p className="text-3xl font-bold text-gray-900">{stats.totalSold}</p>
             <p className="text-xs text-gray-500 mt-1">
-              {/* ✅ FIXED — was always event.ticketsAvailable, which for
+              {/* ✅ FIXED, was always event.ticketsAvailable, which for
                   code-gated events is either null or a disconnected
                   admin-set default (see comment above) */}
               {displayCapacity != null ? `out of ${displayCapacity} available` : ''}
@@ -986,7 +986,7 @@ export default function ManageEvent() {
             <p className="text-xs text-gray-500 mt-1">unique {isFreeRegistration ? 'registrations' : 'buyers'}</p>
           </div>
 
-          {/* ✅ NEW — for free registration events, show "Spots Remaining"
+          {/* ✅ NEW, for free registration events, show "Spots Remaining"
               instead of "Your Revenue" since there's no money involved */}
           {isFreeRegistration ? (
             <div className="bg-white rounded-xl p-6 shadow-sm">
@@ -995,7 +995,7 @@ export default function ManageEvent() {
                 <p className="text-sm text-gray-600">Spots Remaining</p>
               </div>
               <p className="text-3xl font-bold text-gray-900">
-                {/* ✅ FIXED — for code-gated events, remaining is now
+                {/* ✅ FIXED, for code-gated events, remaining is now
                     computed from the sum of every group's own
                     (maxGuests - usedGuests), not the disconnected
                     event.ticketsAvailable field */}
@@ -1019,9 +1019,9 @@ export default function ManageEvent() {
           )}
         </div>
 
-        {/* ✅ NEW — Invite Guests panel, only for invite-only private events.
+        {/* ✅ NEW, Invite Guests panel, only for invite-only private events.
             Lets the organizer add more guests any time after launch, not
-            just the original list from submission — reuses the exact same
+            just the original list from submission, reuses the exact same
             endpoint (and therefore the exact same ticket/email behavior)
             as the automatic invite issued on approval. */}
         {event.visibility === 'private' && event.privacyMode === 'invite_only' && (
@@ -1031,7 +1031,7 @@ export default function ManageEvent() {
               <h2 className="text-lg font-bold text-gray-900">Invite More Guests</h2>
             </div>
             <p className="text-sm text-gray-500 mb-4">
-              Each guest gets a comped ticket and QR code by email instantly — no payment, no registration form.
+              Each guest gets a comped ticket and QR code by email instantly, no payment, no registration form.
             </p>
             <textarea
               value={inviteEmailsText}
@@ -1081,7 +1081,7 @@ export default function ManageEvent() {
           </div>
         )}
 
-        {/* ✅ NEW — Group Codes editor, only for code-gated private events.
+        {/* ✅ NEW, Group Codes editor, only for code-gated private events.
             Lets the organizer raise an existing group's guest limit and
             add entirely new groups any time after launch. */}
         {event.visibility === 'private' && event.privacyMode === 'code_gated' && (
@@ -1102,10 +1102,10 @@ export default function ManageEvent() {
                 return (
                   <div key={group.id} className="border border-gray-200 rounded-xl p-4">
                     {isEditing ? (
-                      // ✅ CHANGED — full edit mode: name, code, and max
+                      // ✅ CHANGED, full edit mode: name, code, and max
                       // all editable together, not just max. Renaming
                       // the group or changing its code takes effect the
-                      // moment Save is pressed — existing guests who
+                      // moment Save is pressed, existing guests who
                       // already used the OLD code are unaffected
                       // (usedGuests travels with the group regardless of
                       // what its code/name currently are).
@@ -1165,7 +1165,7 @@ export default function ManageEvent() {
                             <p className="text-sm font-bold text-gray-800">{group.usedGuests || 0} / {group.maxGuests || 0}</p>
                             <p className="text-xs text-gray-400">{remaining} left</p>
                           </div>
-                          {/* ✅ CHANGED — "Raise limit" → "Edit", opens
+                          {/* ✅ CHANGED, "Raise limit" → "Edit", opens
                               the full name/code/max edit above instead
                               of a max-only inline field */}
                           <button
@@ -1188,7 +1188,7 @@ export default function ManageEvent() {
                 );
               })}
               {(!event.groupCodes || event.groupCodes.length === 0) && (
-                <p className="text-sm text-gray-400 text-center py-4">No groups yet — add one below.</p>
+                <p className="text-sm text-gray-400 text-center py-4">No groups yet, add one below.</p>
               )}
             </div>
 
@@ -1202,7 +1202,7 @@ export default function ManageEvent() {
                   placeholder="e.g. Marketing Team"
                   className="flex-1 px-3 py-2.5 border-2 border-gray-200 rounded-xl text-sm focus:outline-none focus:border-purple-400 transition"
                 />
-                {/* ✅ NEW — optional custom code when adding a new group,
+                {/* ✅ NEW, optional custom code when adding a new group,
                     same as SubmitEventPage.jsx. Blank = auto-generated. */}
                 <input
                   type="text"
@@ -1214,11 +1214,11 @@ export default function ManageEvent() {
                 />
               </div>
               <div className="flex gap-2">
-                {/* ✅ FIXED — max guests was stepper-only (click + up to
+                {/* ✅ FIXED, max guests was stepper-only (click + up to
                     100), meaning setting a group to e.g. 250 people meant
                     clicking + 250 times. Now directly typeable, with the
                     stepper still available for quick small adjustments.
-                    Cap raised from 100 to 5000 — a company/school
+                    Cap raised from 100 to 5000, a company/school
                     allocation genuinely can be that large. */}
                 <div className="flex items-center gap-1 border-2 border-gray-200 rounded-xl px-2">
                   <button type="button" onClick={() => setNewGroupMax(Math.max(1, newGroupMax - 1))}
@@ -1249,7 +1249,7 @@ export default function ManageEvent() {
           </div>
         )}
 
-        {/* ✅ NEW — Pause / resume ticket sales */}
+        {/* ✅ NEW, Pause / resume ticket sales */}
         {!isFreeRegistration && (event.hasTicketTiers || event.ticketingEnabled) && (
           <div className="bg-white rounded-xl p-6 shadow-sm mb-6 border-2 border-amber-100">
             <div className="flex items-center gap-2 mb-1">
@@ -1269,7 +1269,7 @@ export default function ManageEvent() {
                         {tier.name} <span className="text-gray-400 font-normal">· ₦{Number(tier.price || 0).toLocaleString()}</span>
                       </p>
                       <p className={`text-xs font-semibold ${tier.paused ? 'text-amber-600' : 'text-green-600'}`}>
-                        {tier.paused ? 'Paused — not for sale' : 'On sale'}
+                        {tier.paused ? 'Paused, not for sale' : 'On sale'}
                       </p>
                     </div>
                     <button
@@ -1287,7 +1287,7 @@ export default function ManageEvent() {
             ) : (
               <div className="flex items-center justify-between gap-3 border border-gray-200 rounded-lg px-4 py-3">
                 <p className={`text-sm font-semibold ${event.salesPaused ? 'text-amber-600' : 'text-green-600'}`}>
-                  {event.salesPaused ? 'Paused — tickets not for sale' : 'Tickets on sale'}
+                  {event.salesPaused ? 'Paused, tickets not for sale' : 'Tickets on sale'}
                 </p>
                 <button
                   onClick={toggleEventSalesPause}
@@ -1303,7 +1303,7 @@ export default function ManageEvent() {
           </div>
         )}
 
-        {/* ✅ NEW — Discount codes */}
+        {/* ✅ NEW, Discount codes */}
         {!isFreeRegistration && (event.hasTicketTiers || event.ticketingEnabled) && (
           <div className="bg-white rounded-xl p-6 shadow-sm mb-6 border-2 border-green-100">
             <div className="flex items-center gap-2 mb-1">
@@ -1387,7 +1387,7 @@ export default function ManageEvent() {
           </div>
         )}
 
-        {/* ✅ Tier Breakdown — shown when event has tiers (never for free registration) */}
+        {/* ✅ Tier Breakdown, shown when event has tiers (never for free registration) */}
         {hasTierData && stats.tierBreakdown.length > 0 && (
           <div className="bg-white rounded-xl p-6 shadow-sm mb-6">
             <div className="flex items-center gap-2 mb-4">
@@ -1431,12 +1431,12 @@ export default function ManageEvent() {
           </div>
         )}
 
-        {/* ✅ Vendor Stands — organizer's stand builder + application review */}
+        {/* ✅ Vendor Stands, organizer's stand builder + application review */}
         <div className="mb-6">
           <VendorStandsManager event={event} onEventUpdate={setEvent} manageKey={event.manageKey} />
         </div>
 
-        {/* ✅ NEW — Resend Ticket Emails. Some registrants never receive
+        {/* ✅ NEW, Resend Ticket Emails. Some registrants never receive
             their email (full inbox, spam folder, mistyped address). This
             re-sends tickets to everyone, or just the ones that failed. */}
         <div className="bg-white rounded-xl p-6 shadow-sm mb-6 border-2 border-cyan-100">
@@ -1488,7 +1488,7 @@ export default function ManageEvent() {
             <div className="mt-4 pt-4 border-t border-gray-100">
               <div className="flex items-center justify-between text-sm mb-2">
                 <span className="font-semibold text-gray-800">
-                  {resend.running ? 'Sending…' : resend.stopped ? 'Stopped' : 'Finished'} — {resend.done} of {resend.total}
+                  {resend.running ? 'Sending…' : resend.stopped ? 'Stopped' : 'Finished'}, {resend.done} of {resend.total}
                 </span>
                 {resend.running && (
                   <button onClick={() => { stopResendRef.current = true; }} className="text-xs font-bold text-red-600 hover:underline">
@@ -1527,7 +1527,7 @@ export default function ManageEvent() {
                   <ul className="space-y-1 max-h-40 overflow-y-auto">
                     {resend.failed.map(f => (
                       <li key={f.ticketId} className="text-xs text-red-800">
-                        <strong>{f.name || 'Guest'}</strong> — {f.email || 'no email'}{f.error ? ` (${f.error})` : ''}
+                        <strong>{f.name || 'Guest'}</strong>, {f.email || 'no email'}{f.error ? ` (${f.error})` : ''}
                       </li>
                     ))}
                   </ul>
@@ -1562,7 +1562,7 @@ export default function ManageEvent() {
                 <option value="not-checked-in">Not Checked In</option>
               </select>
             </div>
-            {/* ✅ Tier filter — only shown when tickets have tier data */}
+            {/* ✅ Tier filter, only shown when tickets have tier data */}
             {hasTierData && (
               <div className="flex items-center gap-2">
                 <Layers size={18} className="text-gray-400" />
@@ -1605,7 +1605,7 @@ export default function ManageEvent() {
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ticket ID</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Buyer Info</th>
-                  {/* ✅ NEW — one column per custom question, so every
+                  {/* ✅ NEW, one column per custom question, so every
                       attendee's answers are visible directly in the table
                       without needing to click anything */}
                   {(event.customQuestions || []).length > 0 && (event.customQuestions || []).map(q => (
@@ -1613,14 +1613,14 @@ export default function ManageEvent() {
                       {q.label}
                     </th>
                   ))}
-                  {/* ✅ Tier column — shown when tickets have tier data */}
+                  {/* ✅ Tier column, shown when tickets have tier data */}
                   {hasTierData && (
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tier</th>
                   )}
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     {isFreeRegistration ? 'Group Size' : 'Quantity'}
                   </th>
-                  {/* ✅ "Total Paid" column hidden entirely for free registration — always ₦0, pure noise */}
+                  {/* ✅ "Total Paid" column hidden entirely for free registration, always ₦0, pure noise */}
                   {!isFreeRegistration && (
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total Paid</th>
                   )}
@@ -1650,7 +1650,7 @@ export default function ManageEvent() {
                   </tr>
                 ) : (
                   filteredTickets.map((ticket) => {
-                    // ✅ NEW — per-ticket "checked in" reads as "today"
+                    // ✅ NEW, per-ticket "checked in" reads as "today"
                     // for multi-day events, "ever" for single-day ones.
                     const checkedInNow = isCheckedInNow(ticket);
                     return (
@@ -1664,7 +1664,7 @@ export default function ManageEvent() {
                         <div>
                           <p className="text-sm font-medium text-gray-900">{ticket.buyerName}</p>
                           <p className="text-xs text-gray-500">{ticket.buyerEmail}</p>
-                          {/* ✅ NEW — flags registrations whose email didn't send */}
+                          {/* ✅ NEW, flags registrations whose email didn't send */}
                           {ticket.emailStatus === 'failed' && (
                             <p className="text-xs text-red-500 mt-0.5" title={ticket.emailError || ''}>⚠️ Email failed to send</p>
                           )}
@@ -1674,7 +1674,7 @@ export default function ManageEvent() {
                           {ticket.buyerPhone && (
                             <p className="text-xs text-gray-400">{ticket.buyerPhone}</p>
                           )}
-                          {/* ✅ NEW — show guest names inline for free registration group registrations */}
+                          {/* ✅ NEW, show guest names inline for free registration group registrations */}
                           {isFreeRegistration && ticket.guests?.length > 0 && (
                             <p className="text-xs text-cyan-600 mt-0.5">
                               + {ticket.guests.map(g => g.name).join(', ')}
@@ -1682,12 +1682,12 @@ export default function ManageEvent() {
                           )}
                         </div>
                       </td>
-                      {/* ✅ NEW — one answer cell per custom question, always
+                      {/* ✅ NEW, one answer cell per custom question, always
                           visible for every attendee (no toggle needed) */}
                       {(event.customQuestions || []).map(q => (
                         <td key={q.id} className="px-6 py-4 max-w-[160px]">
                           <span className="text-sm text-gray-700">
-                            {ticket.customAnswers?.[q.id] || <span className="text-gray-300 italic">—</span>}
+                            {ticket.customAnswers?.[q.id] || <span className="text-gray-300 italic">,</span>}
                           </span>
                         </td>
                       ))}
@@ -1751,7 +1751,7 @@ export default function ManageEvent() {
                                 ? `Check In (${ticket.groupSize})`
                                 : (multiDayEvent ? 'Check In (Today)' : 'Check In'))}
                         </button>
-                        {/* ✅ NEW — resend this person's ticket (or fix a mistyped email) */}
+                        {/* ✅ NEW, resend this person's ticket (or fix a mistyped email) */}
                         <button
                           onClick={() => handleResendOne(ticket)}
                           title="Resend ticket email"
@@ -1776,7 +1776,7 @@ export default function ManageEvent() {
           <p className="text-sm text-blue-800">
             💡 <strong>Tip:</strong> Use the search bar to quickly find attendees at the door.
             {hasTierData && ' Filter by tier to see specific ticket types.'}
-            {isFreeRegistration && ' A "Check In (N)" button means the registration covers a group — confirm everyone listed has arrived before checking in.'}
+            {isFreeRegistration && ' A "Check In (N)" button means the registration covers a group, confirm everyone listed has arrived before checking in.'}
             {' '}Click "Check In" to mark their arrival. Export the full list as CSV or Excel anytime!
           </p>
         </div>

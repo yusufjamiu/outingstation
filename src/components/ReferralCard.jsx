@@ -58,7 +58,7 @@ export default function ReferralCard({
   return (
     <div className="space-y-4">
 
-      {/* ✅ Credits lock status — show for everyone */}
+      {/* ✅ Credits lock status, show for everyone */}
       {/* Ambassadors: always unlocked. Regular users: depends on admin */}
       <div className={`flex items-center gap-3 rounded-xl px-4 py-3 border ${
         creditsUsable

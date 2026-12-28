@@ -83,7 +83,7 @@ const EmptyState = ({ tab, onReset }) => (
 // ─── Event Card ───────────────────────────────────────────────────────────────
 
 const EventCard = ({ event, isSaved, onToggleSave, currentUser }) => {
-  // If a price WAS entered (ticketPrice or price), always show it — only fall
+  // If a price WAS entered (ticketPrice or price), always show it, only fall
   // back to "Get Tickets" for external ticketing when there's truly no price on file.
   const isExternalTicketing = event.ticketingOption === 'external';
   const priceValue =
@@ -210,7 +210,7 @@ const PlaceCard = ({ place, isSaved, onToggleSave, currentUser }) => {
 
 // ─── Vendor Card ──────────────────────────────────────────────────────────────
 // Vendors live in their own collection and don't have a standalone details page
-// in this app (see CampusPlacesPage's renderVendorList — same pattern: no link,
+// in this app (see CampusPlacesPage's renderVendorList, same pattern: no link,
 // just the shop info and a direct WhatsApp action).
 
 const VendorCard = ({ vendor }) => (
@@ -349,11 +349,11 @@ export default function CampusPage() {
       console.error('Error loading campus events/places:', err);
     }
 
-    // ✅ Vendors fetched separately — failure won't affect events/places
+    // ✅ Vendors fetched separately, failure won't affect events/places
     // Fixed: was reading from 'vendor_submissions' (status === 'approved'), which is
     // just the submission record and never gets updated when a vendor is later
     // deleted/deactivated. The live vendor list lives in 'vendors' (status === 'active'),
-    // matching CampusPlacesPage — so deleted vendors now correctly disappear here too.
+    // matching CampusPlacesPage, so deleted vendors now correctly disappear here too.
     try {
       const vendorsSnap = await getDocs(collection(db, 'vendors'));
       const campusVendors = vendorsSnap.docs
@@ -362,7 +362,7 @@ export default function CampusPage() {
       setVendors(campusVendors);
     } catch (err) {
       console.error('Error loading vendors:', err);
-      // Vendors silently fail — events and places still show
+      // Vendors silently fail, events and places still show
     }
 
     setLoading(false);
@@ -392,14 +392,14 @@ export default function CampusPage() {
     let plPool = activeTab === 'All' || activeTab === 'Places' ? [...places] : [];
     let vnPool = activeTab === 'All' || activeTab === 'Vendors' ? [...vendors] : [];
 
-    // ✅ University filter — matches working CampusPlacesPage pattern
+    // ✅ University filter, matches working CampusPlacesPage pattern
     if (university !== 'All Universities') {
       evPool = evPool.filter(e => e.university === university);
       plPool = plPool.filter(e => e.university === university);
       vnPool = vnPool.filter(v => v.university === university);
     }
 
-    // ✅ Category filter — each type uses its own field
+    // ✅ Category filter, each type uses its own field
     if (category !== 'All') {
       evPool = evPool.filter(e => e.category === category || e.eventCategory === category);
       plPool = plPool.filter(e => e.campusSubCategory === category); // ← key fix
@@ -418,7 +418,7 @@ export default function CampusPage() {
       }
     }
 
-    // ✅ Date filter — events only
+    // ✅ Date filter, events only
     if (date) {
       const selected = new Date(date);
       evPool = evPool.filter(e => e._date?.toDateString() === selected.toDateString());

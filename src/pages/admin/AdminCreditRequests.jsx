@@ -330,7 +330,7 @@ export default function AdminCreditRequests() {
                           request.status === 'approved' ? 'bg-emerald-50 border border-emerald-200' : 'bg-red-50 border border-red-200'
                         }`}>
                           <p className={`text-sm font-semibold ${request.status === 'approved' ? 'text-emerald-700' : 'text-red-700'}`}>
-                            {request.status === 'approved' ? '✅ Approved' : '❌ Rejected'} — {formatDate(request.reviewedAt)}
+                            {request.status === 'approved' ? '✅ Approved' : '❌ Rejected'}, {formatDate(request.reviewedAt)}
                           </p>
                           {request.reviewNote && (
                             <p className="text-xs text-gray-600 mt-1">Note: {request.reviewNote}</p>

@@ -185,7 +185,6 @@ function RequestTab({ currentUser, userProfile, onDone }) {
   const [step, setStep] = useState(0);
   const [verified, setVerified] = useState(!!currentUser?.phoneNumber);
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
-  const maxPax = vehicleMax(f.vehicle);
 
   useEffect(() => {
     const c = userProfile?.city;
@@ -233,7 +232,7 @@ function RequestTab({ currentUser, userProfile, onDone }) {
         riderName: userProfile?.name || currentUser.displayName || '',
         riderPhone: phone,
         pickup: f.pickup.trim(), pickupLat: coords?.lat ?? null, pickupLng: coords?.lng ?? null,
-        dropoff: f.dropoff.trim(), city: f.city,
+        dropoff: dropoffLabel(f.dropoff), dropoffLink: mapLinkOf(f.dropoff) || (f.dropoff.trim() === (params.get('to') || '').trim() ? (params.get('link') || '') : ''), city: f.city,
         rideAt: Timestamp.fromDate(at), passengers: f.passengers, vehicleType: f.vehicle, needAC: !!(f.needAC && vehicleHasAc(f.vehicle)),
         note: f.note.trim(), shareEmail: f.share.trim(), eventId: params.get('event') || null, eventTitle: params.get('title') || null,
         termsAcceptedAt: serverTimestamp(), status: 'open', createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
@@ -261,7 +260,8 @@ function RequestTab({ currentUser, userProfile, onDone }) {
           <input className={inp} placeholder="Where should we pick you up?" value={f.pickup} onChange={e => { set('pickup', e.target.value); setCoords(null); }} />
           <button type="button" onClick={useMyLocation} className="mt-2 text-sm text-cyan-600 font-semibold flex items-center gap-1"><LocateFixed size={14} /> Use my current location</button>
           <label className={lab}>Drop-off</label>
-          <input className={inp} placeholder="Where are you going?" value={f.dropoff} onChange={e => set('dropoff', e.target.value)} />
+          <input className={inp} placeholder="Type a place, or paste a map link" value={f.dropoff} onChange={e => set('dropoff', e.target.value)} />
+          {mapLinkOf(f.dropoff) && <p className="text-xs text-gray-600 mt-1">Map link added. The driver can open it in Maps.</p>}
           <label className={lab}>State</label>
           <select className={inp} value={f.city} onChange={e => set('city', e.target.value)}>
             <option value="">Choose your state</option>
@@ -280,7 +280,7 @@ function RequestTab({ currentUser, userProfile, onDone }) {
           <label className={lab}>What do you need?</label>
           <div className="grid grid-cols-2 gap-3">
             {VEHICLES.map(([n, sub, mx, ac]) => (
-              <button type="button" key={n} onClick={() => { set('vehicle', n); if (!ac) set('needAC', false); if (f.passengers > mx) set('passengers', mx); }}
+              <button type="button" key={n} onClick={() => { set('vehicle', n); if (!ac) set('needAC', false) }}
                 className={`text-left p-4 rounded-2xl border-2 ${f.vehicle === n ? 'border-cyan-400 bg-cyan-50' : 'border-gray-200 bg-gray-50'}`}>
                 <Car size={20} className={f.vehicle === n ? 'text-cyan-600' : 'text-gray-400'} />
                 <p className="font-bold text-gray-900 text-sm mt-2">{n}</p><p className="text-xs text-gray-500">{sub}</p>
@@ -293,19 +293,13 @@ function RequestTab({ currentUser, userProfile, onDone }) {
               I need air conditioning (only drivers with AC will see it)
             </label>
           )}
-          <label className={lab}>Passengers</label>
-          <div className="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-xl px-3 py-2">
-            <button type="button" disabled={f.passengers <= 1} onClick={() => set('passengers', f.passengers - 1)} className="w-10 h-10 rounded-full border border-gray-300 disabled:opacity-40">−</button>
-            <span className="text-xl font-black">{f.passengers}</span>
-            <button type="button" disabled={f.passengers >= maxPax} onClick={() => set('passengers', f.passengers + 1)} className="w-10 h-10 rounded-full border border-gray-300 disabled:opacity-40">+</button>
-          </div>
         </>
       )}
       {step === 2 && (
         <>
           <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 text-sm text-gray-800 font-medium space-y-1.5">
-            <p>From: {f.pickup}</p><p>To: {f.dropoff}</p>
-            <p>When: {f.date} {f.time}</p><p>{f.vehicle} · {f.passengers} passenger(s) · {f.city}</p>
+            <p>From: {f.pickup}</p><p>To: {dropoffLabel(f.dropoff)}</p>
+            <p>When: {f.date} {f.time}</p><p>{f.vehicle} · {f.city}</p>
           </div>
           <label className={lab}>Note for the driver (optional)</label>
           <textarea className={inp} rows={2} value={f.note} onChange={e => set('note', e.target.value)} placeholder="Luggage, landmarks, anything useful" />
@@ -365,7 +359,7 @@ function RideCard({ r }) {
         <p className="font-bold text-gray-900 text-sm">{when(r.rideAt)}</p><StatusPill status={r.status} />
       </div>
       <p className="text-sm text-gray-700 mt-2">{r.pickup} → {r.dropoff}</p>
-      <p className="text-xs text-gray-500 mt-1">{normVehicle(r.vehicleType)}{r.needAC ? ' · AC' : ''} · {r.passengers} passenger(s) · {r.city}</p>
+      <p className="text-xs text-gray-500 mt-1">{normVehicle(r.vehicleType)}{r.needAC ? ' · AC' : ''} · {r.city}</p>
 
       {r.status === 'open' && (
         <div className="border-t border-gray-100 mt-3 pt-3">
@@ -685,7 +679,7 @@ function DriverDashboard({ app, currentUser, paidUntil }) {
   useEffect(() => onSnapshot(query(collection(db, 'ride_requests'), where('status', '==', 'open'), where('city', '==', app.city)), (s) => {
     const now = new Date();
     setOpen(s.docs.map(d => ({ id: d.id, ...d.data() }))
-      .filter(r => normVehicle(r.vehicleType) === normVehicle(app.vehicleType) && (app.seats || 4) >= (r.passengers || 1) && (r.needAC !== true || app.hasAC === true) && !(r.declinedBy || []).includes(currentUser.uid) && (!r.rideAt?.toDate || r.rideAt.toDate() > now))
+      .filter(r => normVehicle(r.vehicleType) === normVehicle(app.vehicleType) && (r.needAC !== true || app.hasAC === true) && !(r.declinedBy || []).includes(currentUser.uid) && (!r.rideAt?.toDate || r.rideAt.toDate() > now))
       .sort((a, b) => (a.rideAt?.seconds || 0) - (b.rideAt?.seconds || 0)));
   }, () => setOpen([])), [app.city, app.vehicleType, currentUser.uid]);
 
@@ -745,7 +739,8 @@ function DriverDashboard({ app, currentUser, paidUntil }) {
             <div key={r.id} className="bg-white border border-gray-200 rounded-2xl p-4">
               <p className="font-bold text-gray-900 text-sm">{when(r.rideAt)}</p>
               <p className="text-sm text-gray-700 mt-1">{r.pickup} → {r.dropoff}</p>
-              <p className="text-xs text-gray-500">{normVehicle(r.vehicleType)}{r.needAC ? ' · AC' : ''} · {r.passengers} passenger(s){r.eventTitle ? ` · Going to ${r.eventTitle}` : ''}</p>
+              {r.dropoffLink && <a href={r.dropoffLink} target="_blank" rel="noreferrer" className="text-xs font-bold text-cyan-700 underline">Open drop-off in Maps</a>}
+              <p className="text-xs text-gray-500">{normVehicle(r.vehicleType)}{r.needAC ? ' · AC' : ''}{r.eventTitle ? ` · Going to ${r.eventTitle}` : ''}</p>
               {r.note && <p className="text-xs text-gray-500">Note: {r.note}</p>}
               <OpenOffer r={r} uid={currentUser.uid} onSend={(cur) => take(r, cur)} />
             </div>
@@ -765,7 +760,7 @@ function DriverDashboard({ app, currentUser, paidUntil }) {
               {r.status === 'confirmed' && (
                 <div className="flex flex-wrap gap-2 mt-3">
                   <a href={dir(r.pickup)} target="_blank" rel="noreferrer" className="px-3 py-2 border border-gray-300 rounded-lg text-sm flex items-center gap-1"><Navigation size={14} /> Go to pickup</a>
-                  <a href={dir(r.dropoff)} target="_blank" rel="noreferrer" className="px-3 py-2 border border-gray-300 rounded-lg text-sm">To drop-off</a>
+                  <a href={r.dropoffLink || dir(r.dropoff)} target="_blank" rel="noreferrer" className="px-3 py-2 border border-gray-300 rounded-lg text-sm">To drop-off</a>
                   {r.riderPhone && <a href={`tel:${r.riderPhone}`} className="px-3 py-2 border border-gray-300 rounded-lg text-sm flex items-center gap-1"><Phone size={14} /> Call</a>}
                   {r.riderPhone && <a href={waLink(r.riderPhone, 'Hi, I am your OutingStation driver.')} target="_blank" rel="noreferrer" className="px-3 py-2 border border-gray-300 rounded-lg text-sm flex items-center gap-1"><MessageCircle size={14} /> WhatsApp</a>}
                   <button onClick={() => report(r, false)} className="px-3 py-2 border border-red-200 text-red-600 rounded-lg text-sm">Report</button>
@@ -781,6 +776,10 @@ function DriverDashboard({ app, currentUser, paidUntil }) {
 }
 
 // ───────────────────────── Page ─────────────────────────
+const MAP_LINK_RE = /https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs|(?:www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.apple\.com|waze\.com\/ul)[^\s]*/i;
+const mapLinkOf = (t) => (String(t || '').match(MAP_LINK_RE) || [])[0] || '';
+const dropoffLabel = (t) => { const x = String(t || '').trim(); if (!mapLinkOf(x)) return x; const n = x.replace(MAP_LINK_RE, '').replace(/\s+/g, ' ').trim(); return n || 'Place from map link'; };
+
 export default function BookRidePage() {
   const { currentUser, userProfile } = useAuth();
   const navigate = useNavigate();

@@ -1,11 +1,11 @@
-// ManageExperience.jsx — "Manage" page for a single Experience.
-// Route: /manage-experience/:experienceId?key=... — no login required.
+// ManageExperience.jsx, "Manage" page for a single Experience.
+// Route: /manage-experience/:experienceId?key=..., no login required.
 //
 // Mirrors ManageEvent.jsx's shape (stats cards, search/filter table,
 // check-in button) AND its access model: reached via a secret
 // `manageKey` link generated at admin-approval time
 // (AdminExperienceSubmissions.jsx), not through login or business
-// ownership. Experiences never required a business account — this
+// ownership. Experiences never required a business account, this
 // matches events exactly, where an organizer manages their event
 // through the private link they were given, not an authenticated
 // dashboard.
@@ -80,7 +80,7 @@ export default function ManageExperience() {
       }
       const expData = { id: expDoc.id, ...expDoc.data() };
 
-      // Key-based access, same model as ManageEvent.jsx — the link
+      // Key-based access, same model as ManageEvent.jsx, the link
       // itself is the credential, checked against the manageKey
       // generated at approval time. No login or business ownership
       // involved.
@@ -97,9 +97,9 @@ export default function ManageExperience() {
   };
 
   // Bookings live in their own top-level collection, keyed to this
-  // experience by experienceId — same shape as `tickets` for events.
+  // experience by experienceId, same shape as `tickets` for events.
   // This collection is only ever populated once the checkout/payment
-  // flow (Paystack) writes to it, which isn't built yet — so an empty
+  // flow (Paystack) writes to it, which isn't built yet, so an empty
   // result here just means no one has booked yet, not an error.
   const loadBookings = async (expId) => {
     try {

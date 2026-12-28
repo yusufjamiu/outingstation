@@ -3,14 +3,14 @@ import { collection, query, where, getDocs, doc, updateDoc, serverTimestamp } fr
 import { db } from '../../firebase';
 import { AlertTriangle, MapPin, Car, CheckCircle2, XCircle } from 'lucide-react';
 
-// ✅ NEW — the admin-side half of closing the dispute-visibility gap.
+// ✅ NEW, the admin-side half of closing the dispute-visibility gap.
 // notify-dispute.js already emails admin the moment a guest reports an
 // issue; this is where admin actually SEES and works through the full
 // list, rather than only ever hearing about one at a time via email.
 //
-// ⚠️ HONEST SCOPE NOTE — "Resolve" here only ever writes a resolution
+// ⚠️ HONEST SCOPE NOTE, "Resolve" here only ever writes a resolution
 // NOTE (disputeStatus: 'resolved_refund_guest' | 'resolved_release_owner')
-// and a timestamp. It does NOT itself trigger a refund or a transfer —
+// and a timestamp. It does NOT itself trigger a refund or a transfer,
 // refund.js and transfer.js don't exist yet. This screen records the
 // admin's DECISION; actually executing that decision (moving money) is
 // separate work still ahead. Marking this clearly in the UI itself
@@ -38,7 +38,7 @@ export default function AdminDisputes() {
     setLoading(false);
   };
 
-  // ✅ Records the admin's decision only — see the scope note at the top
+  // ✅ Records the admin's decision only, see the scope note at the top
   // of this file. `isAdmin()` has unrestricted write access to bookings/
   // in the Firestore rules, same override every other admin action in
   // this codebase already relies on.
@@ -51,12 +51,12 @@ export default function AdminDisputes() {
       });
       setDisputes(prev => prev.map(d => d.id === bookingId ? { ...d, disputeStatus: decision } : d));
 
-      // ✅ FIXED — was calling the now-removed
+      // ✅ FIXED, was calling the now-removed
       // /api/notify-dispute-resolved (merged into /api/notify to stay
       // under Vercel's 12-function Hobby limit). Fire-and-forget, same
-      // as before — a failed email never undoes the resolution, already
+      // as before, a failed email never undoes the resolution, already
       // recorded above regardless. Same honest owner-email gap still
-      // applies — see notify.js's buildDisputeResolvedEmail for that
+      // applies, see notify.js's buildDisputeResolvedEmail for that
       // note now.
       const resolved = disputes.find(d => d.id === bookingId);
       if (resolved) {
@@ -74,15 +74,15 @@ export default function AdminDisputes() {
         }).catch(err => console.error('notify (dispute_resolved) failed:', err));
       }
 
-      // ✅ FIXED — this button previously only ever recorded the
+      // ✅ FIXED, this button previously only ever recorded the
       // decision in Firestore; nothing here actually moved any money.
       // Now, siding with the guest triggers refund.js with
       // source: 'admin_dispute', which refunds the FULL subtotal (not a
-      // cancellation-policy percentage — a dispute isn't a timing
+      // cancellation-policy percentage, a dispute isn't a timing
       // calculation, it's admin's judgment that the guest is owed it
       // back). refund.js independently re-verifies the booking's
       // disputeStatus is actually 'resolved_refund_guest' before doing
-      // anything — this call is just the trigger, not the authority.
+      // anything, this call is just the trigger, not the authority.
       if (decision === 'resolved_refund_guest') {
         fetch('https://www.outingstation.com/api/refund', {
           method: 'POST',
@@ -191,14 +191,14 @@ export default function AdminDisputes() {
                       <CheckCircle2 size={14} className="text-emerald-600" />
                     )}
                     <p className="text-xs font-bold text-gray-700">
-                      Resolved — {d.disputeStatus === 'resolved_refund_guest' ? 'sided with guest (refund pending)' : 'sided with owner (release pending)'}
+                      Resolved, {d.disputeStatus === 'resolved_refund_guest' ? 'sided with guest (refund pending)' : 'sided with owner (release pending)'}
                     </p>
                   </div>
                 )}
-                {/* ⚠️ Honest, visible scope note — see file-level comment. */}
+                {/* ⚠️ Honest, visible scope note, see file-level comment. */}
                 {d.disputeStatus === 'reported' && (
                   <p className="mt-2 text-[11px] text-gray-400">
-                    This records your decision only — the actual refund/transfer isn't automated yet.
+                    This records your decision only, the actual refund/transfer isn't automated yet.
                   </p>
                 )}
               </div>

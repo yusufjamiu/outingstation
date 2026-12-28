@@ -2,7 +2,7 @@
 import { db, collection, query, where, getDocs, doc, getDoc, updateDoc, setDoc, serverTimestamp } from '../_lib/fsCompat.js';
 
 
-// ✅ CHANGED — plan change: this is now pure referral tracking, not a
+// ✅ CHANGED, plan change: this is now pure referral tracking, not a
 // payout engine. No tiers, no ₦ amounts, no payment status. Ambassadors
 // are paid manually/upfront outside the app; this just records how many
 // referrals happened per 30-day cycle so admin and the ambassador can
@@ -18,7 +18,7 @@ function daysSince(timestamp) {
 export default async function handler(req, res) {
   // ── Auth guard ─────────────────────────────────────────────────────────
   // Vercel Cron calls this with `Authorization: Bearer ${CRON_SECRET}`
-  // (set CRON_SECRET in your Vercel project's environment variables —
+  // (set CRON_SECRET in your Vercel project's environment variables,
   // same value referenced in vercel.json's cron config). This stops
   // anyone else from hitting the endpoint and force-rolling everyone's
   // cycle early.
@@ -30,10 +30,10 @@ export default async function handler(req, res) {
   try {
     // NOTE: this two-field equality query (isAmbassador + earningActivated)
     // may prompt Firestore to ask for a composite index the first time it
-    // runs — if the cron logs a "requires an index" error, the error
+    // runs, if the cron logs a "requires an index" error, the error
     // message includes a direct link to create it with one click.
     //
-    // NOTE — field name kept as "earningActivated" even though this is now
+    // NOTE, field name kept as "earningActivated" even though this is now
     // tracking, not earning, to avoid a Firestore field rename touching
     // this cron, the admin toggle, and the security rules all at once.
     // Only ambassadors with tracking explicitly activated by an admin
@@ -59,7 +59,7 @@ export default async function handler(req, res) {
       const elapsed = daysSince(userData.cycleStartAt);
 
       // No cycleStartAt yet (shouldn't happen after the AuthContext
-      // backfill, but guard anyway) or cycle still running — leave alone.
+      // backfill, but guard anyway) or cycle still running, leave alone.
       if (elapsed === null || elapsed < CYCLE_DAYS) {
         skipped++;
         continue;
@@ -72,7 +72,7 @@ export default async function handler(req, res) {
       const earningsData = earningsSnap.exists() ? earningsSnap.data() : {};
       const cycleHistory = earningsData.cycleHistory || [];
 
-      // ✅ CHANGED — archived entry is now just a referral-count record,
+      // ✅ CHANGED, archived entry is now just a referral-count record,
       // no amount/status. Past cycleHistory entries from before this
       // change may still have amount/status fields on them; the UI
       // simply ignores those now rather than needing a data migration.
@@ -98,7 +98,7 @@ export default async function handler(req, res) {
       console.log(`✅ Rolled over cycle for ${uid}: ${cycleReferrals} referrals`);
     }
 
-    console.log(`✅ Rollover complete — ${rolledOver} rolled over, ${skipped} still in-cycle`);
+    console.log(`✅ Rollover complete, ${rolledOver} rolled over, ${skipped} still in-cycle`);
 
     return res.status(200).json({
       success: true,

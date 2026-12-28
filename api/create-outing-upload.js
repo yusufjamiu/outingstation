@@ -15,7 +15,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Step 1 — create the video record (tiny request, no file bytes)
+    // Step 1, create the video record (tiny request, no file bytes)
     const createResponse = await fetch(
       `https://video.bunnycdn.com/library/${libraryId}/videos`,
       {
@@ -33,8 +33,8 @@ export default async function handler(req, res) {
 
     const { guid: videoId } = await createResponse.json();
 
-    // Step 2 — compute a signed, time-limited TUS upload authorization
-    // (valid 1 hour) — lets the CLIENT upload directly to Bunny without
+    // Step 2, compute a signed, time-limited TUS upload authorization
+    // (valid 1 hour), lets the CLIENT upload directly to Bunny without
     // ever holding the real API key.
     const expiration = Math.floor(Date.now() / 1000) + 3600;
     const signature = crypto

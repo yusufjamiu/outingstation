@@ -8,8 +8,8 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
-// ✅ CHANGED — plan change: this page is now pure referral tracking.
-// Ambassadors are paid manually/upfront outside the app — there's no
+// ✅ CHANGED, plan change: this page is now pure referral tracking.
+// Ambassadors are paid manually/upfront outside the app, there's no
 // amount to compute, no tier, and no payout request flow anymore. This
 // just shows how many people they've referred this cycle, and a history
 // of past 30-day cycles.
@@ -56,7 +56,7 @@ export default function AmbassadorTracking() {
 
   const cycleReferrals = userData?.cycleReferrals || 0;
   const totalReferrals = userData?.totalReferrals || 0;
-  // Approval (isAmbassador) and tracking activation are separate — an
+  // Approval (isAmbassador) and tracking activation are separate, an
   // admin has to explicitly flip this via "Activate Tracking" on the
   // applications page before a cycle starts accruing.
   const trackingActivated = userData?.earningActivated === true;
@@ -99,7 +99,7 @@ export default function AmbassadorTracking() {
                 { label: 'This Cycle', value: cycleReferrals, icon: <TrendingUp size={20} className="text-cyan-500" />, bg: 'bg-cyan-50' },
                 { label: 'Total Referrals', value: totalReferrals, icon: <Users size={20} className="text-orange-500" />, bg: 'bg-orange-50' },
                 { label: 'Cycles Completed', value: cyclesCompleted, icon: <CheckCircle size={20} className="text-purple-500" />, bg: 'bg-purple-50' },
-                { label: 'Days Left', value: trackingActivated ? daysRemaining : '—', icon: <Calendar size={20} className="text-green-500" />, bg: 'bg-green-50' },
+                { label: 'Days Left', value: trackingActivated ? daysRemaining : '-', icon: <Calendar size={20} className="text-green-500" />, bg: 'bg-green-50' },
               ].map((stat, i) => (
                 <div key={i} className={`${stat.bg} rounded-2xl p-4 border border-gray-100`}>
                   <div className="mb-2">{stat.icon}</div>
@@ -114,7 +114,7 @@ export default function AmbassadorTracking() {
                 <Clock className="mx-auto text-gray-300 mb-3" size={40} />
                 <h3 className="font-bold text-gray-900 mb-1">Tracking not activated yet</h3>
                 <p className="text-sm text-gray-500 max-w-sm mx-auto">
-                  You're an approved ambassador, but cycle tracking hasn't been turned on for your account yet. Your referrals are still being counted — once tracking is activated, your 30-day cycle will begin.
+                  You're an approved ambassador, but cycle tracking hasn't been turned on for your account yet. Your referrals are still being counted, once tracking is activated, your 30-day cycle will begin.
                 </p>
               </div>
             ) : (
@@ -135,7 +135,7 @@ export default function AmbassadorTracking() {
                   <p className="text-sm text-gray-600 mb-4">
                     <strong className="text-gray-900">{cycleReferrals}</strong> referral{cycleReferrals === 1 ? '' : 's'} this cycle.
                     {cycleComplete
-                      ? ' This cycle has ended — a new one starts automatically.'
+                      ? ' This cycle has ended, a new one starts automatically.'
                       : ` ${daysRemaining} day${daysRemaining === 1 ? '' : 's'} left before this cycle wraps up and a new one begins.`}
                   </p>
 
@@ -176,7 +176,7 @@ export default function AmbassadorTracking() {
                                 {cycle.cycleEnd
                                   ? new Date(cycle.cycleEnd.toDate ? cycle.cycleEnd.toDate() : cycle.cycleEnd)
                                       .toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-                                  : '—'}
+                                  : '-'}
                               </p>
                             </div>
                           </div>

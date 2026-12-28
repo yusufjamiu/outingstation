@@ -1,16 +1,16 @@
-// AdminExperienceBookings.jsx — platform-admin visibility into every
+// AdminExperienceBookings.jsx, platform-admin visibility into every
 // Experience booking, across every host, in one place. AdminExperiences.jsx
 // covers the experiences themselves (approve/reject, delete, per-experience
 // session/booking counts); this is the read-only companion for the
-// bookings underneath them — same relationship AdminEvents.jsx has to
+// bookings underneath them, same relationship AdminEvents.jsx has to
 // individual ticket sales, just surfaced explicitly here since there was
 // previously no cross-host view at all (only each host's own
 // ManageExperience.jsx, scoped to their own business).
 //
-// Deliberately read-only — no check-in toggle here. Check-in is the
+// Deliberately read-only, no check-in toggle here. Check-in is the
 // host's operational job at the door (ManageExperience.jsx already
-// covers that); this page is for oversight — spotting problems,
-// answering support questions, reconciling payouts — not for running
+// covers that); this page is for oversight, spotting problems,
+// answering support questions, reconciling payouts, not for running
 // the door remotely.
 import { useState, useEffect } from 'react';
 import { collection, getDocs } from 'firebase/firestore';
@@ -46,7 +46,7 @@ export default function AdminExperienceBookings() {
     setLoading(false);
   };
 
-  // Unique experience titles for the filter dropdown — derived from the
+  // Unique experience titles for the filter dropdown, derived from the
   // bookings themselves rather than a separate `experiences` fetch, so
   // this page only ever offers filters that actually have bookings
   // under them (an experience with zero bookings just won't appear,
@@ -137,7 +137,7 @@ export default function AdminExperienceBookings() {
             <h1 className="text-2xl font-black text-gray-900 flex items-center gap-2">
               <Ticket className="text-purple-500" size={26} /> Experience Bookings
             </h1>
-            <p className="text-sm text-gray-500 mt-1">All bookings across every Experience host — read-only view for oversight and support.</p>
+            <p className="text-sm text-gray-500 mt-1">All bookings across every Experience host, read-only view for oversight and support.</p>
           </div>
           <div className="flex gap-2">
             <button onClick={exportToCSV} className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition text-sm font-semibold">
@@ -237,10 +237,10 @@ export default function AdminExperienceBookings() {
                         <span className="text-sm font-mono font-semibold text-purple-600">{b.bookingId || b.id}</span>
                       </td>
                       <td className="px-5 py-4">
-                        <span className="text-sm text-gray-800 font-medium">{b.experienceTitle || '—'}</span>
+                        <span className="text-sm text-gray-800 font-medium">{b.experienceTitle || '-'}</span>
                       </td>
                       <td className="px-5 py-4">
-                        <span className="text-sm text-gray-600">{b.organizerName || '—'}</span>
+                        <span className="text-sm text-gray-600">{b.organizerName || '-'}</span>
                       </td>
                       <td className="px-5 py-4">
                         <p className="text-sm font-medium text-gray-900">{b.buyerName}</p>

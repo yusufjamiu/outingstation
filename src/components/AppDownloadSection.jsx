@@ -5,7 +5,7 @@ import { Smartphone } from 'lucide-react';
 const ANDROID_LIVE = true;
 const IOS_LIVE = true;
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.outingstation';
-// ✅ FIXED — was left empty (a syntax error on its own), now the real
+// ✅ FIXED, was left empty (a syntax error on its own), now the real
 // live App Store link.
 const APP_STORE_URL = 'https://apps.apple.com/ng/app/outingstation/id6774141538';
 
@@ -42,7 +42,7 @@ export default function AppDownloadSection() {
             </div>
           </a>
 
-          {/* ✅ FIXED — was hardcoded to the disabled "coming soon" state
+          {/* ✅ FIXED, was hardcoded to the disabled "coming soon" state
           regardless of IOS_LIVE, and had no href at all since
           APP_STORE_URL was empty. Now mirrors the Google Play button's
           own conditional pattern exactly, using IOS_LIVE like it was

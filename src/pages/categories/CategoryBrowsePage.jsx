@@ -80,7 +80,7 @@ export default function CategoryBrowsePage() {
           </button>
         </div>
 
-        {/* Webinar Banner — Events tab only */}
+        {/* Webinar Banner, Events tab only */}
         {activeTab === 'events' && (
           <Link
             to="/webinar-events"
@@ -144,7 +144,7 @@ export default function CategoryBrowsePage() {
           </div>
         </div>
 
-        {/* Campus Events Banner — events tab */}
+        {/* Campus Events Banner, events tab */}
         {activeTab === 'events' && (
           <Link
             to="/campus-events"
@@ -169,7 +169,7 @@ export default function CategoryBrowsePage() {
           </Link>
         )}
 
-        {/* Campus Places Banner — places tab */}
+        {/* Campus Places Banner, places tab */}
         {activeTab === 'places' && (
           <Link
             to="/campus-places"

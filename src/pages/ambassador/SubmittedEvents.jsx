@@ -172,7 +172,7 @@ export default function SubmittedEvents() {
       description: submission.eventDescription || '',
       category: submission.eventCategory || '',
       // This page only handles campus submissions, so FORCE campus fields.
-      // (Don't rely on submission.isUniversityEvent — it may be missing or a string.)
+      // (Don't rely on submission.isUniversityEvent, it may be missing or a string.)
       eventType: 'campus',
       subCategory: isPlace ? 'places' : 'events',
       imageUrl: submission.imageUrl || '',
@@ -503,7 +503,7 @@ export default function SubmittedEvents() {
                               ) : isFreeSub(sub) ? (
                                 <span className="text-xs text-green-600 font-medium">Free</span>
                               ) : (
-                                <span className="text-xs text-gray-400">—</span>
+                                <span className="text-xs text-gray-400">,</span>
                               )}
                             </td>
                             <td className="px-6 py-4">
@@ -550,7 +550,7 @@ export default function SubmittedEvents() {
                   <p className="text-gray-600">{selectedSubmission.eventCategory}</p>
                   {selectedSubmission.approvedEventId && (
                     <span className="inline-flex items-center gap-1 bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-semibold mt-2">
-                      ✓ Live — ID: {selectedSubmission.approvedEventId}
+                      ✓ Live, ID: {selectedSubmission.approvedEventId}
                     </span>
                   )}
                 </div>
@@ -663,7 +663,7 @@ export default function SubmittedEvents() {
                           : <span className="text-gray-900">₦{parseFloat(selectedSubmission.ticketPrice || 0).toLocaleString()}</span>}
                       </div>
                       {ticketed && (
-                        <p className="text-xs text-orange-600 mt-1 font-medium">🎫 OutingStation ticketing — ₦100 fee on accept</p>
+                        <p className="text-xs text-orange-600 mt-1 font-medium">🎫 OutingStation ticketing, ₦100 fee on accept</p>
                       )}
                       {selectedSubmission.externalTicketLink && (
                         <a href={selectedSubmission.externalTicketLink} target="_blank" rel="noopener noreferrer"
@@ -720,7 +720,7 @@ export default function SubmittedEvents() {
         );
       })()}
 
-      {/* Manage Link Modal — shown after a ticketed event is accepted,
+      {/* Manage Link Modal, shown after a ticketed event is accepted,
           so the ambassador can copy the link and send it to the organizer */}
       {showManageModal && approvedEventForManage?.manageKey && (
         <ManageLinkModal

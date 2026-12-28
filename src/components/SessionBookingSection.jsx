@@ -1,8 +1,8 @@
-// SessionBookingSection.jsx — guest-facing booking UI for an Experience.
+// SessionBookingSection.jsx, guest-facing booking UI for an Experience.
 // Mirrors TicketPurchaseSection.jsx's shape (session picker instead of
 // tier picker, guest count instead of ticket quantity, Paystack +
 // QR confirmation the same way), but skips ticket tiers, credits, and
-// the service-fee/Paystack-fee breakdown entirely — experiences charge
+// the service-fee/Paystack-fee breakdown entirely, experiences charge
 // exactly pricePerPerson × guestCount, nothing added on top, since the
 // host's payout is handled separately via the 48hr remittance flow
 // already agreed for OutingStation-ticketed experiences.
@@ -39,7 +39,7 @@ const formatSessionTime = (timeStr) => {
   return `${h12}:${String(m || 0).padStart(2, '0')} ${period}`;
 };
 
-// Lightweight confirmation modal — same visual language as
+// Lightweight confirmation modal, same visual language as
 // EventDetails.jsx's CompactTicketModal, but self-contained here rather
 // than shared/imported, to avoid coupling two independently-editable
 // pages together over a small bit of markup.
@@ -248,7 +248,7 @@ export default function SessionBookingSection({ experience, currentUser, onBooki
         {sessions.length === 0 ? (
           <div className="text-center py-8">
             <Calendar size={32} className="mx-auto text-gray-300 mb-2" />
-            <p className="text-sm text-gray-500">No sessions scheduled yet — check back soon.</p>
+            <p className="text-sm text-gray-500">No sessions scheduled yet, check back soon.</p>
           </div>
         ) : (
           <>
@@ -298,9 +298,9 @@ export default function SessionBookingSection({ experience, currentUser, onBooki
             </div>
 
             {isContactOnly ? (
-              /* Contact Host — no checkout, just a way to reach the host directly */
+              /* Contact Host, no checkout, just a way to reach the host directly */
               <div className="bg-purple-50 border-2 border-purple-100 rounded-xl p-4">
-                <p className="text-sm text-gray-700 mb-3">This host takes bookings directly — message them to confirm your spot.</p>
+                <p className="text-sm text-gray-700 mb-3">This host takes bookings directly, message them to confirm your spot.</p>
                 <div className="flex gap-2">
                   {whatsappHref && (
                     <a href={whatsappHref} target="_blank" rel="noopener noreferrer"

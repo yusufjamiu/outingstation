@@ -55,7 +55,7 @@ const EmptyState = ({ onReset }) => (
   </div>
 );
 
-// ✅ NEW — matches CampusPlaces.jsx's formatOpeningDays exactly: 'Every
+// ✅ NEW, matches CampusPlaces.jsx's formatOpeningDays exactly: 'Every
 // day' if all 7 selected, a range like 'Mon-Fri' if consecutive, comma
 // list otherwise, empty string if nothing selected.
 function formatOpeningDays(days) {
@@ -104,7 +104,7 @@ export default function ResortsPage() {
       const fromEvents = snap.docs.map(d => ({ id: d.id, ...d.data() }))
         .filter(e => e.status === 'published' && e.subCategory === 'places' && isResort(e));
 
-      // ✅ NEW — also pull approved Resort businesses registered through
+      // ✅ NEW, also pull approved Resort businesses registered through
       // OSB's "List a Place" flow, same fix as mobile's resorts_screen.dart.
       // Was completely invisible here before.
       let fromBusinesses = [];
@@ -114,12 +114,12 @@ export default function ResortsPage() {
         );
         fromBusinesses = bizSnap.docs.map(d => {
           const biz = d.data();
-          // ✅ FIXED — package photos (uploaded via My Profile & Services)
+          // ✅ FIXED, package photos (uploaded via My Profile & Services)
           // never carried over, only the single logoUrl.
           const packageImages = [...new Set(
             (biz.pricingTiers || []).map(t => t.image).filter(img => img)
           )];
-          // ✅ FIXED — card reads alwaysOpen/operatingHours (a formatted
+          // ✅ FIXED, card reads alwaysOpen/operatingHours (a formatted
           // string), not openingTime/closingTime/openingDays directly.
           // Without this, every business-derived resort showed "Check
           // hours" regardless of what was actually filled in.
@@ -276,9 +276,9 @@ export default function ResortsPage() {
             : paginated.map(r => {
                 const isSaved = savedEvents.includes(r.id);
                 const hours = r.alwaysOpen ? '24/7 Open' : (r.operatingHours || 'Check hours');
-                // ✅ FIXED — was <Link to={`/event/${r.id}`}>, wrapping
+                // ✅ FIXED, was <Link to={`/event/${r.id}`}>, wrapping
                 // the raw Firestore ID directly. Same shareCode fix as
-                // ExperiencesPage.jsx's equivalent — reused if this
+                // ExperiencesPage.jsx's equivalent, reused if this
                 // resort already has one, generated and saved on the
                 // spot if it doesn't.
                 const slugify = (str) => (str || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');

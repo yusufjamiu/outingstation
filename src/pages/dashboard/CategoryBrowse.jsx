@@ -27,7 +27,7 @@ export default function CategoryBrowse() {
 
   const placeCategories = [
     { title: 'Art & Culture', icon: Palette, bg: 'bg-purple-50', text: 'text-purple-600', border: 'border-purple-100', link: '/dashboard/category/Art & Culture?places=true' },
-    // ✅ SWAPPED — Food & Dining replaced with Business & Tech. Restaurant
+    // ✅ SWAPPED, Food & Dining replaced with Business & Tech. Restaurant
     // already has its own dedicated Restaurants page, so this tile was
     // partially redundant; Business & Tech had no places tile at all.
     { title: 'Business & Tech', icon: Briefcase, bg: 'bg-blue-50', text: 'text-blue-600', border: 'border-blue-100', link: '/dashboard/category/Business & Tech?places=true' },
@@ -104,7 +104,7 @@ export default function CategoryBrowse() {
         </Link>
       )}
 
-      {/* ✅ REMOVED — Halls & Venues banner. Same reasoning as Restaurants
+      {/* ✅ REMOVED, Halls & Venues banner. Same reasoning as Restaurants
       /Resort: "Event Halls" already has its own direct navbar link
       (/halls), making this dedicated banner here purely redundant
       navigation to the exact same page. */}

@@ -141,7 +141,7 @@ export default function VendorStandsSection({ event, currentUser, navigate }) {
                 <span className="font-bold text-cyan-600">₦{selectedStand.price.toLocaleString()}</span>
               </div>
               <p className="text-xs text-gray-500">
-                No payment now — you'll pay only after the organizer approves your application.
+                No payment now, you'll pay only after the organizer approves your application.
               </p>
 
               <button

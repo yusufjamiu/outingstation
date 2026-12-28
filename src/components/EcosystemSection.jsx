@@ -24,7 +24,7 @@ const PILLARS = [
     to: '/campus-events',
     color: 'bg-purple-50 text-purple-500',
   },
-  // ✅ PAUSED — bring back later. Kept exactly as-is so it's a one-line
+  // ✅ PAUSED, bring back later. Kept exactly as-is so it's a one-line
   // uncomment, not a rebuild, when Opportunities is ready to relaunch.
   // {
   //   title: 'Opportunities',

@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { doc, getDoc, updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { Heart, MapPin, Users, Phone, Clock, ChevronDown } from 'lucide-react';
 
-// ✅ NEW — formats openingDays into a natural label, matching mobile's
+// ✅ NEW, formats openingDays into a natural label, matching mobile's
 // Event.getTimeDisplay() and CampusPlaces.jsx exactly.
 function formatOpeningDays(days) {
   if (!days || days.length === 0) return '';
@@ -62,9 +62,9 @@ export default function HallsPage() {
           (e.category === 'Halls' || e.category === 'Halls & Venues')
         );
 
-      // ✅ NEW — also pull approved Event Hall businesses registered
+      // ✅ NEW, also pull approved Event Hall businesses registered
       // through OSB's "List a Place" flow. Was completely invisible here
-      // before — this screen only ever read from events.
+      // before, this screen only ever read from events.
       let fromBusinesses = [];
       try {
         const bizSnap = await getDocs(
@@ -72,7 +72,7 @@ export default function HallsPage() {
         );
         fromBusinesses = bizSnap.docs.map(d => {
           const biz = d.data();
-          // ✅ FIXED — package photos never carried over, only logoUrl.
+          // ✅ FIXED, package photos never carried over, only logoUrl.
           const packageImages = [...new Set(
             (biz.pricingTiers || []).map(t => t.image).filter(img => img)
           )];
@@ -214,7 +214,7 @@ export default function HallsPage() {
           <p className="text-gray-400 text-sm mb-6">
             {selectedCity !== 'All Cities'
               ? 'Try selecting a different city or view all cities.'
-              : 'Check back soon — we\'re adding more venues daily!'}
+              : 'Check back soon, we\'re adding more venues daily!'}
           </p>
           {selectedCity !== 'All Cities' && (
             <button

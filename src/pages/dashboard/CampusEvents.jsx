@@ -46,7 +46,7 @@ export default function CampusEvents() {
         }
       });
 
-      // ✅ Load campus events — exclude places (places live in events collection too)
+      // ✅ Load campus events, exclude places (places live in events collection too)
       const snapshot = await getDocs(collection(db, 'events'));
       let allEvents = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       allEvents = allEvents.filter(e => e.eventType === 'campus' && e.status === 'published' && e.subCategory !== 'places');
@@ -95,7 +95,7 @@ export default function CampusEvents() {
     const isFollowing = followedUniversities.has(uniName);
     const userRef = doc(db, 'users', currentUser.uid);
 
-    // Optimistic update — also update follower count
+    // Optimistic update, also update follower count
     setFollowedUniversities(prev => {
       const next = new Set(prev);
       isFollowing ? next.delete(uniName) : next.add(uniName);

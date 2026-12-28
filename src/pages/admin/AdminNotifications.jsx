@@ -509,7 +509,7 @@ export default function AdminNotifications() {
                 Best Practices
               </h3>
               <ul className="space-y-2 text-sm text-gray-700">
-                <li>• 🎓 Use <strong>University Followers</strong> for campus events — students get relevant notifications only</li>
+                <li>• 🎓 Use <strong>University Followers</strong> for campus events, students get relevant notifications only</li>
                 <li>• Keep titles short and attention-grabbing (under 50 characters)</li>
                 <li>• Use emojis to make notifications more engaging</li>
                 <li>• Be specific about what action users should take</li>

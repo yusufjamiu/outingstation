@@ -64,7 +64,7 @@ const generateTicketId = () => {
 // ─── Image Carousel ───────────────────────────────────────────────────────────
 
 function EventImageCarousel({ event, isPlace }) {
-  // EXTENDED — was capped at 10, now 20, matching mobile
+  // EXTENDED, was capped at 10, now 20, matching mobile
   const allImages = [
     ...(event.imageUrl ? [event.imageUrl] : []),
     ...(event.images || []).filter(img => img && img !== event.imageUrl),
@@ -836,7 +836,7 @@ const TicketPurchaseSection = ({ event, currentUser, navigate, onPurchaseComplet
         {invitedGroup && (
           <div className="bg-purple-50 border border-purple-200 rounded-lg p-3 mb-4">
             <p className="text-sm text-purple-700">
-              Purchasing as <span className="font-semibold">{invitedGroup.groupName}</span> —{' '}
+              Purchasing as <span className="font-semibold">{invitedGroup.groupName}</span>, {' '}
               <span className="font-semibold">{groupRemaining}</span> spot(s) left on this code
             </p>
           </div>
@@ -983,7 +983,7 @@ const TicketPurchaseSection = ({ event, currentUser, navigate, onPurchaseComplet
             <label className="block text-sm font-medium text-gray-700 mb-1">Discount code (optional)</label>
             {discount ? (
               <div className="flex items-center justify-between bg-green-50 border border-green-200 rounded-lg px-3 py-2">
-                <span className="text-sm text-green-700 font-semibold">{discount.code} applied — you save {formatCredits(discount.perTicket)} per ticket</span>
+                <span className="text-sm text-green-700 font-semibold">{discount.code} applied, you save {formatCredits(discount.perTicket)} per ticket</span>
                 <button type="button" onClick={removeDiscountCode} className="text-xs text-gray-500 underline">Remove</button>
               </div>
             ) : (
@@ -1101,11 +1101,11 @@ const TicketPurchaseSection = ({ event, currentUser, navigate, onPurchaseComplet
 const handleRegister = (event, currentUser, navigate) => {
   toast.dismiss();
 
-  // NEW — Experiences scroll down to the session booking section, same
+  // NEW, Experiences scroll down to the session booking section, same
   // shape as the free-registration/outingstation-ticketing scroll below.
   // Kept as its own branch (rather than folding into the ticketing
   // branch) since an experience is never "places" and never carries
-  // ticketingOption at all — subCategory is the one reliable signal.
+  // ticketingOption at all, subCategory is the one reliable signal.
   if (event.subCategory === 'experiences') {
     const section = document.getElementById('ticket-purchase-section');
     if (section) {
@@ -1117,7 +1117,7 @@ const handleRegister = (event, currentUser, navigate) => {
 
   if (event.subCategory === 'places') {
     // Shortlets are booked by messaging the agency directly, not
-    // by "visiting the location" like a restaurant or hall — different
+    // by "visiting the location" like a restaurant or hall, different
     // copy and a WhatsApp button instead of (or alongside) View Map.
     const isShortlet = event.category === 'Shortlet';
     const whatsappHref = event.organizerPhone
@@ -1236,7 +1236,7 @@ const handleRegister = (event, currentUser, navigate) => {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-// "This is my place" — lets a real owner ask to take over a place that was
+// "This is my place", lets a real owner ask to take over a place that was
 // listed by someone else. Nothing changes until an admin approves.
 function ClaimPlaceBox({ event, currentUser, navigate }) {
   const [state, setState] = useState('loading'); // loading | none | pending | approved | rejected
@@ -1339,11 +1339,11 @@ export default function EventDetails() {
   const location = useLocation();
   const { currentUser } = useAuth();
 
-  // ✅ NEW — same "Open in App" banner as ShortletsPage.jsx /
+  // ✅ NEW, same "Open in App" banner as ShortletsPage.jsx /
   // RentARidePage.jsx's equivalent. Shown only when arriving via the
   // short /e/ share link specifically (not /event/:id, the older
   // direct-ID route) and only on an actual phone. main.dart's deep-link
-  // handler ALREADY has working 'e'/'event' cases wired in — this
+  // handler ALREADY has working 'e'/'event' cases wired in, this
   // banner is the piece that was actually missing, the visible trigger
   // for logic that was otherwise unreachable.
   const [showOpenAppBanner, setShowOpenAppBanner] = useState(
@@ -1353,19 +1353,18 @@ export default function EventDetails() {
 
   const handleOpenInApp = () => {
     const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-    // ✅ FIXED — was hardcoded to type=event regardless of what
-    // actually resolved on this page. An Experience (or a Place —
-    // business/shortlet) reached via the fallback chain would send
+    // ✅ FIXED, was hardcoded to type=event regardless of what
+    // actually resolved on this page. An Experience (or a Place, // business/shortlet) reached via the fallback chain would send
     // type=event to the app, which only ever knows how to look
-    // something up in the `events` collection — guaranteed to fail
+    // something up in the `events` collection, guaranteed to fail
     // for anything else. Uses event.subCategory (already set correctly
     // by the fallback chain above) to send the right type. Also
-    // prefers event.shareCode when present — the same code the mobile
-    // share buttons generate — falling back to the raw id only if a
+    // prefers event.shareCode when present, the same code the mobile
+    // share buttons generate, falling back to the raw id only if a
     // code was never generated for this specific item.
-    // ✅ CHANGED — extended to also detect a business (Resort/
+    // ✅ CHANGED, extended to also detect a business (Resort/
     // Restaurant/other Place), not just Experience vs generic Event.
-    // Safe to trust event.subCategory HERE specifically — unlike the
+    // Safe to trust event.subCategory HERE specifically, unlike the
     // mobile equivalent (which trusted an opaque model class I'd never
     // actually seen, and was proven wrong by testing), this exact
     // value is set directly in THIS file's own mapping code just
@@ -1449,12 +1448,11 @@ export default function EventDetails() {
     }));
   };
 
-  // NEW — same optimistic-update idea, for experience session bookings.
+  // NEW, same optimistic-update idea, for experience session bookings.
   // Bumps the specific session's bookedSpots in local state immediately
   // after a successful payment, so "X/Y booked" and the "spots left"
   // count update without waiting on a re-fetch (mirrors
-  // handlePurchaseComplete's reasoning for tier sold counts exactly —
-  // the webhook may not have finished writing yet).
+  // handlePurchaseComplete's reasoning for tier sold counts exactly, // the webhook may not have finished writing yet).
   const handleSessionBookingComplete = (sessionId, guestCount) => {
     if (!sessionId || !event?.sessions) return;
     setEvent(prev => ({
@@ -1494,7 +1492,7 @@ export default function EventDetails() {
     setGateChecking(false);
   };
 
-  // ✅ FIXED — "Similar Events" used to include events that had already
+  // ✅ FIXED, "Similar Events" used to include events that had already
   // happened, because it only checked category + published status and
   // never looked at the date. This keeps only events that haven't ended
   // yet (an item with no date at all, e.g. a place, is kept).
@@ -1513,12 +1511,12 @@ export default function EventDetails() {
       setLoading(true);
       let eventData = null;
 
-      // ✅ FIXED — a real, confirmed bug, not something I introduced:
+      // ✅ FIXED, a real, confirmed bug, not something I introduced:
       // this whole four-way fallback chain (events → businesses →
       // shortlets → experiences) was ONLY ever reachable via the `id`
       // param (/event/:id). The `slug` param (/e/:slug) ran a
       // completely SEPARATE, events-only query with no fallback at
-      // all — meaning a short /e/ link to a business, shortlet, or
+      // all, meaning a short /e/ link to a business, shortlet, or
       // experience always failed, even though the exact same document
       // genuinely existed and /event/{id} would have found it
       // correctly. Confirmed directly: a real experience doc,
@@ -1537,14 +1535,13 @@ export default function EventDetails() {
         if (eventDoc.exists()) {
           eventData = { id: eventDoc.id, ...eventDoc.data() };
         } else if (slug) {
-          // ✅ NEW — only relevant when we arrived via /e/:slug AND the
-          // value isn't a raw event doc ID (the common case — a real
+          // ✅ NEW, only relevant when we arrived via /e/:slug AND the
+          // value isn't a raw event doc ID (the common case, a real
           // shared event link embeds a slug like
           // "made-in-africa-built-for-the-world", not a 20-character
           // ID). Tries the genuine slug query BEFORE falling through
           // to businesses/shortlets/experiences below, so a real event
-          // slug still resolves via /e/ exactly as it always did —
-          // this fix only ADDS the missing fallback beyond events, it
+          // slug still resolves via /e/ exactly as it always did, // this fix only ADDS the missing fallback beyond events, it
           // doesn't change events' own resolution at all.
           const slugQuery = await getDocs(query(collection(db, 'events'), where('slug', '==', slug)));
           if (!slugQuery.empty) {
@@ -1554,10 +1551,10 @@ export default function EventDetails() {
 
         if (!eventData) {
           let bizDoc = await getDoc(doc(db, 'businesses', effectiveId));
-          // ✅ NEW — same shareCode fallback as the experiences branch
+          // ✅ NEW, same shareCode fallback as the experiences branch
           // below. Resorts/Restaurants (both resolved as businesses
           // here) share links that embed a shareCode
-          // ("resort-name-abc123"), not the raw document ID — a direct
+          // ("resort-name-abc123"), not the raw document ID, a direct
           // fetch by that string never matches.
           if (!bizDoc.exists() && slug) {
             const shareCode = slug.includes('-') ? slug.split('-').pop() : slug;
@@ -1631,10 +1628,10 @@ export default function EventDetails() {
             } else {
               // Experience listings live in their own top-level
               // `experiences` collection (published there by admin
-              // approval, same as events/places — no business account
+              // approval, same as events/places, no business account
               // required to submit, same as events). Without this
               // fourth fallback, every experience link 404'd the same
-              // way shortlets did before that fallback was added — the
+              // way shortlets did before that fallback was added, the
               // id lookup chain never reached them. Fields not native
               // to the generic event/place shape (pricePerPerson,
               // sessions, included, toBring, bookingMethod,
@@ -1643,13 +1640,13 @@ export default function EventDetails() {
               // the sidebar below read them directly off
               // `event.sessions` / `event.pricePerPerson`.
               let expDoc = await getDoc(doc(db, 'experiences', effectiveId));
-              // ✅ NEW — closes a real mismatch I introduced myself:
+              // ✅ NEW, closes a real mismatch I introduced myself:
               // both mobile share buttons (experiences_screen.dart's
               // _shareExperience and event_details_screen.dart's
               // _getShareUrlForEvent) and the web grid card now
               // generate a genuine shareCode-based link
               // ("slug-abc123"), but this fallback only ever tried a
-              // DIRECT document-ID fetch — which a shareCode string
+              // DIRECT document-ID fetch, which a shareCode string
               // was never going to match, since it isn't the
               // document's actual Firestore ID. Confirmed via a real
               // test: sharing an experience correctly produced
@@ -1748,23 +1745,23 @@ export default function EventDetails() {
     }
   };
 
-  // ✅ FIXED — was falling back to /event/{id} (the raw Firestore ID,
-  // no short link at all) whenever event.slug was missing — which is
+  // ✅ FIXED, was falling back to /event/{id} (the raw Firestore ID,
+  // no short link at all) whenever event.slug was missing, which is
   // ALWAYS the case for an Experience or a Place, since only genuine
   // Events have a real slug field. A THIRD separate spot with the same
   // underlying issue already fixed for the card link and the "Open in
   // App" banner. Now genuinely GENERATES a shareCode on the spot for a
   // real experience (checked by actual document existence in the
-  // `experiences` collection — not a mapped field like subCategory,
+  // `experiences` collection, not a mapped field like subCategory,
   // which a mobile-side bug already proved unreliable to trust) rather
   // than just hoping one already exists. Made async to support the
   // Firestore write this needs.
   const slugify = (str) => (str || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
-  // ✅ NEW — shared helper, used for both Experience and Business
+  // ✅ NEW, shared helper, used for both Experience and Business
   // (Resort/Restaurant/Place) share codes, avoiding duplicating this
   // logic a third time. Checks real document existence directly,
-  // same lesson learned from the mobile fix — never trust a mapped
+  // same lesson learned from the mobile fix, never trust a mapped
   // field like subCategory when a direct check is just as cheap and
   // completely unambiguous.
   const getOrCreateShareCode = async (collectionName, id) => {
@@ -1785,7 +1782,7 @@ export default function EventDetails() {
       shareUrl = `https://www.outingstation.com/e/${event.slug}`;
     } else {
       try {
-        // Tries Experience first, then Business — whichever this
+        // Tries Experience first, then Business, whichever this
         // event.id actually belongs to. Only one will ever match.
         const code = (await getOrCreateShareCode('experiences', event.id)) || (await getOrCreateShareCode('businesses', event.id));
         shareUrl = code
@@ -1849,7 +1846,7 @@ export default function EventDetails() {
   const socialEntries = Object.entries(event.socialLinks || {})
     .filter(([k, v]) => SOCIAL_LABELS[k] && typeof v === 'string' && /^https?:\/\//i.test(v));
   const hasSocialLinks = socialEntries.length > 0;
-  // NEW — experience flag, used throughout the render below the same
+  // NEW, experience flag, used throughout the render below the same
   // way isPlace already is: swaps in SessionBookingSection instead of
   // TicketPurchaseSection/FreeRegistrationSection, and adjusts the
   // sidebar's price block and CTA button label.
@@ -1878,9 +1875,8 @@ export default function EventDetails() {
       <div className="min-h-screen bg-gray-50">
         <Navbar />
 
-        {/* ✅ NEW — "Open in App" banner, only shown for a real phone
-            visitor arriving via the short /e/ share link. Dismissible —
-            never forced. */}
+        {/* ✅ NEW, "Open in App" banner, only shown for a real phone
+            visitor arriving via the short /e/ share link. Dismissible, never forced. */}
         {showOpenAppBanner && isMobileUA && (
           <div className="bg-gray-900 text-white px-4 py-3 flex items-center justify-between gap-3">
             <p className="text-sm font-semibold">Open this in the OutingStation app for the best experience</p>
@@ -1916,8 +1912,8 @@ export default function EventDetails() {
       {isExperience
         ? 'Pick a session below to book'
         : hasFreeRegistration
-        ? 'Register for free — scroll down'
-        : hasTiers ? 'Select your ticket type below' : 'Get your ticket — scroll down'}
+        ? 'Register for free, scroll down'
+        : hasTiers ? 'Select your ticket type below' : 'Get your ticket, scroll down'}
     </span>
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
       <path d="M12 5v14M5 12l7 7 7-7"/>
@@ -1991,7 +1987,7 @@ export default function EventDetails() {
                 </p>
               </div>
 
-              {/* NEW — What's Included / What to Bring, experience-only.
+              {/* NEW, What's Included / What to Bring, experience-only.
                   Sits right after the description, same spot Additional
                   Information sits for events below. */}
               {isExperience && (event.included?.length > 0 || event.toBring?.length > 0) && (
@@ -2055,7 +2051,7 @@ export default function EventDetails() {
                 <div className="bg-purple-50 border border-purple-200 rounded-xl px-4 py-3 mb-4 flex items-center gap-2">
                   <span className="text-lg">✅</span>
                   <p className="text-sm text-purple-700">
-                    Unlocked as <strong>{unlockedGroup.groupName}</strong> — up to {(unlockedGroup.maxGuests || 0) - (unlockedGroup.usedGuests || 0)} more guest(s) can register with this code.
+                    Unlocked as <strong>{unlockedGroup.groupName}</strong>, up to {(unlockedGroup.maxGuests || 0) - (unlockedGroup.usedGuests || 0)} more guest(s) can register with this code.
                   </p>
                 </div>
               )}
@@ -2068,10 +2064,10 @@ export default function EventDetails() {
                 </div>
               )}
 
-              {/* NEW — Experience session booking. Its own top-level
+              {/* NEW, Experience session booking. Its own top-level
                   branch (not folded into the outingstation-ticketing
                   check below) since experiences never carry
-                  ticketingOption at all — bookingMethod is the
+                  ticketingOption at all, bookingMethod is the
                   equivalent field, and 'contact' vs 'outingstation'
                   is handled inside SessionBookingSection itself. */}
               {isExperience && (
@@ -2196,7 +2192,7 @@ export default function EventDetails() {
                   {isPlace ? 'Place Details' : isExperience ? 'Experience Details' : 'Event Details'}
                 </h2>
                 <div className="space-y-4 mb-6">
-                  {/* NEW — experiences show their next upcoming session
+                  {/* NEW, experiences show their next upcoming session
                       date here instead of a single fixed date, since an
                       experience can have many sessions across many days */}
                   {isExperience ? (
@@ -2265,7 +2261,7 @@ export default function EventDetails() {
                   )}
                   {event.location?.toLowerCase() !== 'online' && event.eventType !== 'webinar' && event.category !== 'Shortlet' && (
                     <Link
-                      to={`/book-a-ride?to=${encodeURIComponent(event.address || event.location || '')}&event=${event.id}&title=${encodeURIComponent(event.title || '')}`}
+                      to={`/book-a-ride?to=${encodeURIComponent(event.address || event.location || '')}&event=${event.id}&title=${encodeURIComponent(event.title || '')}${String(event.mapLocation || '').startsWith('http') ? `&link=${encodeURIComponent(event.mapLocation)}` : ''}`}
                       className="flex items-center justify-between gap-3 p-4 bg-cyan-50 border border-cyan-100 rounded-xl hover:bg-cyan-100 transition"
                     >
                       <span className="text-sm font-semibold text-gray-900">Book a ride to this {isPlace ? 'place' : 'event'}</span>
@@ -2276,7 +2272,7 @@ export default function EventDetails() {
                     <DollarSign size={20} className="text-cyan-500 mt-1 flex-shrink-0" />
                     <div className="flex-1">
                       <p className="font-semibold text-gray-900 text-sm">{isPlace ? 'Entry Fee' : isExperience ? 'Price' : 'Price'}</p>
-                      {/* NEW — experience price is always per-person,
+                      {/* NEW, experience price is always per-person,
                           shown plainly rather than routed through the
                           tier/free-registration/external ladder below
                           (none of which apply to experiences) */}
@@ -2299,7 +2295,7 @@ export default function EventDetails() {
                         </div>
                       ) : hasFreeRegistration ? (
                         <p className="text-gray-600 text-sm">
-                          <span className="text-emerald-600 font-semibold">Free — Registration Required</span>
+                          <span className="text-emerald-600 font-semibold">Free · Registration Required</span>
                         </p>
                       ) : (
                         <p className="text-gray-600 text-sm">

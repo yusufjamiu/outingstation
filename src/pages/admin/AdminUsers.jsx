@@ -134,13 +134,13 @@ export default function AdminUsers() {
     }
   };
 
-  // ✅ FIXED — never pass undefined to Firestore
+  // ✅ FIXED, never pass undefined to Firestore
   const toggleAmbassador = async (userId, currentAmbassadorStatus) => {
     if (!confirm(`Are you sure you want to ${currentAmbassadorStatus ? 'remove ambassador status from' : 'make'} this user an ambassador?`)) return;
     try {
       const newStatus = !currentAmbassadorStatus;
 
-      // ✅ Build update object conditionally — never pass undefined
+      // ✅ Build update object conditionally, never pass undefined
       const updateData = {
         isAmbassador: newStatus,
         ambassadorSince: newStatus ? new Date() : null,
@@ -772,7 +772,7 @@ export default function AdminUsers() {
                             {user.isCampusAmbassador === true && (
                               <div className="mt-4 p-3 bg-teal-50 border border-teal-200 rounded-lg">
                                 <p className="text-sm text-teal-700">
-                                  🎓 Campus Ambassador — manage their assigned campuses on the <strong>Campus Ambassadors</strong> page.
+                                  🎓 Campus Ambassador, manage their assigned campuses on the <strong>Campus Ambassadors</strong> page.
                                   Removing their ⭐ here will also remove their campus role.
                                 </p>
                               </div>
@@ -781,7 +781,7 @@ export default function AdminUsers() {
                             {isAmbassador && (
                               <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
                                 <p className="text-sm text-yellow-700">
-                                  ⭐ Ambassador — can refer up to {REFERRAL_LIMIT_AMBASSADOR} users. Credits always unlocked automatically.
+                                  ⭐ Ambassador, can refer up to {REFERRAL_LIMIT_AMBASSADOR} users. Credits always unlocked automatically.
                                 </p>
                               </div>
                             )}

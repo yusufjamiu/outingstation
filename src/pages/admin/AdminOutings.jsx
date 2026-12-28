@@ -1,6 +1,6 @@
 // pages/admin/AdminOutings.jsx
 //
-// NEW — direct visibility into every posted Outing/Moment, matching
+// NEW, direct visibility into every posted Outing/Moment, matching
 // AdminBusinesses.jsx's own layout and patterns exactly (same sidebar,
 // same tab/filter shape, same toast usage) so it feels native to the
 // rest of the admin panel rather than a one-off page.
@@ -9,13 +9,13 @@
 // a business's Outings disappearing roughly 24 hours after posting,
 // with no code anywhere in the app found to cause it after an
 // extensive review (TTL, Vercel logs, every upload/cleanup function).
-// This screen makes that kind of disappearance immediately visible —
+// This screen makes that kind of disappearance immediately visible,
 // each row shows exactly when a post was created, so a video vanishing
 // from this list is now something you can literally watch happen,
 // rather than something you only notice by chance days later on a
 // specific business's page.
 //
-// Also doubles as ordinary content moderation — the delete button here
+// Also doubles as ordinary content moderation, the delete button here
 // is the same manual action available to any admin already, just with
 // a real list to work from instead of digging through Firestore
 // Console by hand.
@@ -30,7 +30,7 @@ import toast from 'react-hot-toast';
 const TABS = ['all', 'user', 'business'];
 
 // Matches _score()'s own "how long ago" framing on the mobile side,
-// but here it's purely informational — this page never re-sorts by
+// but here it's purely informational, this page never re-sorts by
 // engagement, only by recency, since the point is monitoring/moderation
 // rather than the algorithmic feed itself.
 function timeAgo(date) {
@@ -59,7 +59,7 @@ export default function AdminOutings() {
   const loadOutings = async () => {
     setLoading(true);
     try {
-      // orderBy('createdAt', 'desc') — newest first, so a post that
+      // orderBy('createdAt', 'desc'), newest first, so a post that
       // disappears is easy to spot missing from where it should be,
       // near the top, rather than buried in an unordered list.
       const snap = await getDocs(query(collection(db, 'outings'), orderBy('createdAt', 'desc')));
@@ -89,7 +89,7 @@ export default function AdminOutings() {
       toast.success('Outing deleted');
     } catch (err) {
       console.error(err);
-      toast.error('Failed to delete — check Firestore permissions');
+      toast.error('Failed to delete, check Firestore permissions');
     }
     setDeletingId('');
   };
@@ -149,7 +149,7 @@ export default function AdminOutings() {
               <div className="space-y-3">
                 {filtered.map(o => (
                   <div key={o.id} className="bg-white rounded-2xl border border-gray-200 p-4 flex items-start gap-4">
-                    {/* Thumbnail — video's thumbnailUrl, or the first
+                    {/* Thumbnail, video's thumbnailUrl, or the first
                         image for a photo-carousel post */}
                     <div className="w-16 h-24 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0 relative">
                       {(o.thumbnailUrl || (o.imageUrls && o.imageUrls[0])) ? (

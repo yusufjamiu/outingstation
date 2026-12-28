@@ -1,6 +1,6 @@
-// SubmitExperiencePage.jsx — public Experience submission wizard.
+// SubmitExperiencePage.jsx, public Experience submission wizard.
 // Route this at /create-experience. Mirrors SubmitEventPage.jsx exactly:
-// no login and no business/account required to submit — organizer
+// no login and no business/account required to submit, organizer
 // contact info is collected directly in the form (Step 1), and every
 // submission goes to admin for individual review, same as events.
 import React, { useState, useRef, useEffect } from 'react';
@@ -444,7 +444,7 @@ export default function SubmitExperiencePage() {
         imageUrl: images[0] || '', images: images.slice(1),
         status: 'pending', submittedAt: serverTimestamp(),
         // Same as events: ownerId is optional, set only if the person
-        // happened to be logged in — no business/account requirement to
+        // happened to be logged in, no business/account requirement to
         // submit at all, matching SubmitEventPage.jsx exactly.
         ownerId: currentUser?.uid || null,
       });
@@ -484,7 +484,7 @@ export default function SubmitExperiencePage() {
     <div ref={topRef} className="min-h-screen bg-gradient-to-br from-gray-50 to-cyan-50 py-10 px-4">
       <div className="max-w-xl mx-auto">
         <div className="flex items-center gap-3 mb-6">
-          {/* No OSB dependency anymore — just goes back in history,
+          {/* No OSB dependency anymore, just goes back in history,
               same as landing here straight from SubmitEventPage.jsx's
               type picker (which routes here via /create-experience). */}
           <button onClick={() => step === 1 ? navigate(-1) : back()} className="w-10 h-10 rounded-xl bg-white border-2 border-gray-200 flex items-center justify-center hover:border-cyan-400 transition flex-shrink-0 shadow-sm">
@@ -512,7 +512,7 @@ export default function SubmitExperiencePage() {
               <FormField label="Phone Number" required error={errors.organizerPhone}>
                 <StyledInput type="tel" name="organizerPhone" value={form.organizerPhone} onChange={handle} error={errors.organizerPhone} placeholder="+234 801 234 5678" />
               </FormField>
-              <FormField label="Organization Name" hint="Optional — company or brand name">
+              <FormField label="Organization Name" hint="Optional, company or brand name">
                 <StyledInput name="organizationName" value={form.organizationName} onChange={handle} placeholder="Company Ltd (optional)" />
               </FormField>
             </div>
@@ -533,10 +533,10 @@ export default function SubmitExperiencePage() {
               <FormField label="Description" required error={errors.description} hint={`${form.description.length} / 30 characters minimum`}>
                 <StyledTextarea name="description" value={form.description} onChange={handle} error={errors.description} rows={4} placeholder="What happens during this experience, who it's for..." />
               </FormField>
-              <FormField label="What's Included" hint="Optional — add items one at a time (e.g. All materials, 1 drink, instructor)">
+              <FormField label="What's Included" hint="Optional, add items one at a time (e.g. All materials, 1 drink, instructor)">
                 <ItemListBuilder items={included} onChange={setIncluded} placeholder="e.g. All painting materials" />
               </FormField>
-              <FormField label="What to Bring" hint="Optional — add items one at a time (e.g. Comfortable shoes)">
+              <FormField label="What to Bring" hint="Optional, add items one at a time (e.g. Comfortable shoes)">
                 <ItemListBuilder items={toBring} onChange={setToBring} placeholder="e.g. Comfortable clothing" />
               </FormField>
             </div>
@@ -569,7 +569,7 @@ export default function SubmitExperiencePage() {
                   <input type="checkbox" name="recurring" checked={form.recurring} onChange={handle} className="mt-0.5 h-4 w-4 rounded text-blue-600" />
                   <div>
                     <p className="text-sm font-bold text-gray-800 flex items-center gap-1.5"><Repeat size={14} /> This experience repeats regularly</p>
-                    <p className="text-xs text-gray-500 mt-0.5">e.g. "Every Friday 7PM" — helps guests know it's ongoing. You'll still add individual sessions above (and more later from your dashboard).</p>
+                    <p className="text-xs text-gray-500 mt-0.5">e.g. "Every Friday 7PM", helps guests know it's ongoing. You'll still add individual sessions above (and more later from your dashboard).</p>
                   </div>
                 </label>
                 {form.recurring && (
@@ -611,10 +611,10 @@ export default function SubmitExperiencePage() {
               <div className="mb-2"><h2 className="text-xl font-black text-gray-900">Booking Method</h2><p className="text-sm text-gray-400 mt-1">How will guests book a session?</p></div>
               <div className="grid grid-cols-1 gap-3">
                 <ToggleButton selected={form.bookingMethod === 'outingstation'} onClick={() => set('bookingMethod', 'outingstation')}>
-                  <div className="flex items-center gap-2"><Ticket size={16} /> OutingStation Booking — we handle payment via Paystack, QR check-in, and payout to you</div>
+                  <div className="flex items-center gap-2"><Ticket size={16} /> OutingStation Booking, we handle payment via Paystack, QR check-in, and payout to you</div>
                 </ToggleButton>
                 <ToggleButton selected={form.bookingMethod === 'contact'} onClick={() => set('bookingMethod', 'contact')}>
-                  <div className="flex items-center gap-2"><Phone size={16} /> Contact Host — guests reach you directly, no online payment</div>
+                  <div className="flex items-center gap-2"><Phone size={16} /> Contact Host, guests reach you directly, no online payment</div>
                 </ToggleButton>
               </div>
 
@@ -675,7 +675,7 @@ export default function SubmitExperiencePage() {
                 ].map(({ label, value }, i) => (
                   <div key={i} className="flex items-start justify-between gap-4 text-sm">
                     <span className="text-gray-500 flex-shrink-0">{label}</span>
-                    <span className="font-bold text-gray-900 text-right">{value || '—'}</span>
+                    <span className="font-bold text-gray-900 text-right">{value || '-'}</span>
                   </div>
                 ))}
               </div>

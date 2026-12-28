@@ -122,9 +122,9 @@ export default function RestaurantsPage() {
             area: biz.area || '',
             whatsappNumber: biz.whatsappNumber,
             mapsLink: biz.mapsLink || '', // ✅ NEW
-            // ✅ FIXED — was hardcoded `isFree: true` regardless of what
+            // ✅ FIXED, was hardcoded `isFree: true` regardless of what
             // the owner actually set on OSBPlaceManageScreen/registration.
-            // A restaurant marked "Paid Entry — ₦2000" was showing as
+            // A restaurant marked "Paid Entry, ₦2000" was showing as
             // free here no matter what.
             isFree: biz.isFree !== false,
             ticketPrice: biz.isFree === false ? (biz.price || 0) : null,
@@ -267,7 +267,7 @@ export default function RestaurantsPage() {
                 const isSaved = savedEvents.includes(r.id);
                 const isFree = r.isFree || r.ticketPrice === 0;
                 const hours = r.alwaysOpen ? '24/7 Open' : (r.operatingHours || 'Check hours');
-                // ✅ FIXED — same shareCode fix as ResortsPage.jsx's
+                // ✅ FIXED, same shareCode fix as ResortsPage.jsx's
                 // equivalent.
                 const slugify = (str) => (str || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
                 const handleOpen = async (e) => {
@@ -326,7 +326,7 @@ export default function RestaurantsPage() {
                             <MapPin size={12} className="text-cyan-400 flex-shrink-0" />
                             <span className="line-clamp-1">{r.area ? `${r.area}, ${r.location || r.city || ''}` : (r.address || r.location || r.city || 'Lagos')}</span>
                           </div>
-                          {/* ✅ NEW — only shows when the owner actually set one */}
+                          {/* ✅ NEW, only shows when the owner actually set one */}
                           {r.mapsLink && (
                             <a
                               href={r.mapsLink}

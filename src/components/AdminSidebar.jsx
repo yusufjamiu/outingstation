@@ -27,30 +27,30 @@ const GROUPS = [
       // ones this was built to help watch most closely.
       { icon: Film, label: 'Outings / Moments', path: '/admin/outings' },
       { icon: PartyPopper, label: 'Holiday greetings', path: '/admin/greetings' },
-      // ✅ NEW — surfaces bookings guests have reported an issue on.
+      // ✅ NEW, surfaces bookings guests have reported an issue on.
       // notify-dispute.js already emails admin the moment one comes in;
       // this is where admin actually works through the full list.
       { icon: AlertTriangle, label: 'Disputes', path: '/admin/disputes' },
-      // ✅ NEW — closes the loop with refund.js's lifecycle-check, which
+      // ✅ NEW, closes the loop with refund.js's lifecycle-check, which
       // now flags a booking payoutStatus: 'manual_pending' the moment
-      // it's confirmed and emails admin — this is where that list
+      // it's confirmed and emails admin, this is where that list
       // actually lives, with a "Mark as Paid" action once sent by hand.
-      // ✅ CHANGED label from "Payouts" to "Money" — this page now
+      // ✅ CHANGED label from "Payouts" to "Money", this page now
       // covers manual refunds too, not just payouts to owners (both are
       // fully manual for the same reason: pending Paystack Compliance
       // approval, plus genuine uncertainty on refund's settlement
       // behavior once tested for real).
       { icon: Banknote, label: 'Money', path: '/admin/payouts' },
-      // ✅ NEW — Tier 2 of the ride approval model. Sits right after
+      // ✅ NEW, Tier 2 of the ride approval model. Sits right after
       // Businesses since a Ride Provider agency's vehicles are the thing
       // that actually needs review after the agency itself is approved
-      // there — same relationship as Businesses → Place Claims below.
-  // ✅ REMOVED — Vehicle Verification (Car icon) no longer applies. Ride
-  // Provider vehicles have no per-vehicle admin review anymore — drivers
+      // there, same relationship as Businesses → Place Claims below.
+  // ✅ REMOVED, Vehicle Verification (Car icon) no longer applies. Ride
+  // Provider vehicles have no per-vehicle admin review anymore, drivers
   // aren't attached to a vehicle listing at all (assigned per booking
   // instead, see bookings/ in firestore.rules), and the agency itself is
   // the actual trust boundary, already covered by Businesses above.
-  // AdminRideVerification.jsx is now dead code — safe to delete that
+  // AdminRideVerification.jsx is now dead code, safe to delete that
   // file entirely once this route reference is removed.
       { icon: BadgeCheck, label: 'Place Claims', path: '/admin/place-claims' },
       { icon: FileText, label: 'Event Submissions', path: '/admin/event-submissions' },
@@ -78,7 +78,7 @@ const GROUPS = [
       { icon: Grid, label: 'Categories', path: '/admin/categories' },
       { icon: GraduationCap, label: 'Universities', path: '/admin/universities' },
       { icon: Siren, label: 'Essential Services', path: '/admin/essential-services' },
-      // ✅ NEW — Outings background music library, same admin-curated
+      // ✅ NEW, Outings background music library, same admin-curated
       // reference-data nature as Categories/Universities/Essential Services.
       { icon: Music, label: 'Music Tracks', path: '/admin/music-tracks' },
     ],

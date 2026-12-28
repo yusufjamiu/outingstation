@@ -5,7 +5,7 @@ import { AdminSidebar } from '../../components/AdminSidebar';
 import { collection, getDocs, deleteDoc, doc, updateDoc, addDoc, query, where, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
 
-// ✅ NEW — same Nigerian states list used across the app (mobile city
+// ✅ NEW, same Nigerian states list used across the app (mobile city
 // pickers, marketplace city filter, etc.), with "All Cities" prepended
 // since this one drives a filter rather than a required field.
 const NIGERIAN_CITIES = [
@@ -27,7 +27,7 @@ export default function AdminPlaces() {
   const [filterStatus, setFilterStatus] = useState('All');
   // ✅ NEW
   const [filterCity, setFilterCity] = useState('All Cities');
-  // ✅ NEW — 'All' | 'mine' (owner's own) | 'others' (listed for someone else)
+  // ✅ NEW, 'All' | 'mine' (owner's own) | 'others' (listed for someone else)
   const [filterOwner, setFilterOwner] = useState('All');
 
   // Ownership claims waiting for review
@@ -168,7 +168,7 @@ export default function AdminPlaces() {
       filterType === 'All' || place.eventType === filterType;
     const matchesStatus =
       filterStatus === 'All' || place.status === filterStatus;
-    // ✅ NEW — matches the same "loose contains" approach the mobile
+    // ✅ NEW, matches the same "loose contains" approach the mobile
     // city filters use, so "FCT (Abuja)" still matches a place whose
     // location just says "Abuja".
     const matchesCity =
@@ -277,7 +277,7 @@ export default function AdminPlaces() {
               <option value="published">Published</option>
               <option value="draft">Draft</option>
             </select>
-            {/* ✅ NEW — owner filter */}
+            {/* ✅ NEW, owner filter */}
             <select
               value={filterOwner}
               onChange={(e) => setFilterOwner(e.target.value)}
@@ -287,7 +287,7 @@ export default function AdminPlaces() {
               <option value="others">Listed for someone else ({othersCount})</option>
               <option value="mine">Owner's own</option>
             </select>
-            {/* ✅ NEW — city filter */}
+            {/* ✅ NEW, city filter */}
             <select
               value={filterCity}
               onChange={(e) => setFilterCity(e.target.value)}
@@ -400,21 +400,21 @@ export default function AdminPlaces() {
                           </span>
                         </td>
                         <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">
-                          {place.category || '—'}
+                          {place.category || '-'}
                         </td>
                         <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">
-                          {place.campusSubCategory || '—'}
+                          {place.campusSubCategory || '-'}
                         </td>
                         <td className="px-4 py-3">
                           <span className="text-xs text-gray-600 flex items-center gap-1 whitespace-nowrap">
                             <MapPin size={11} className="text-cyan-500" />
-                            {place.location || '—'}
+                            {place.location || '-'}
                           </span>
                         </td>
                         <td className="px-4 py-3 text-xs text-gray-600 whitespace-nowrap">
                           {place.openingTime && place.closingTime
                             ? `${place.openingTime} - ${place.closingTime}`
-                            : '—'}
+                            : '-'}
                         </td>
                         <td className="px-4 py-3">
                           <span className={`text-xs px-2.5 py-1 rounded-full font-medium whitespace-nowrap ${

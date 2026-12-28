@@ -11,7 +11,7 @@ import Event from './../assets/event.jpg';
 import Connectwithpeople from './../assets/Connectwithpeople.JPG';
 import GetNotified from './../assets/GetNotified.JPG';
 
-// ✅ NEW — same list used everywhere else city is collected (SignupPage,
+// ✅ NEW, same list used everywhere else city is collected (SignupPage,
 // Settings, BecomeABusinessPage). Needed here now because Google login
 // can create a brand-new account just as easily as Google signup can.
 const NIGERIAN_STATES = [
@@ -38,10 +38,10 @@ export default function LoginPage() {
   const [phConfirm, setPhConfirm] = useState(null);
   const navigate = useNavigate();
 
-  // ✅ NEW — Firebase's Google sign-in doesn't distinguish "login" from
+  // ✅ NEW, Firebase's Google sign-in doesn't distinguish "login" from
   // "signup": tapping this button with no existing account silently
   // creates one (via AuthContext's ensureUserDocument), with an empty
-  // city and no phone collected at all — unlike SignupPage.jsx's Google
+  // city and no phone collected at all, unlike SignupPage.jsx's Google
   // button, which already handles this case. This screen now does too.
   const [showOnboardingModal, setShowOnboardingModal] = useState(false);
   const [onboardingUserId, setOnboardingUserId] = useState(null);
@@ -93,7 +93,7 @@ export default function LoginPage() {
     return null;
   };
 
-  // ✅ Create welcome notification — same as SignupPage.jsx, since a new
+  // ✅ Create welcome notification, same as SignupPage.jsx, since a new
   // account created via this button never went through that flow otherwise
   const createWelcomeNotification = async (userId) => {
     try {
@@ -209,7 +209,7 @@ export default function LoginPage() {
     }
   };
 
-  // ✅ Save phone + city from the onboarding modal — same pattern as
+  // ✅ Save phone + city from the onboarding modal, same pattern as
   // SignupPage.jsx's savePhoneNumber
   const saveOnboardingInfo = async () => {
     const phoneValidationError = validatePhone(phoneNumber);
@@ -431,7 +431,7 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* ✅ NEW — Onboarding modal for accounts created via this Google
+      {/* ✅ NEW, Onboarding modal for accounts created via this Google
           button (Firebase doesn't distinguish login from signup) */}
       {showOnboardingModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">

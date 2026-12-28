@@ -52,8 +52,8 @@ export default function AdminAmbassadorPayouts() {
   };
 
   // Applies a status ('paid' or 'rejected') to whichever cycle the
-  // request belongs to — the live one or an already-archived one in
-  // cycleHistory — without touching any other cycle's data.
+  // request belongs to, the live one or an already-archived one in
+  // cycleHistory, without touching any other cycle's data.
   const applyStatusToCycle = async (request, status) => {
     const earningsRef = doc(db, 'ambassadorEarnings', request.ambassadorId);
     const userRef = doc(db, 'users', request.ambassadorId);
@@ -69,11 +69,11 @@ export default function AdminAmbassadorPayouts() {
       requestCycleStartMs === userCycleStartMs;
 
     if (isStillLiveCycle) {
-      // Cycle hasn't rolled over yet — flip the live status flag the
+      // Cycle hasn't rolled over yet, flip the live status flag the
       // ambassador's earnings page reads directly.
       await updateDoc(earningsRef, { cyclePaymentStatus: status === 'rejected' ? 'none' : status });
     } else {
-      // Cycle already closed into history — patch that entry only.
+      // Cycle already closed into history, patch that entry only.
       const cycleHistory = earningsData.cycleHistory || [];
       const updatedHistory = cycleHistory.map(cycle => {
         const cycleStartMs = cycle.cycleStart?.toDate?.().getTime();
@@ -98,7 +98,7 @@ export default function AdminAmbassadorPayouts() {
 
       await applyStatusToCycle(request, 'paid');
 
-      // totalPaidOut is a lifetime running total — always safe to
+      // totalPaidOut is a lifetime running total, always safe to
       // increment regardless of which cycle this belongs to.
       await updateDoc(doc(db, 'ambassadorEarnings', request.ambassadorId), {
         totalPaidOut: increment(request.amount),
@@ -162,7 +162,7 @@ export default function AdminAmbassadorPayouts() {
   };
 
   const formatDate = (ts) => {
-    if (!ts) return '—';
+    if (!ts) return '-';
     const d = ts.toDate ? ts.toDate() : new Date(ts);
     return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   };
@@ -261,9 +261,9 @@ export default function AdminAmbassadorPayouts() {
 
                           {/* Bank details */}
                           <div className="mt-3 bg-gray-50 rounded-lg p-3 text-xs space-y-1">
-                            <p className="text-gray-600">Bank: <strong>{request.bankName || '—'}</strong></p>
-                            <p className="text-gray-600">Account: <strong className="font-mono">{request.accountNumber || '—'}</strong></p>
-                            <p className="text-gray-600">Name: <strong>{request.accountName || '—'}</strong></p>
+                            <p className="text-gray-600">Bank: <strong>{request.bankName || '-'}</strong></p>
+                            <p className="text-gray-600">Account: <strong className="font-mono">{request.accountNumber || '-'}</strong></p>
+                            <p className="text-gray-600">Name: <strong>{request.accountName || '-'}</strong></p>
                           </div>
                         </div>
 

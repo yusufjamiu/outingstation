@@ -27,7 +27,7 @@ const NUDGE_MESSAGES = [
   "Chill spot? Date night? I got you 😌",
 ];
 
-// ✅ CHANGED — now matches the app's icon+color starter cards, including
+// ✅ CHANGED, now matches the app's icon+color starter cards, including
 // the Emergency option, instead of the old plain pill buttons.
 const STARTERS = [
   { icon: Siren,          color: '#DC2626', label: 'I need emergency help' },
@@ -38,16 +38,16 @@ const STARTERS = [
   { icon: Heart,          color: '#C98BE0', label: 'Chill spot for a date' },
 ];
 
-// ✅ CHANGED — added 'Resort'. Resorts registered as businesses (via
+// ✅ CHANGED, added 'Resort'. Resorts registered as businesses (via
 // OSB, not admin-added place-events) were previously invisible to the
-// AI entirely — this list controls which businessTypes get pulled in
+// AI entirely, this list controls which businessTypes get pulled in
 // as "services" at all, and Resort was missing from it.
 const SERVICE_TYPES = [
   'Event Hall', 'DJ', 'MC', 'Caterer', 'Decorator', 'Photographer',
   'Musician', 'Rentals', 'Security', 'Restaurant', 'Resort',
 ];
 
-// ✅ CHANGED — added 'Arts & Crafts' and 'Books & Stationery', which
+// ✅ CHANGED, added 'Arts & Crafts' and 'Books & Stationery', which
 // exist as real Marketplace categories in the app but were never added
 // here, so vendors under them were invisible to the AI even though they
 // show up fine in the Marketplace tab.
@@ -71,7 +71,7 @@ function hoursUntilReset(resetAt) {
   return Math.max(1, Math.ceil(diff / (60 * 60 * 1000)));
 }
 
-// ✅ NEW — matches the app's _timeGreeting()
+// ✅ NEW, matches the app's _timeGreeting()
 function timeGreeting() {
   const hour = new Date().getHours();
   if (hour < 12) return 'Good morning';
@@ -80,11 +80,11 @@ function timeGreeting() {
 }
 
 // ── Preloaded catalog cache ───────────────────────────────────────────────
-// ✅ NEW — mirrors _OutingAICatalogCache in the Flutter app. Kicks off all
+// ✅ NEW, mirrors _OutingAICatalogCache in the Flutter app. Kicks off all
 // catalog fetches (events, vendors, services, marketplace, essential
 // services, rides, shortlets, experiences, universities) once, cached at
 // module scope so re-opening the widget doesn't refetch. User-specific
-// data (name, city, credits, prompts, tickets) is NOT cached here — that
+// data (name, city, credits, prompts, tickets) is NOT cached here, that
 // still loads fresh on every open in loadData(), same as before.
 const catalogCache = {
   loaded: false,
@@ -114,10 +114,10 @@ async function fetchAllCatalog(userCity) {
 
     catalogCache.events = allDocs
       .filter(e => e.status === 'published')
-      // ✅ NEW — private events (unlisted/invite-only/code-gated) were
+      // ✅ NEW, private events (unlisted/invite-only/code-gated) were
       // never excluded from the AI's catalog at all. That means the AI
       // could recommend a private wedding or invite-only gathering to
-      // literally any stranger who asked it a relevant question —
+      // literally any stranger who asked it a relevant question,
       // arguably the most severe version of this gap, since it's an
       // active recommendation rather than a passive listing someone
       // might stumble across browsing. `|| 'public'` keeps every event
@@ -152,12 +152,12 @@ async function fetchAllCatalog(userCity) {
           price = 'low'; priceLabel = 'Ticketed';
         }
 
-        // ✅ NEW — makes the "Free" label distinguish walk-in-free from
+        // ✅ NEW, makes the "Free" label distinguish walk-in-free from
         // registration-required-free right in the card, ahead of what the
         // AI says in its reply. Doesn't change price/priceNaira/budget
-        // logic at all — purely a display tweak layered on top.
+        // logic at all, purely a display tweak layered on top.
         if (e.ticketingOption === 'free_registration') {
-          priceLabel = 'Free — Registration Required';
+          priceLabel = 'Free · Registration Required';
         }
 
         return {
@@ -170,7 +170,7 @@ async function fetchAllCatalog(userCity) {
           university: e.university || '',
           imageUrl: e.imageUrl || (Array.isArray(e.images) && e.images[0]) || '',
           mapLocation: e.mapLocation || '',
-          // ✅ NEW — passed through so /api/ai-recommend can tell a walk-in
+          // ✅ NEW, passed through so /api/ai-recommend can tell a walk-in
           // free event apart from a free event that requires registration
           // (and knows when a registration event is sold out).
           ticketingOption: e.ticketingOption || 'none',
@@ -247,7 +247,7 @@ async function fetchAllCatalog(userCity) {
         };
       });
 
-    // ✅ NEW — Rides category (Ride Provider), flattened per pricing tier
+    // ✅ NEW, Rides category (Ride Provider), flattened per pricing tier
     const rideDocs = allBiz.filter(b => b.businessType === 'Ride Provider');
     const flattenedRides = [];
     rideDocs.forEach(b => {
@@ -263,7 +263,7 @@ async function fetchAllCatalog(userCity) {
       } else {
         tiers.forEach((tier, i) => {
           flattenedRides.push({
-            id: `${b.id}#${i}`, title: `${tier.name || tier.tierName || 'Vehicle'} — ${businessName}`,
+            id: `${b.id}#${i}`, title: `${tier.name || tier.tierName || 'Vehicle'}, ${businessName}`,
             kind: 'ride', city: b.city || '', area: b.area || b.city || '',
             priceLabel: tier.price ? `₦${Number(tier.price).toLocaleString()}/day` : 'Contact for pricing',
             whatsapp, imageUrl: tier.imageUrl || logoUrl,
@@ -274,7 +274,7 @@ async function fetchAllCatalog(userCity) {
     catalogCache.rides = flattenedRides;
   } catch (e) { console.error('AI services/marketplace/rides preload error:', e); }
 
-  // ✅ NEW — Essential services (emergency lines)
+  // ✅ NEW, Essential services (emergency lines)
   try {
     const esSnap = await getDocs(collection(db, 'essential_services'));
     catalogCache.essentialServices = esSnap.docs.map(d => {
@@ -290,7 +290,7 @@ async function fetchAllCatalog(userCity) {
     });
   } catch (e) { console.error('AI essential services preload error:', e); }
 
-  // ✅ NEW — Shortlets (top-level `shortlets` collection). Was completely
+  // ✅ NEW, Shortlets (top-level `shortlets` collection). Was completely
   // absent from the AI's catalog before this change.
   try {
     const shortletSnap = await getDocs(collection(db, 'shortlets'));
@@ -309,7 +309,7 @@ async function fetchAllCatalog(userCity) {
         ].filter(Boolean).join(' · ');
         return {
           id: d.id, title: s.title || 'Shortlet', kind: 'shortlet',
-          desc: [statsBits, s.description || ''].filter(Boolean).join(' — '),
+          desc: [statsBits, s.description || ''].filter(Boolean).join(', '),
           city: s.city || '', area: s.area || '',
           priceLabel: `₦${Number(price).toLocaleString()}${suffix}`,
           priceFrom: price,
@@ -320,7 +320,7 @@ async function fetchAllCatalog(userCity) {
       });
   } catch (e) { console.error('AI shortlets preload error:', e); }
 
-  // ✅ NEW — Experiences (top-level `experiences` collection). Was
+  // ✅ NEW, Experiences (top-level `experiences` collection). Was
   // completely absent from the AI's catalog before this change.
   try {
     const expSnap = await getDocs(collection(db, 'experiences'));
@@ -389,12 +389,12 @@ export default function OutingStationAI() {
   const [uniNames, setUniNames] = useState([]);
   const [tickets, setTickets] = useState([]);
 
-  // ✅ NEW — scroll-down hint, mirrors _showScrollDownHint in the app
+  // ✅ NEW, scroll-down hint, mirrors _showScrollDownHint in the app
   const [showScrollDownHint, setShowScrollDownHint] = useState(false);
 
   const scrollBoxRef = useRef(null);
   const inputRef  = useRef(null);
-  // ✅ NEW — every message gets a ref so we can scroll to ITS top,
+  // ✅ NEW, every message gets a ref so we can scroll to ITS top,
   // mirroring the app's per-message GlobalKey + _scrollToMessageTop.
   const messageRefs = useRef({});
 
@@ -451,7 +451,7 @@ export default function OutingStationAI() {
     return unsub;
   }, []);
 
-  // ✅ NEW — kick off the catalog preload as soon as the component mounts
+  // ✅ NEW, kick off the catalog preload as soon as the component mounts
   // (mirrors OutingAIFab.initState calling _preloadAIData), not only when
   // the chat sheet is opened. Uses whatever city is known at mount time;
   // loadData() below re-preloads with the confirmed city if it differs.
@@ -474,7 +474,7 @@ export default function OutingStationAI() {
     if (open && !dataLoaded) loadData();
   }, [open]);
 
-  // ✅ NEW — scroll listener toggles the "more below" hint, mirrors _onScroll
+  // ✅ NEW, scroll listener toggles the "more below" hint, mirrors _onScroll
   useEffect(() => {
     const el = scrollBoxRef.current;
     if (!el) return;
@@ -486,7 +486,7 @@ export default function OutingStationAI() {
     return () => el.removeEventListener('scroll', onScroll);
   }, [open, dataLoaded]);
 
-  // ✅ CHANGED — scrolls the TOP of the newest message into view instead of
+  // ✅ CHANGED, scrolls the TOP of the newest message into view instead of
   // jumping to the bottom of the whole list, mirroring _scrollToMessageTop.
   function scrollToMessageTop(msgId) {
     const attempt = () => {
@@ -515,10 +515,10 @@ export default function OutingStationAI() {
           setAiPromptsToday(promptsToday); setAiPromptsResetAt(resetAt);
         }
         try {
-          // ✅ NEW — two lookups merged together:
-          // 1. Tickets already linked to this account (userId match) — the
+          // ✅ NEW, two lookups merged together:
+          // 1. Tickets already linked to this account (userId match), the
           //    normal case for anything bought/registered while logged in.
-          // 2. Tickets registered as a GUEST using this same email — these
+          // 2. Tickets registered as a GUEST using this same email, these
           //    have userId: null (no account existed to link to at the
           //    time), so they'd never show up under a userId-only lookup
           //    even after the person logs in later with that same email.
@@ -547,7 +547,7 @@ export default function OutingStationAI() {
       } catch (e) { console.error('AI user load error:', e); }
     }
 
-    // ✅ CHANGED — awaits the (usually already-finished) catalog cache
+    // ✅ CHANGED, awaits the (usually already-finished) catalog cache
     // instead of re-fetching everything cold. Re-preloads if the confirmed
     // city differs from whatever the mount-time guess used.
     await preloadCatalog(city);
@@ -566,7 +566,7 @@ export default function OutingStationAI() {
     const firstName = name.split(' ')[0];
     const cityStr   = city ? ` in ${city.split(',')[0]}` : '';
     const greeting  = firstName
-      ? `Hi ${firstName} 👋 I'm Outing AI. What are you looking for${cityStr} — events, places, halls, campus vibes?`
+      ? `Hi ${firstName} 👋 I'm Outing AI. What are you looking for${cityStr}, events, places, halls, campus vibes?`
       : `Hi 👋 I'm Outing AI. Tell me what you're looking for and I'll find the perfect match.`;
     setMessages([{ id: 'greeting', from: 'ai', text: greeting }]);
   }
@@ -621,7 +621,7 @@ export default function OutingStationAI() {
     setMessages(prev => [...prev, { id: userMsgId, from: 'user', text }]);
     setLoading(true);
     if (!user) setGuestQueryUsed(true);
-    scrollToMessageTop(userMsgId); // ✅ CHANGED — was scroll-to-bottom via bottomRef
+    scrollToMessageTop(userMsgId); // ✅ CHANGED, was scroll-to-bottom via bottomRef
 
     const lower = text.toLowerCase();
 
@@ -638,7 +638,7 @@ export default function OutingStationAI() {
         const id = `ai-${Date.now()}`;
         setMessages(prev => [...prev, {
           id, from: 'ai', isPromptLimit: true,
-          text: `You've used your ${FREE_PROMPTS_PER_DAY} free prompts for today 😊\n\nTo get more prompts:\n• 👥 Refer a friend — earn ₦300 credits\n• 🎉 List an event — earn credits on approval\n• 📍 List a place — earn credits on approval\n\nOr wait ${hoursLeft} hour${hoursLeft !== 1 ? 's' : ''} for your free prompts to reset.`,
+          text: `You've used your ${FREE_PROMPTS_PER_DAY} free prompts for today 😊\n\nTo get more prompts:\n• 👥 Refer a friend, earn ₦300 credits\n• 🎉 List an event, earn credits on approval\n• 📍 List a place, earn credits on approval\n\nOr wait ${hoursLeft} hour${hoursLeft !== 1 ? 's' : ''} for your free prompts to reset.`,
         }]);
         setLoading(false);
         scrollToMessageTop(id);
@@ -797,7 +797,7 @@ export default function OutingStationAI() {
   const freePromptsLeft = getFreePromptsLeft();
   const inputLocked     = !user && guestQueryUsed;
   const hintText = !user
-    ? 'Try a question — 1 free search'
+    ? 'Try a question, 1 free search'
     : freePromptsLeft > 0
     ? `Type what you're looking for… (${freePromptsLeft} free left)`
     : `₦${CREDIT_COST} credits per prompt`;
@@ -830,7 +830,7 @@ export default function OutingStationAI() {
           </div>
         )}
 
-        {/* ✅ CHANGED — pulsing ring now matches the app's animated cyan ring + gradient circle */}
+        {/* ✅ CHANGED, pulsing ring now matches the app's animated cyan ring + gradient circle */}
         <button
           onClick={() => { if (fabDrag.current.moved && Date.now() - (fabDrag.current.upAt || 0) < 400) return; fabDrag.current.moved = false; openChat(); }}
           onPointerDown={onFabDown}
@@ -861,7 +861,7 @@ export default function OutingStationAI() {
             flex flex-col overflow-hidden
             h-[88dvh] md:h-[600px]
           ">
-            {/* ✅ CHANGED — dark navy gradient header, matching the app exactly */}
+            {/* ✅ CHANGED, dark navy gradient header, matching the app exactly */}
             <div
               className="px-4 py-4 flex items-center gap-3 flex-shrink-0 rounded-t-3xl md:rounded-t-2xl"
               style={{ background: 'linear-gradient(135deg, #182e38, #0d1e26)' }}
@@ -890,7 +890,7 @@ export default function OutingStationAI() {
                 <div className="w-6 h-6 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin" />
               </div>
             ) : showStarters ? (
-              // ✅ NEW — empty-state greeting + icon starter cards, matching the app's _buildEmptyState
+              // ✅ NEW, empty-state greeting + icon starter cards, matching the app's _buildEmptyState
               <div className="flex-1 overflow-y-auto px-5 py-4">
                 <p className="text-sm text-[#6a8e9b] font-medium">
                   {firstName ? `${timeGreeting()}, ${firstName}` : timeGreeting()}
@@ -918,7 +918,7 @@ export default function OutingStationAI() {
                 </div>
               </div>
             ) : (
-              // ✅ NEW — Stack-equivalent wrapper so the scroll-down hint can float over the list
+              // ✅ NEW, Stack-equivalent wrapper so the scroll-down hint can float over the list
               <div className="flex-1 relative overflow-hidden">
                 <div ref={scrollBoxRef} className="h-full overflow-y-auto p-3 space-y-3">
                   {messages.map((m) => (
@@ -981,11 +981,11 @@ export default function OutingStationAI() {
                           ? `${freePromptsLeft} free prompt${freePromptsLeft !== 1 ? 's' : ''} left today`
                           : totalCredits >= CREDIT_COST
                           ? `₦${CREDIT_COST} credits per prompt · ₦${totalCredits.toLocaleString()} available`
-                          : `No credits — resets in ${hoursUntilReset(aiPromptsResetAt)}hrs`}
+                          : `No credits, resets in ${hoursUntilReset(aiPromptsResetAt)}hrs`}
                       </span>
                     ) : (
                       <span className="text-[10px] text-slate-400">
-                        Guest preview — <a href="/login" className="text-cyan-500 font-semibold">login</a> for unlimited access
+                        Guest preview, <a href="/login" className="text-cyan-500 font-semibold">login</a> for unlimited access
                       </span>
                     )}
                   </div>
@@ -1100,13 +1100,13 @@ function ResultCard({ r, reason }) {
   const isEssential = r.kind === 'essentialService';
   const isShortlet = r.kind === 'shortlet';       // ✅ NEW
   const isExperience = r.kind === 'experience';   // ✅ NEW
-  // ✅ CHANGED — shortlets and experiences added to the "contact via
+  // ✅ CHANGED, shortlets and experiences added to the "contact via
   // WhatsApp" bucket, since they're booked the same way (message the
   // host/agency directly) rather than via a "View Details" event page.
   const hasContactAction = isVendor || isService || isMarketplace || isRide || isShortlet || isExperience;
   const url = eventUrl(r);
 
-  // ✅ NEW — flags a free-registration event so the card can badge it
+  // ✅ NEW, flags a free-registration event so the card can badge it
   const isFreeRegistration = r.ticketingOption === 'free_registration';
   const spotsLeft = (isFreeRegistration && typeof r.ticketsAvailable === 'number')
     ? Math.max(0, r.ticketsAvailable - (r.ticketsSold || 0))
@@ -1132,7 +1132,7 @@ function ResultCard({ r, reason }) {
     : isStandEvent ? '🎪'
     : r.kind === 'place' ? '📍' : '🎉';
 
-  // ✅ NEW — essential services get Call + WhatsApp buttons per phone line,
+  // ✅ NEW, essential services get Call + WhatsApp buttons per phone line,
   // matching the app's dedicated essential-service card layout.
   if (isEssential) {
     return (
@@ -1179,7 +1179,7 @@ function ResultCard({ r, reason }) {
           {r.area && <span className="flex items-center gap-0.5"><MapPin size={11} />{r.area}</span>}
           <span>{isStandEvent ? r.standPriceRange : r.priceLabel}</span>
         </div>
-        {/* ✅ NEW — small badge calling out registration + remaining spots,
+        {/* ✅ NEW, small badge calling out registration + remaining spots,
             so it's visible on the card itself, not just in the AI's reply text */}
         {isFreeRegistration && (
           <div className="bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5 mb-2">

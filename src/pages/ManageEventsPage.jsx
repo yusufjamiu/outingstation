@@ -32,7 +32,7 @@ export default function ManageEventsPage() {
 
       // ✅ Fallback: events submitted while logged OUT (createdBy stayed as the
       // 'admin_approved' placeholder), matched instead by the organizer email
-      // used on the submission. Read-only — no claiming/writing needed here.
+      // used on the submission. Read-only, no claiming/writing needed here.
       let byEmail = [];
       if (currentUser.email) {
         const byEmailSnap = await getDocs(query(
@@ -61,7 +61,7 @@ export default function ManageEventsPage() {
         <div className="mb-6">
           <p className="text-xs text-cyan-600 font-bold uppercase tracking-wider">Business</p>
           <h1 className="text-2xl font-black text-gray-900">Manage Events</h1>
-          <p className="text-sm text-gray-500 mt-1">Your ticketed events, ticket sales, and vendor stands — all in one place.</p>
+          <p className="text-sm text-gray-500 mt-1">Your ticketed events, ticket sales, and vendor stands, all in one place.</p>
         </div>
 
         {loading ? (

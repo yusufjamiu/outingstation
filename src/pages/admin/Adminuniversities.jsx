@@ -87,7 +87,7 @@ export default function AdminUniversities() {
     }
   };
 
-  // ✅ NEW — acronym added (e.g. "UNILAG", "UI", "OAU"). Required so it's
+  // ✅ NEW, acronym added (e.g. "UNILAG", "UI", "OAU"). Required so it's
   // always available for Home's student nav chip and the signup/settings
   // university pickers, which display the acronym rather than the full name.
   const [formData, setFormData] = useState({
@@ -230,7 +230,7 @@ export default function AdminUniversities() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // ✅ NEW — acronym is required, same as name/location/slug.
+    // ✅ NEW, acronym is required, same as name/location/slug.
     if (!formData.acronym.trim()) {
       alert('Please enter an acronym (e.g. UNILAG, OAU, UI).');
       return;
@@ -312,7 +312,7 @@ export default function AdminUniversities() {
                     </div>
                   )}
 
-                  {/* ✅ NEW — acronym badge, top-left, so it's visible at a
+                  {/* ✅ NEW, acronym badge, top-left, so it's visible at a
                       glance in the grid without opening the edit modal */}
                   {uni.acronym && (
                     <div className="absolute top-2 left-2 px-3 py-1 bg-cyan-500 text-white text-xs font-bold rounded-full shadow">
@@ -524,7 +524,7 @@ export default function AdminUniversities() {
                 />
               </div>
 
-              {/* ✅ NEW — Acronym field, required. Uppercased on save so
+              {/* ✅ NEW, Acronym field, required. Uppercased on save so
                   it's consistent everywhere it's displayed (Home chip,
                   signup/settings dropdowns). */}
               <div>

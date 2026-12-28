@@ -129,7 +129,7 @@ const FeaturedEvents = () => {
           </p>
         </div>
 
-        {/* Loading — Skeleton */}
+        {/* Loading, Skeleton */}
         {loading && (
           <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
             {[...Array(8)].map((_, i) => (
@@ -138,7 +138,7 @@ const FeaturedEvents = () => {
           </div>
         )}
 
-        {/* Loaded — Events or Empty */}
+        {/* Loaded, Events or Empty */}
         {!loading && (
           <>
             {events.length > 0 ? (

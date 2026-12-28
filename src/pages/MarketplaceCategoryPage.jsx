@@ -26,7 +26,7 @@ function getPackages(biz) {
     : (biz.hourlyPackages || []).map(p => ({ name: `${p.hours} hrs`, price: p.price, image: null, description: p.description }));
 }
 
-// ✅ FIXED — was showing a package's photo instead of the shop's own logo.
+// ✅ FIXED, was showing a package's photo instead of the shop's own logo.
 // Priority reversed: shop's actual logo comes first now, package image
 // only as a fallback when there's no logo at all.
 function BusinessCard({ biz, onOpen }) {
@@ -82,8 +82,8 @@ function BusinessCard({ biz, onOpen }) {
   );
 }
 
-// ✅ NEW — shop detail modal. This is what "clicking a shop" now actually
-// opens — full info plus every package listed under it.
+// ✅ NEW, shop detail modal. This is what "clicking a shop" now actually
+// opens, full info plus every package listed under it.
 function ShopDetailModal({ biz, onClose, onOpenPackage }) {
   const packages = getPackages(biz);
   const whatsapp = (biz.whatsappNumber || '').replace(/[^0-9]/g, '');
@@ -147,10 +147,10 @@ function ShopDetailModal({ biz, onClose, onOpenPackage }) {
   );
 }
 
-// ✅ NEW — focused single-package view, matching mobile exactly: just
+// ✅ NEW, focused single-package view, matching mobile exactly: just
 // that one package's image, price, description, and a WhatsApp button
 // pre-filled mentioning the package by name.
-// ✅ NEW — simple full-screen lightbox, opened by clicking any package
+// ✅ NEW, simple full-screen lightbox, opened by clicking any package
 // image. Same idea as mobile's InteractiveViewer, just a click-to-close
 // overlay since browsers already support native pinch/scroll zoom.
 function ImageLightbox({ url, onClose }) {
@@ -263,7 +263,7 @@ export default function MarketplaceCategoryPage() {
   };
   filtered.sort((a, b) => tickRank(b) - tickRank(a));
 
-  // ✅ NEW — flattened package list across every filtered business, for
+  // ✅ NEW, flattened package list across every filtered business, for
   // the standalone Browse Packages section. Was completely missing before.
   const allPackages = filtered.flatMap(biz =>
     getPackages(biz).map(pkg => ({ biz, pkg }))
@@ -335,7 +335,7 @@ export default function MarketplaceCategoryPage() {
               {filtered.map(biz => <BusinessCard key={biz.id} biz={biz} onOpen={setSelectedShop} />)}
             </div>
 
-            {/* ✅ NEW — Browse Packages section. Was entirely missing before. */}
+            {/* ✅ NEW, Browse Packages section. Was entirely missing before. */}
             {allPackages.length > 0 && (
               <div className="mt-12">
                 <p className="text-xs text-cyan-600 font-bold uppercase tracking-wider mb-1">Browse Packages</p>

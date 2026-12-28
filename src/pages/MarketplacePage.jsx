@@ -4,7 +4,7 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { PawPrint, Gift, ShoppingBasket, Cake, CupSoda, Shirt, Scissors, SprayCan, Watch, Gem, Wrench, ShoppingBag, Briefcase } from 'lucide-react';
 
-// ✅ REORDERED — grouped by theme instead of insertion order: fashion &
+// ✅ REORDERED, grouped by theme instead of insertion order: fashion &
 // wearables together, then food together, then utility categories last.
 export const MARKETPLACE_SECTIONS = [
   { type: 'Tailor', slug: 'tailor', label: 'Tailors', icon: Scissors },
@@ -32,7 +32,7 @@ export default function MarketplacePage() {
         <div className="mb-8 text-center">
           <p className="text-xs text-cyan-600 font-bold uppercase tracking-wider">Discover</p>
           <h1 className="text-2xl md:text-3xl font-black text-gray-900 mb-2">Marketplace</h1>
-          <p className="text-sm text-gray-500">Buy or book directly — pick a category to browse.</p>
+          <p className="text-sm text-gray-500">Buy or book directly, pick a category to browse.</p>
         </div>
 
         <div className="grid grid-cols-3 md:grid-cols-3 gap-3 md:gap-4 max-w-4xl mx-auto">

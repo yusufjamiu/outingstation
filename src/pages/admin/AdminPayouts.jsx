@@ -13,9 +13,9 @@ import { Wallet, MapPin, Car, CheckCircle2 } from 'lucide-react';
 //   account shown, then press "Mark as Paid".
 // - REFUNDS: send the guest's refund by bank transfer to the account the
 //   guest typed in when cancelling, then press "Mark as Refunded".
-//   (Nothing updates this automatically — Paystack isn't involved.)
+//   (Nothing updates this automatically, Paystack isn't involved.)
 // - A refund created from an admin dispute decision has no bank details,
-//   because the guest never saw the cancel form — email the guest and ask.
+//   because the guest never saw the cancel form, email the guest and ask.
 // - "Payout already sent" refunds (manual_reconciliation) mean the owner
 //   was already paid before the guest cancelled: recover the money from
 //   the owner, refund the guest, then mark it refunded.
@@ -39,13 +39,13 @@ export default function AdminPayouts() {
           .filter(b => b.payoutStatus === 'manual_pending' || b.payoutStatus === 'paid_out')
           .sort((a, b) => (b.payoutMarkedAt?.seconds || 0) - (a.payoutMarkedAt?.seconds || 0));
 
-        // ✅ NEW — closes the "only shows bank NAME, not the account
+        // ✅ NEW, closes the "only shows bank NAME, not the account
         // number" gap. Unlike a refund (which goes back to the guest's
-        // original payment method automatically — nothing to look up),
+        // original payment method automatically, nothing to look up),
         // a payout genuinely needs admin to see the owner's actual
         // account number to send it manually. Fetched from the SAME
         // businesses/ doc osb_profile_screen.dart's Payout section
-        // already writes bankAccountNumber/bankName/accountName to —
+        // already writes bankAccountNumber/bankName/accountName to,
         // one fetch per unique agency, not per booking, to avoid
         // hitting Firestore once per row for agencies that appear
         // multiple times in this list.
@@ -56,15 +56,15 @@ export default function AdminPayouts() {
             const bizDoc = await getDoc(doc(db, 'businesses', agencyId));
             if (bizDoc.exists()) {
               const biz = { ...bizDoc.data(), ...(await getBusinessPrivate(agencyId)) };
-              // ✅ FIXED — was substituting the literal string 'Not set'
+              // ✅ FIXED, was substituting the literal string 'Not set'
               // as a stand-in VALUE whenever bankName/bankAccountNumber
               // were missing, which meant the object below was always
               // truthy (the business doc itself exists, even if its
-              // bank fields don't) — so the "No bank details on file"
+              // bank fields don't), so the "No bank details on file"
               // warning never actually triggered, and the card showed
-              // "Not set — Not set" as if it were real data instead.
+              // "Not set, Not set" as if it were real data instead.
               // Now only populates this at all when BOTH fields
-              // genuinely have real values — otherwise leaves it
+              // genuinely have real values, otherwise leaves it
               // undefined, which correctly falls through to the warning.
               if (biz.bankName && biz.bankAccountNumber) {
                 agencyBankDetails[agencyId] = {
@@ -81,7 +81,7 @@ export default function AdminPayouts() {
 
         setBookings(list.map(b => ({ ...b, _bankDetails: agencyBankDetails[b.agencyId] || null })));
       } else {
-        // ✅ NEW — refunds. No single "== confirmed" filter to start
+        // ✅ NEW, refunds. No single "== confirmed" filter to start
         // from since a refund can happen on a booking at any
         // confirmation stage; filters directly on refundStatus instead.
         const snap = await getDocs(query(collection(db, 'bookings'), where('refundStatus', 'in', ['manual_pending', 'manual_reconciliation', 'refunded'])));
@@ -110,7 +110,7 @@ export default function AdminPayouts() {
   };
 
   // Refunds are sent by hand from your bank, so this button is the only
-  // way a refund is recorded as done — see the file-level comment.
+  // way a refund is recorded as done, see the file-level comment.
   const markRefundDone = async (bookingId) => {
     if (!window.confirm('Confirm you have ALREADY sent this refund to the guest by bank transfer? This cannot be undone from here.')) return;
     setActingId(bookingId);
@@ -131,7 +131,7 @@ export default function AdminPayouts() {
 
   // A refund is "owed" while it's waiting on you (manual_pending), or
   // while it's blocked because the owner was already paid
-  // (manual_reconciliation — needs sorting out with the owner first).
+  // (manual_reconciliation, needs sorting out with the owner first).
   const isOwed = (b) => isPayouts
     ? b.payoutStatus === 'manual_pending'
     : (b.refundStatus === 'manual_pending' || b.refundStatus === 'manual_reconciliation');
@@ -221,13 +221,13 @@ export default function AdminPayouts() {
 
                 {/* Refunds are sent by bank transfer to the account the
                     GUEST typed in when cancelling. A refund from an admin
-                    dispute decision has no details — email the guest. */}
+                    dispute decision has no details, email the guest. */}
                 {!isPayouts && (
                   <div className="mt-2 bg-gray-50 rounded-lg px-3 py-2">
                     {b.refundBankName && b.refundAccountNumber ? (
                       <>
                         <p className="text-xs text-gray-600">
-                          <span className="font-semibold text-gray-800">{b.refundBankName}</span> — {b.refundAccountNumber}
+                          <span className="font-semibold text-gray-800">{b.refundBankName}</span>, {b.refundAccountNumber}
                         </p>
                         {b.refundAccountName && (
                           <p className="text-xs text-gray-500 mt-0.5">{b.refundAccountName}</p>
@@ -253,7 +253,7 @@ export default function AdminPayouts() {
                   </div>
                 )}
 
-                {/* ✅ NEW — closes the "only shows bank name, not the
+                {/* ✅ NEW, closes the "only shows bank name, not the
                     account number" gap. Unlike a refund, a payout
                     genuinely needs the full account number visible so
                     admin can actually send it manually in Paystack. */}
@@ -272,7 +272,7 @@ export default function AdminPayouts() {
                     {b._bankDetails ? (
                       <>
                         <p className="text-xs text-gray-600">
-                          <span className="font-semibold text-gray-800">{b._bankDetails.bankName}</span> — {b._bankDetails.accountNumber}
+                          <span className="font-semibold text-gray-800">{b._bankDetails.bankName}</span>, {b._bankDetails.accountNumber}
                         </p>
                         {b._bankDetails.accountName && (
                           <p className="text-xs text-gray-500 mt-0.5">{b._bankDetails.accountName}</p>

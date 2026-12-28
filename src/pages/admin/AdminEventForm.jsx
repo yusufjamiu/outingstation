@@ -89,7 +89,7 @@ const OPPORTUNITY_TYPES = ['Internship', 'Scholarship', 'Competition', 'Career E
 const LOCATION_TYPES = ['On-site', 'Remote', 'International'];
 const OPPORTUNITY_CITIES = ['Lagos', 'Abuja', 'Ibadan', 'Port Harcourt', 'Others'];
 
-// ✅ NEW — same Nigerian states list used across the app (AdminPlaceForm,
+// ✅ NEW, same Nigerian states list used across the app (AdminPlaceForm,
 // mobile city pickers, marketplace city filter) so event locations are
 // stored consistently and become filterable instead of free text.
 const NIGERIAN_CITIES = [
@@ -100,7 +100,7 @@ const NIGERIAN_CITIES = [
   'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara',
 ];
 
-// ✅ NEW — existing events were saved with `location` as free text (e.g.
+// ✅ NEW, existing events were saved with `location` as free text (e.g.
 // "Lagos, Yaba") from before the city dropdown existed. A <select>'s
 // value only shows as selected on an exact match, so loading that raw
 // string straight into the dropdown left it blank when editing. This
@@ -116,7 +116,7 @@ const resolveCityAndAddress = (rawLocation, existingAddress) => {
     lower.includes(city.toLowerCase().replace(' (abuja)', ''))
   );
   if (!matchedCity) {
-    // No known city found in the legacy string at all — leave the
+    // No known city found in the legacy string at all, leave the
     // dropdown for the admin to set, but don't lose the old text.
     return { city: '', address: existingAddress || rawLocation };
   }
@@ -129,7 +129,7 @@ const resolveCityAndAddress = (rawLocation, existingAddress) => {
 };
 
 // ─── Day options for multi-day events (day-based tickets) ───────────────────
-// Returns [{ key: 'YYYY-MM-DD', label: 'Fri 25 Dec' }, ...] — empty unless the
+// Returns [{ key: 'YYYY-MM-DD', label: 'Fri 25 Dec' }, ...], empty unless the
 // event really spans 2–10 days. A tier with no validDays works on every day.
 function buildDayOptions(startDate, endDate) {
   if (!startDate || !endDate || startDate === endDate) return [];
@@ -231,14 +231,14 @@ function TicketTierBuilder({ tiers, onChange, dayOptions = [] }) {
                 className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-cyan-400 outline-none" />
             </div>
             <div className="col-span-2">
-              <label className="block text-xs font-medium text-gray-600 mb-1">Sale Ends <span className="text-gray-400">(optional — for Early Bird deadlines)</span></label>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Sale Ends <span className="text-gray-400">(optional, for Early Bird deadlines)</span></label>
               <input type="date" value={tier.saleEndDate}
                 onChange={(e) => updateTier(index, 'saleEndDate', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-cyan-400 outline-none" />
             </div>
             {dayOptions.length > 0 && (
               <div className="col-span-2">
-                <label className="block text-xs font-medium text-gray-600 mb-1">Valid on <span className="text-gray-400">(multi-day event — leave empty for all days)</span></label>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Valid on <span className="text-gray-400">(multi-day event, leave empty for all days)</span></label>
                 <div className="flex flex-wrap gap-2">
                   {dayOptions.map(d => {
                     const on = (tier.validDays || []).includes(d.key);
@@ -312,7 +312,7 @@ export default function AdminEventForm() {
     saleEndDate: '',
   }]);
 
-  // ✅ NEW — free registration state
+  // ✅ NEW, free registration state
   const [maxGroupSize, setMaxGroupSize] = useState(1);
   const [customQuestions, setCustomQuestions] = useState([]);
   const [social, setSocial] = useState(EMPTY_SOCIAL);
@@ -392,7 +392,7 @@ export default function AdminEventForm() {
             if (data.deadline instanceof Timestamp) formattedData.deadline = data.deadline.toDate().toISOString().split('T')[0];
             if (!formattedData.images) formattedData.images = [];
 
-            // ✅ NEW — resolve legacy free-text location into a valid
+            // ✅ NEW, resolve legacy free-text location into a valid
             // dropdown value (see resolveCityAndAddress above). Only
             // applies to non-opportunity events since opportunities use
             // their own OPPORTUNITY_CITIES list untouched.
@@ -425,7 +425,7 @@ export default function AdminEventForm() {
                 validDays: Array.isArray(t.validDays) ? t.validDays : [],
               })));
             }
-            // ✅ NEW — hydrate free registration config on edit
+            // ✅ NEW, hydrate free registration config on edit
             if (data.ticketingOption === 'free_registration') {
               setMaxGroupSize(data.maxGroupSize || 1);
               setCustomQuestions(data.customQuestions || []);
@@ -549,7 +549,7 @@ export default function AdminEventForm() {
       }
     }
     if (!isOpportunity && ticketingOption === 'external' && !externalTicketLink) { alert('Please enter an external ticket link'); return; }
-    // ✅ NEW — free registration validation
+    // ✅ NEW, free registration validation
     if (!isOpportunity && ticketingOption === 'free_registration') {
       if (!ticketsAvailable || parseInt(ticketsAvailable) <= 0) { alert('Please enter number of spots available'); return; }
       for (const q of customQuestions) {
@@ -578,7 +578,7 @@ export default function AdminEventForm() {
           }))
         : [];
 
-      // ✅ NEW — normalize custom questions for storage
+      // ✅ NEW, normalize custom questions for storage
       const questionsData = (ticketingOption === 'free_registration' || ticketingOption === 'outingstation')
         ? customQuestions.map((q, i) => ({
             id: q.id || `q_${i + 1}`,
@@ -627,7 +627,7 @@ export default function AdminEventForm() {
         externalTicketLink: !isOpportunity && ticketingOption === 'external' ? externalTicketLink : null,
         hasTicketTiers: !isOpportunity && useTicketTiers && ticketingOption === 'outingstation' && tiersData.length > 0,
         ticketTiers: tiersData,
-        // ✅ NEW — free registration fields
+        // ✅ NEW, free registration fields
         maxGroupSize: !isOpportunity && ticketingOption === 'free_registration' ? maxGroupSize : null,
         customQuestions: !isOpportunity && (ticketingOption === 'free_registration' || ticketingOption === 'outingstation') ? questionsData : [],
         campusSubCategory: formData.eventType === 'campus' && formData.subCategory === 'places'
@@ -719,7 +719,7 @@ export default function AdminEventForm() {
 
                   {!isOpportunity && (
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">WhatsApp Group Link <span className="text-gray-400 font-normal">(optional — shown only after registration or ticket purchase)</span></label>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">WhatsApp Group Link <span className="text-gray-400 font-normal">(optional, shown only after registration or ticket purchase)</span></label>
                       <input type="text" name="whatsappGroupLink" value={formData.whatsappGroupLink || ''} onChange={handleChange}
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-400 outline-none"
                         placeholder="https://chat.whatsapp.com/..." />
@@ -1031,7 +1031,7 @@ export default function AdminEventForm() {
                   </div>
                 )}
 
-                {/* ✅ NEW — Free Registration option */}
+                {/* ✅ NEW, Free Registration option */}
                 <div className="mb-3">
                   <label className="flex items-start gap-3 cursor-pointer p-4 border rounded-lg hover:bg-gray-50">
                     <input type="radio" name="ticketingOption" value="free_registration" checked={ticketingOption === 'free_registration'} onChange={(e) => setTicketingOption(e.target.value)} className="mt-1" />
@@ -1189,7 +1189,7 @@ export default function AdminEventForm() {
                       className="mt-1 w-4 h-4 accent-amber-500" />
                     <span className="text-sm text-amber-900">
                       <span className="font-semibold">I'm listing this for someone else</span>
-                      <span className="block text-xs text-amber-700">Not owned by us — the real owner can claim it later.</span>
+                      <span className="block text-xs text-amber-700">Not owned by us, the real owner can claim it later.</span>
                     </span>
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1201,7 +1201,7 @@ export default function AdminEventForm() {
                     {SOCIAL_FIELDS.map(({ key, label, hint }) => (
                       <input key={key} type="text" value={social[key] || ''}
                         onChange={(e) => setSocial(prev => ({ ...prev, [key]: e.target.value }))}
-                        placeholder={`${label} — ${hint}`}
+                        placeholder={`${label}, ${hint}`}
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-400 outline-none" />
                     ))}
                   </div>
@@ -1212,7 +1212,7 @@ export default function AdminEventForm() {
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900 mb-4">Location</h3>
                   <div className="space-y-4">
-                    {/* ✅ CHANGED — was a free-text "City (e.g. Lagos, Nigeria)"
+                    {/* ✅ CHANGED, was a free-text "City (e.g. Lagos, Nigeria)"
                     input. Now a dropdown of the same Nigerian states list
                     used across the app (matches AdminPlaceForm.jsx), so the
                     value is consistent and filterable. Street-level detail

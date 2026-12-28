@@ -257,7 +257,7 @@ const WebinarSection = () => {
                           </p>
                         )}
 
-                        {/* ✅ Join button — links to platform if available */}
+                        {/* ✅ Join button, links to platform if available */}
                         {webinar.joinLink ? (
                           <a
                             href={webinar.joinLink}

@@ -5,9 +5,9 @@ import { Store, Phone, Mail, User, Clock, CheckCircle, XCircle, Menu } from 'luc
 import { AdminSidebar } from '../../components/AdminSidebar';
 import toast from 'react-hot-toast';
 
-// ✅ NEW — review screen for placeClaims. Unlike Campus Vendor's instant
+// ✅ NEW, review screen for placeClaims. Unlike Campus Vendor's instant
 // claim, this REQUIRES admin approval before ownerId gets attached to the
-// events doc — a hall/resort is a higher-stakes claim than a campus stall,
+// events doc, a hall/resort is a higher-stakes claim than a campus stall,
 // since approving the wrong person hijacks a real business's existing
 // public listing.
 
@@ -43,10 +43,10 @@ export default function AdminPlaceClaims() {
         status: approve ? 'approved' : 'rejected',
       });
 
-      // ✅ FIXED — no longer just attaches ownerId and leaves the person to
+      // ✅ FIXED, no longer just attaches ownerId and leaves the person to
       // register again from scratch. Pulls the existing listing's own data
       // and auto-creates a real businesses doc, already approved (admin
-      // already vetted the claim itself) — same record every other
+      // already vetted the claim itself), same record every other
       // business uses, so verification (Gov ID/CAC upload) just works
       // immediately, no separate registration step.
       if (approve) {
@@ -74,7 +74,7 @@ export default function AdminPlaceClaims() {
       }
 
       setClaims(prev => prev.map(c => c.id === claim.id ? { ...c, status: approve ? 'approved' : 'rejected' } : c));
-      toast.success(approve ? '✅ Claim approved — business record created' : 'Claim rejected');
+      toast.success(approve ? '✅ Claim approved, business record created' : 'Claim rejected');
     } catch (err) {
       console.error(err);
       toast.error('Failed to update claim');
@@ -153,7 +153,7 @@ export default function AdminPlaceClaims() {
                         disabled={updatingId === claim.id}
                         className="flex-1 bg-cyan-500 hover:bg-cyan-600 text-white text-sm font-semibold py-2.5 rounded-xl disabled:opacity-50"
                       >
-                        Approve — Attach Owner
+                        Approve, Attach Owner
                       </button>
                       <button
                         onClick={() => handleDecision(claim, false)}

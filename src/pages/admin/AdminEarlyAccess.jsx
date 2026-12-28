@@ -91,7 +91,7 @@ export default function AdminEarlyAccess() {
     URL.revokeObjectURL(url);
   };
 
-  // ✅ Download as Excel (using HTML table trick — works without external library)
+  // ✅ Download as Excel (using HTML table trick, works without external library)
   const downloadExcel = () => {
     const headers = ['#', 'Email', 'Signed Up', 'Status'];
     const rows = subscribers.map((s, i) => [

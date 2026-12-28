@@ -107,9 +107,9 @@ export default function RewardsPage() {
           <p className="text-xs font-bold text-white/80 mb-2 uppercase tracking-wide">How to Earn More</p>
           <div className="space-y-2">
             {[
-              ['👥', `Refer a friend — earn ${creditAmount} per signup`],
-              ['🎉', 'List an event — earn credits on approval'],
-              ['📍', 'List a place — earn credits on approval'],
+              ['👥', `Refer a friend, earn ${creditAmount} per signup`],
+              ['🎉', 'List an event, earn credits on approval'],
+              ['📍', 'List a place, earn credits on approval'],
             ].map(([emoji, text]) => (
               <div key={text} className="flex items-center gap-2 text-xs text-white/80">
                 <span>{emoji}</span><span>{text}</span>

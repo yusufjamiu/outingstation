@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Calendar, MapPin, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 
 // ✅ FIX: this used to run its own getDocs(collection(db, 'events')) fetch,
-// completely separately from LandingPage's ticker — meaning every landing
+// completely separately from LandingPage's ticker, meaning every landing
 // page load read the entire events collection TWICE. Now the parent fetches
 // once and passes the already-filtered list down as `events`.
 export default function EventsCarousel({ events: rawEvents = [] }) {

@@ -13,7 +13,7 @@ import {
   Gift, ShoppingBasket, Cake, CupSoda, Palmtree, Scissors, SprayCan, Watch, Wrench, ShoppingBag,
 } from 'lucide-react';
 
-// ✅ Restructured into two real categories — Service Providers get hired by
+// ✅ Restructured into two real categories, Service Providers get hired by
 // planners (requests/quotes/bookings); Event Vendors rent stands from
 // organizers (apply/pay/manage stall). Values kept identical to what
 // PlanEventPage.jsx and OSBDashboard.jsx already key off of, except
@@ -147,9 +147,9 @@ export default function BecomeABusinessPage() {
   const [logoUrl, setLogoUrl] = useState('');
   const [photoUrls, setPhotoUrls] = useState([]); // 3 to 5 photos
   const [description, setDescription] = useState('');
-  const [city, setCity] = useState(''); // ✅ now populated from NIGERIAN_STATES — same field name, so nothing else that reads business.city breaks
+  const [city, setCity] = useState(''); // ✅ now populated from NIGERIAN_STATES, same field name, so nothing else that reads business.city breaks
   const [customCity, setCustomCity] = useState(''); // for "Others" reveal
-  const [area, setArea] = useState(''); // ✅ NEW — optional, e.g. Ikeja, Lekki, Ilorin
+  const [area, setArea] = useState(''); // ✅ NEW, optional, e.g. Ikeja, Lekki, Ilorin
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [pricingInfo, setPricingInfo] = useState('');
 
@@ -306,7 +306,7 @@ export default function BecomeABusinessPage() {
                 <label className="block text-sm font-bold text-gray-800 mb-1.5">Business Name <span className="text-red-500">*</span></label>
                 <StyledInput value={businessName} onChange={function (e) { setBusinessName(e.target.value); }} placeholder="e.g. Tomi's Events & Decor" />
               </div>
-              <p className="text-xs text-gray-400">You can add multiple businesses under this account later — this is just your first one.</p>
+              <p className="text-xs text-gray-400">You can add multiple businesses under this account later, this is just your first one.</p>
             </div>
           )}
 
@@ -324,7 +324,7 @@ export default function BecomeABusinessPage() {
                     <Briefcase size={18} className={businessCategory === 'Service Provider' ? 'text-cyan-600' : 'text-gray-400'} />
                     <span className={'text-sm font-bold ' + (businessCategory === 'Service Provider' ? 'text-cyan-700' : 'text-gray-800')}>Service Provider</span>
                   </div>
-                  <p className="text-xs text-gray-500">Gets hired by event planners — DJ, Caterer, Hall, Decorator, and more</p>
+                  <p className="text-xs text-gray-500">Gets hired by event planners, DJ, Caterer, Hall, Decorator, and more</p>
                 </button>
 
                 <button
@@ -336,7 +336,7 @@ export default function BecomeABusinessPage() {
                     <Store size={18} className={businessCategory === 'Event Vendor' ? 'text-cyan-600' : 'text-gray-400'} />
                     <span className={'text-sm font-bold ' + (businessCategory === 'Event Vendor' ? 'text-cyan-700' : 'text-gray-800')}>Event Vendor</span>
                   </div>
-                  <p className="text-xs text-gray-500">Rents a stand at events — Food, Fashion, Accessories, and more</p>
+                  <p className="text-xs text-gray-500">Rents a stand at events, Food, Fashion, Accessories, and more</p>
                 </button>
               </div>
 

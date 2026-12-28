@@ -358,7 +358,7 @@ export default function CampusPlacesPage() {
     setLoading(false);
   };
 
-  // ✅ Follow / unfollow — guests see login prompt
+  // ✅ Follow / unfollow, guests see login prompt
   const handleFollowUniversity = async (uniName) => {
     if (!currentUser) {
       setLoginPrompt({ action: 'follow', uniName });
@@ -400,7 +400,7 @@ export default function CampusPlacesPage() {
     }
   };
 
-  // ✅ Toggle like — guests see login prompt
+  // ✅ Toggle like, guests see login prompt
   const handleLike = async (e, vendor) => {
     e.stopPropagation();
     if (!currentUser) { setLoginPrompt({ action: 'like', vendor }); return; }
@@ -446,7 +446,7 @@ export default function CampusPlacesPage() {
     }
   };
 
-  // ✅ Report — guests see login prompt
+  // ✅ Report, guests see login prompt
   const handleReport = (e, vendor) => {
     e.stopPropagation();
     if (!currentUser) { setLoginPrompt({ action: 'report', vendor }); return; }
@@ -716,7 +716,7 @@ export default function CampusPlacesPage() {
                 </div>
               </div>
 
-              {/* ✅ Follow button — guests get login prompt */}
+              {/* ✅ Follow button, guests get login prompt */}
               {selectedUniversity !== 'All Universities' && (
                 <button
                   onClick={() => handleFollowUniversity(selectedUniversity)}

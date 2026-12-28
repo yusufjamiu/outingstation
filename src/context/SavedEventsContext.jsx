@@ -46,7 +46,7 @@ export function SavedEventsProvider({ children }) {
   // Toggle save/unsave event
   const toggleSaveEvent = async (eventId) => {
     if (!currentUser) {
-      // Not logged in — could redirect to login or show a prompt
+      // Not logged in, could redirect to login or show a prompt
       return false;
     }
 

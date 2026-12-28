@@ -9,7 +9,7 @@ export default function ManageLinkModal({ event, onClose }) {
     return null;
   }
 
-  // ✅ NEW — free registration flag, mirrors the pattern used across
+  // ✅ NEW, free registration flag, mirrors the pattern used across
   // EventDetails/ManageEvent/EventSubmissionsPage
   const isFreeRegistration = event.ticketingOption === 'free_registration';
 
@@ -58,7 +58,7 @@ export default function ManageLinkModal({ event, onClose }) {
             Share this link with the event organizer so they can:
           </p>
           
-          {/* ✅ Bullet list — swaps "ticket sales" / "revenue" language for
+          {/* ✅ Bullet list, swaps "ticket sales" / "revenue" language for
               registration-flavored copy on free registration events, since
               no money moves for these */}
           <ul className="text-sm text-gray-700 mb-4 space-y-1 ml-4">
@@ -128,7 +128,7 @@ export default function ManageLinkModal({ event, onClose }) {
         </div>
 
         {/* Event Stats */}
-        {/* ✅ NEW — free registration events show "Free" + spots available
+        {/* ✅ NEW, free registration events show "Free" + spots available
             instead of "₦0" for ticket price, which read like a broken/unset
             price rather than an intentionally free event */}
         <div className="grid grid-cols-2 gap-4 mb-6">

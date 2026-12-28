@@ -212,7 +212,7 @@ export default function AdminSavedEventsAnalytics() {
   };
 
   // Send email reminder to all users who saved this event
-  // ✅ CHANGED — send-bulk-reminder.js was merged into send-notification.js
+  // ✅ CHANGED, send-bulk-reminder.js was merged into send-notification.js
   // (Vercel's Hobby plan caps deployments at 12 serverless functions; this
   // project had 14). Same request body as before, just a different URL
   // plus a `type` field.
@@ -261,7 +261,7 @@ export default function AdminSavedEventsAnalytics() {
     }
   };
 
-  // ✅ NEW — sends an immediate push notification reminder to everyone who
+  // ✅ NEW, sends an immediate push notification reminder to everyone who
   // saved this specific event, on demand (separate from the automatic
   // 3-day/24-hour scheduled reminders). Writes to the same notifications
   // collection the rest of the app already uses.
@@ -277,7 +277,7 @@ export default function AdminSavedEventsAnalytics() {
         addDoc(collection(db, 'notifications'), {
           userId: user.userId,
           title: 'Reminder ⏰',
-          message: `${event.eventTitle} — don't forget!`,
+          message: `${event.eventTitle}, don't forget!`,
           type: 'event_reminder',
           eventId: event.eventId,
           read: false,
@@ -565,7 +565,7 @@ export default function AdminSavedEventsAnalytics() {
                               <Mail size={18} />
                               Send Email Reminder
                             </button>
-                            {/* ✅ NEW — manual push notification reminder button */}
+                            {/* ✅ NEW, manual push notification reminder button */}
                             <button
                               onClick={() => sendPushReminder(event)}
                               className="flex items-center gap-2 px-4 py-2 bg-cyan-500 text-white rounded-lg hover:bg-cyan-600 transition"

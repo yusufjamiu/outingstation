@@ -128,7 +128,7 @@ function RegistrationConfirmedModal({ data, onClose }) {
             <CheckCircle className="text-emerald-500" size={20} />
             <div>
               <p className="text-sm font-bold text-gray-900">You're Registered!</p>
-              {/* ✅ FIXED — was unconditionally "Check your email for
+              {/* ✅ FIXED, was unconditionally "Check your email for
                   confirmation", even for guests who never provided one
                   (a not-logged-in guest with no email had nowhere for
                   that confirmation to go). Now only claims that when an
@@ -153,7 +153,7 @@ function RegistrationConfirmedModal({ data, onClose }) {
           </div>
           <div className="bg-cyan-50 border border-cyan-100 rounded-xl p-3 text-sm text-cyan-800">
             🎉 Show this confirmation or your ID at the entrance.
-            {data.groupSize > 1 && ` Covers ${data.groupSize} people — please arrive together.`}
+            {data.groupSize > 1 && ` Covers ${data.groupSize} people, please arrive together.`}
           </div>
           {data.whatsappGroupLink && isWhatsAppLink(data.whatsappGroupLink) && (
             <a href={data.whatsappGroupLink} target="_blank" rel="noopener noreferrer"
@@ -175,10 +175,10 @@ function RegistrationConfirmedModal({ data, onClose }) {
 // ─── Main component ────────────────────────────────────────────────────────
 
 export default function FreeRegistrationSection({ event, currentUser, onRegistrationComplete, invitedGroup }) {
-  // ✅ NEW — group-code invite mode. When set (unlocked via the code gate
+  // ✅ NEW, group-code invite mode. When set (unlocked via the code gate
   // on EventDetails.jsx), this registration is capped by that specific
   // group's remaining guest allowance instead of the event's generic
-  // maxGroupSize, and the required-fields set shrinks to just a name —
+  // maxGroupSize, and the required-fields set shrinks to just a name,
   // per organizer's spec, email/phone become optional extras the
   // organizer can add back in as custom questions if they actually need
   // them, rather than being hardcoded requirements for every guest.
@@ -205,9 +205,9 @@ export default function FreeRegistrationSection({ event, currentUser, onRegistra
   const spotsRemaining = event.ticketsAvailable != null
     ? (event.ticketsAvailable - (event.ticketsSold || 0))
     : null;
-  // ✅ NEW — for a group invite, "sold out" means THIS group's own limit
+  // ✅ NEW, for a group invite, "sold out" means THIS group's own limit
   // is exhausted, not the event's overall ticketsAvailable (private
-  // events set that to null anyway — see SubmitEventPage.jsx). The gate
+  // events set that to null anyway, see SubmitEventPage.jsx). The gate
   // on EventDetails.jsx already prevents reaching this component with a
   // depleted group, but this is a second line of defense in case
   // usedGuests changed between unlocking the gate and finishing the form.
@@ -232,11 +232,11 @@ export default function FreeRegistrationSection({ event, currentUser, onRegistra
   };
 
   const handleSubmit = async () => {
-    // ✅ FIXED — group invites default to name-only, but that only makes
+    // ✅ FIXED, group invites default to name-only, but that only makes
     // sense for a LOGGED-IN person: their ticket is tied to their
     // account and shows up in My Tickets regardless of whether an email
     // was captured. A guest with no account has no other way to ever
-    // get their ticket back if email is skipped — the confirmation
+    // get their ticket back if email is skipped, the confirmation
     // screen was claiming "check your email" even when no email existed
     // to send to. Email is now required specifically for the
     // not-logged-in + group-invite combination; logged-in group invites
@@ -244,7 +244,7 @@ export default function FreeRegistrationSection({ event, currentUser, onRegistra
     if (isGroupInvite) {
       if (!currentUser) {
         if (!name.trim() || !email.trim()) {
-          toast.error('Please enter your name and email — we need an email to send your ticket since you\'re not logged in');
+          toast.error('Please enter your name and email, we need an email to send your ticket since you\'re not logged in');
           return;
         }
         if (!/\S+@\S+\.\S+/.test(email)) {
@@ -314,11 +314,11 @@ export default function FreeRegistrationSection({ event, currentUser, onRegistra
           groupSize,
           guests,
           customAnswers: answers,
-          // ✅ NEW — if logged in, link this registration to their account
+          // ✅ NEW, if logged in, link this registration to their account
           // so it shows up under "Show my tickets" (guests stay null,
-          // which is fine — registration doesn't require an account)
+          // which is fine, registration doesn't require an account)
           userId: currentUser?.uid || null,
-          // ✅ NEW — group code this registration came through, if any.
+          // ✅ NEW, group code this registration came through, if any.
           // Backend uses this to validate remaining capacity server-side
           // (never trust the client-side check alone), tag the resulting
           // ticket with invitedBy, and increment that specific group's
@@ -331,11 +331,11 @@ export default function FreeRegistrationSection({ event, currentUser, onRegistra
         data = await res.json();
       } catch {
         // Response wasn't JSON (e.g. a 404/HTML page from a dev server
-        // that isn't routing /api requests) — surface a readable error
+        // that isn't routing /api requests), surface a readable error
         // instead of crashing on "Unexpected end of JSON input"
         throw new Error(
           res.status === 404
-            ? 'Registration service not found (404) — the API route may not be running locally.'
+            ? 'Registration service not found (404), the API route may not be running locally.'
             : `Registration failed (status ${res.status})`
         );
       }
@@ -346,10 +346,10 @@ export default function FreeRegistrationSection({ event, currentUser, onRegistra
         eventTitle: event.title,
         groupSize: data.groupSize || groupSize,
         whatsappGroupLink: event.whatsappGroupLink || null,
-        email: email.trim() || null, // ✅ NEW — lets the modal know whether to mention email at all
+        email: email.trim() || null, // ✅ NEW, lets the modal know whether to mention email at all
       });
       setShowConfirm(true);
-      // ✅ FIXED — was unconditionally "Check your email", even when no
+      // ✅ FIXED, was unconditionally "Check your email", even when no
       // email was ever captured (a logged-in group-invite guest can
       // legitimately submit with no email at all). Now only mentions
       // email when one was actually provided.
@@ -377,7 +377,7 @@ export default function FreeRegistrationSection({ event, currentUser, onRegistra
         {isGroupInvite ? (
           <div className="bg-purple-50 rounded-lg p-3 mb-4">
             <p className="text-sm text-gray-700">
-              Registering as <span className="font-semibold">{invitedGroup.groupName}</span> —{' '}
+              Registering as <span className="font-semibold">{invitedGroup.groupName}</span>, {' '}
               <span className="font-semibold">{groupRemaining}</span> guest slot(s) remaining on this code
             </p>
           </div>
@@ -393,10 +393,10 @@ export default function FreeRegistrationSection({ event, currentUser, onRegistra
           </div>
         )}
 
-        {/* ✅ NEW — the entire form (name/email/phone/group size/guests/
+        {/* ✅ NEW, the entire form (name/email/phone/group size/guests/
             custom questions) only renders while spots remain. Previously
             all fields stayed fillable even when sold out, and only the
-            submit button at the bottom got disabled — someone could fill
+            submit button at the bottom got disabled, someone could fill
             in custom question answers for a registration that could never
             go through. Once sold out, none of it renders; just the notice
             below and a disabled button. */}
@@ -410,7 +410,7 @@ export default function FreeRegistrationSection({ event, currentUser, onRegistra
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-400 outline-none" />
               </div>
               {/* ✅ Email/phone hardcoded fields for the normal
-                  (non-group-invite) flow — unchanged. */}
+                  (non-group-invite) flow, unchanged. */}
               {!isGroupInvite && (
                 <>
                   <div>
@@ -428,13 +428,13 @@ export default function FreeRegistrationSection({ event, currentUser, onRegistra
                 </>
               )}
 
-              {/* ✅ FIXED — group invites default to name-only, but that
+              {/* ✅ FIXED, group invites default to name-only, but that
                   silently broke for guests with no account: there was no
                   way to ever get their ticket back, yet the confirmation
                   still claimed "check your email". Email is now shown
                   and required specifically when a group-invite guest
                   ISN'T logged in. Logged-in group invites stay name-only
-                  (their ticket lives in their account either way) — this
+                  (their ticket lives in their account either way), this
                   block simply doesn't render for them. Phone still
                   isn't asked here in either case; it was never needed to
                   deliver the ticket, only email is. */}
@@ -453,7 +453,7 @@ export default function FreeRegistrationSection({ event, currentUser, onRegistra
                   <label className="text-sm font-medium text-gray-700 mb-1 flex items-center gap-1.5">
                     <Users size={15} /> How many people (including you)?
                   </label>
-                  {/* ✅ NEW — a group invite can allow a large count (e.g.
+                  {/* ✅ NEW, a group invite can allow a large count (e.g.
                       a company allocating 20 seats to one code); a button
                       per number stops making sense past a handful, so
                       switch to a compact +/- stepper once it would. */}

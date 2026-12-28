@@ -9,11 +9,11 @@ import {
   Ticket, Building2, Calendar, Users,
 } from 'lucide-react';
 
-// ✅ Generate unique manage key for host access — mirrors
+// ✅ Generate unique manage key for host access, mirrors
 // EventSubmissionsPage.jsx's generateManageKey() exactly. Since there's
 // no business/login requirement for experiences (same as events), this
 // unauthenticated key is how the host reaches ManageExperience.jsx to
-// add sessions and check guests in — same access model as an event's
+// add sessions and check guests in, same access model as an event's
 // manageKey link, not a Firebase-Auth-gated dashboard.
 const generateManageKey = () =>
   Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
@@ -31,7 +31,7 @@ export default function AdminExperienceSubmissions() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [approving, setApproving] = useState(false);
   const [imageIndex, setImageIndex] = useState(0);
-  // ✅ NEW — shows the manage link right after approval so the admin can
+  // ✅ NEW, shows the manage link right after approval so the admin can
   // copy/share it with the host, same UX as EventSubmissionsPage.jsx's
   // ManageLinkModal flow.
   const [approvedExperienceForManage, setApprovedExperienceForManage] = useState(null);
@@ -89,7 +89,7 @@ export default function AdminExperienceSubmissions() {
     updatedAt: serverTimestamp(),
     createdBy: submission.ownerId || 'admin_approved',
     ownerId: submission.ownerId || null,
-    // ✅ CHANGED — no business/agency involved anymore, matching events
+    // ✅ CHANGED, no business/agency involved anymore, matching events
     // exactly. The host reaches ManageExperience.jsx via this key, not
     // through business ownership.
     manageKey: generateManageKey(),
@@ -99,7 +99,7 @@ export default function AdminExperienceSubmissions() {
   const handleApprove = async (submissionId) => {
     const submission = submissions.find(s => s.id === submissionId);
     if (!submission) return;
-    if (submission.bookingMethod === 'outingstation' && !confirm('This experience uses OutingStation Booking — payouts will go to the submitted bank account. Approve and publish?')) return;
+    if (submission.bookingMethod === 'outingstation' && !confirm('This experience uses OutingStation Booking, payouts will go to the submitted bank account. Approve and publish?')) return;
     if (submission.bookingMethod === 'contact' && !confirm('Approve and publish this experience immediately to the live app?')) return;
 
     setApproving(true);
@@ -310,7 +310,7 @@ export default function AdminExperienceSubmissions() {
                   </div>
                   <p className="text-gray-600">{selectedSubmission.category}</p>
                   {selectedSubmission.approvedExperienceId && (
-                    <span className="inline-flex items-center gap-1 bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-semibold mt-2">✓ Live — ID: {selectedSubmission.approvedExperienceId}</span>
+                    <span className="inline-flex items-center gap-1 bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-semibold mt-2">✓ Live, ID: {selectedSubmission.approvedExperienceId}</span>
                   )}
                 </div>
                 <button onClick={() => setSelectedSubmission(null)} className="p-2 hover:bg-gray-100 rounded-lg flex-shrink-0"><X size={24} /></button>
@@ -429,13 +429,13 @@ export default function AdminExperienceSubmissions() {
         );
       })()}
 
-      {/* ✅ NEW — manage link, shown right after approval. Self-contained
+      {/* ✅ NEW, manage link, shown right after approval. Self-contained
           rather than reusing the shared ManageLinkModal component from
-          events — that component's internals aren't visible here, and
+          events, that component's internals aren't visible here, and
           it may hardcode the /manage-event/ path, which would be wrong
           for an experience. This mirrors its purpose (show + copy the
           unauthenticated manage link) without assuming its internals.
-          Route shown is /manage-experience/:id?key=... — add that route
+          Route shown is /manage-experience/:id?key=..., add that route
           in App.jsx pointing at ManageExperience.jsx if it isn't there yet. */}
       {approvedExperienceForManage?.manageKey && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
@@ -445,7 +445,7 @@ export default function AdminExperienceSubmissions() {
               <h3 className="text-lg font-bold text-gray-900">Experience is Live!</h3>
             </div>
             <p className="text-sm text-gray-500 mb-4">
-              Send this link to the host — they use it to add sessions and check guests in. No login needed; keep it private, anyone with the link can manage this experience.
+              Send this link to the host, they use it to add sessions and check guests in. No login needed; keep it private, anyone with the link can manage this experience.
             </p>
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 mb-4">
               <p className="text-xs font-mono text-gray-700 break-all">

@@ -18,19 +18,19 @@ const SHORTLETS_PER_PAGE = 12;
 
 // Service fee charged to the guest on top of the listing price (8%).
 // ⚠️ Keep the same rate in the mobile booking screens' _kPlatformFeeRate.
-// The webhook does not depend on this number — it works out the fee as
-// "amount paid minus the listing price" — so web and mobile can never put
+// The webhook does not depend on this number, it works out the fee as
+// "amount paid minus the listing price", so web and mobile can never put
 // the owner's payout at risk, only the size of OutingStation's own fee.
 const PLATFORM_FEE_RATE = 0.08;
 
-// ✅ CHANGED — listings now live in their own `shortlets` collection
+// ✅ CHANGED, listings now live in their own `shortlets` collection
 // (one doc per property, owned by an agency via `agencyId`), not as
 // businessType: 'Shortlet' business docs. An agency (e.g. Success Homes)
 // registers once through OSB (now including a Bank Account + Government
 // ID step), gets approved once, then adds as many individual property
 // listings as they want from their dashboard.
 
-// ✅ NEW — location was previously a precomputed field set at load time
+// ✅ NEW, location was previously a precomputed field set at load time
 // (`[area, city].join(', ')`); now that the loader just spreads the raw
 // doc, this small helper does the same join wherever a location string
 // is needed instead.
@@ -55,7 +55,7 @@ const CANCELLATION_INFO = {
   },
 };
 
-// ✅ NEW — same lightbox pattern as RentARidePage.jsx
+// ✅ NEW, same lightbox pattern as RentARidePage.jsx
 function ImageLightbox({ url, onClose }) {
   return (
     <div className="fixed inset-0 bg-black/90 z-[60] flex items-center justify-center p-4" onClick={onClose}>
@@ -67,14 +67,14 @@ function ImageLightbox({ url, onClose }) {
   );
 }
 
-// ✅ NEW — replaces the broken /event/:id route entirely. Shows every
+// ✅ NEW, replaces the broken /event/:id route entirely. Shows every
 // field the 7-step listing form collects that was previously invisible
 // anywhere on web: house rules, check-in/out times, cancellation policy
 // with its real refund breakdown, landmark, and video. Full address is
-// deliberately never rendered here — only the landmark hint — same
+// deliberately never rendered here, only the landmark hint, same
 // "reveal after payment" pattern as Ride's driver contact info.
 //
-// Video plays inline via a plain HTML5 <video> tag — no extra package
+// Video plays inline via a plain HTML5 <video> tag, no extra package
 // needed on web, unlike the Flutter side which needed a dedicated
 // player screen using video_player.
 function ShortletDetailModal({ shortlet: s, onClose, onZoom, onBook }) {
@@ -117,7 +117,7 @@ function ShortletDetailModal({ shortlet: s, onClose, onZoom, onBook }) {
 
           {s.description && <p className="text-sm text-gray-600 mt-3">{s.description}</p>}
 
-          {/* ✅ FIXED — videoUrl was collected but had no way to be
+          {/* ✅ FIXED, videoUrl was collected but had no way to be
               watched anywhere on web. Plays inline, no extra package. */}
           {s.videoUrl && (
             <div className="mt-4 rounded-2xl overflow-hidden bg-black">
@@ -136,7 +136,7 @@ function ShortletDetailModal({ shortlet: s, onClose, onZoom, onBook }) {
             </div>
           )}
 
-          {/* ✅ FIXED — house rules + check-in/out times were collected
+          {/* ✅ FIXED, house rules + check-in/out times were collected
               but never shown anywhere on either platform until now. */}
           {(allHouseRules.length > 0 || s.checkInTime || s.checkOutTime) && (
             <div className="mt-4">
@@ -157,7 +157,7 @@ function ShortletDetailModal({ shortlet: s, onClose, onZoom, onBook }) {
             </div>
           )}
 
-          {/* ✅ FIXED — cancellation policy was chosen at listing time
+          {/* ✅ FIXED, cancellation policy was chosen at listing time
               but a guest could never actually see what they were
               agreeing to before booking. */}
           <div className="mt-4">
@@ -168,7 +168,7 @@ function ShortletDetailModal({ shortlet: s, onClose, onZoom, onBook }) {
             </div>
           </div>
 
-          {/* ✅ FIXED — landmark was collected but never shown. Full
+          {/* ✅ FIXED, landmark was collected but never shown. Full
               address stays hidden until booked, same as before. */}
           {(s.landmark || s.mapsLink) && (
             <div className="mt-4 bg-gray-50 rounded-xl p-3.5">
@@ -178,7 +178,7 @@ function ShortletDetailModal({ shortlet: s, onClose, onZoom, onBook }) {
             </div>
           )}
 
-          {/* ✅ FIXED — was a placeholder alert(). Opens the real
+          {/* ✅ FIXED, was a placeholder alert(). Opens the real
               booking modal now. */}
           <button
             onClick={() => onBook(s)}
@@ -192,9 +192,9 @@ function ShortletDetailModal({ shortlet: s, onClose, onZoom, onBook }) {
   );
 }
 
-// ✅ NEW — the actual booking flow. Date range (respecting minNights),
+// ✅ NEW, the actual booking flow. Date range (respecting minNights),
 // live price breakdown, creates the pending bookings/ doc, then hands
-// off to PaystackButton — same purchase_type: 'shortlet_booking' /
+// off to PaystackButton, same purchase_type: 'shortlet_booking' /
 // booking_id metadata shape paystack-webhook.js's branch already expects
 // (matches shortlet_booking_screen.dart's mobile flow exactly, just
 // using react-paystack's client-side popup instead of the server-
@@ -205,7 +205,7 @@ function ShortletBookingModal({ shortlet: s, onClose }) {
   const [checkOut, setCheckOut] = useState('');
   const [creating, setCreating] = useState(false);
   const [pendingBooking, setPendingBooking] = useState(null); // { id, reference } once created, ready for PaystackButton
-  // ✅ NEW — same fix as the mobile booking screens: the booking doc
+  // ✅ NEW, same fix as the mobile booking screens: the booking doc
   // previously only ever captured guestEmail, leaving the agency with no
   // reliable way to reach the guest.
   const [phone, setPhone] = useState('');
@@ -222,7 +222,7 @@ function ShortletBookingModal({ shortlet: s, onClose }) {
     ? new Date(new Date(checkIn).getTime() + minNights * 86400000).toISOString().split('T')[0]
     : todayStr;
 
-  // ✅ NEW — Layer 1 of the double-booking fix, same reasoning as the
+  // ✅ NEW, Layer 1 of the double-booking fix, same reasoning as the
   // mobile equivalents (shortlet_booking_screen.dart). Firestore can't
   // express "any overlapping date range" in one query, so this fetches
   // every PAID, non-cancelled booking for this one listing and checks
@@ -248,7 +248,7 @@ function ShortletBookingModal({ shortlet: s, onClose }) {
       return true;
     } catch (err) {
       console.error('Error checking date availability:', err);
-      // Fails CLOSED — refuse to proceed rather than risk a real
+      // Fails CLOSED, refuse to proceed rather than risk a real
       // double-booking slipping through if this check itself fails.
       return false;
     }
@@ -270,7 +270,7 @@ function ShortletBookingModal({ shortlet: s, onClose }) {
     }
 
     try {
-      // ✅ Pending booking doc — same shape as shortlet_booking_screen.dart's
+      // ✅ Pending booking doc, same shape as shortlet_booking_screen.dart's
       // (mobile), same trust model: paymentStatus/escrowStatus start
       // exactly where the bookings/ Firestore create rule requires, and
       // only paystack-webhook.js can move them from there.
@@ -291,7 +291,7 @@ function ShortletBookingModal({ shortlet: s, onClose }) {
         pricePerNight: s.pricePerNight || 0,
         subtotal,
         platformFee,
-        // ✅ FIXED — same double-counting bug as the mobile booking
+        // ✅ FIXED, same double-counting bug as the mobile booking
         // screens. Owner receives the full subtotal; the platform fee is
         // what the guest pays on top, not a cut taken from the owner.
         ownerPayout: subtotal,
@@ -478,10 +478,10 @@ function guestsMatch(maxGuests, range) {
 }
 
 export default function ShortletsPage() {
-  // ✅ NEW — the URL param may now be a human-readable slug with the
+  // ✅ NEW, the URL param may now be a human-readable slug with the
   // real Firestore ID embedded at the end (e.g.
   // "coxzy-coxzy-F23mE27cQgHWfP0QHPjx"), matching api/og.js's own
-  // extraction logic exactly — Firestore auto-IDs are always exactly
+  // extraction logic exactly, Firestore auto-IDs are always exactly
   // 20 characters, so the real ID is reliably the last 20 characters
   // regardless of what slug text sits in front of it. A bare 20-char
   // ID with no slug prefix (old links already shared before this
@@ -501,16 +501,16 @@ export default function ShortletsPage() {
   const [lightboxUrl, setLightboxUrl] = useState(null);
   const [bookingShortlet, setBookingShortlet] = useState(null);
 
-  // ✅ NEW — closes the "ugly raw ID in the link" gap for regular
+  // ✅ NEW, closes the "ugly raw ID in the link" gap for regular
   // browsing too, not just shared links, so both are consistent.
   const slugify = (str) => (str || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
-  // ✅ NEW — the "Open in App" prompt, moved from being its own separate
+  // ✅ NEW, the "Open in App" prompt, moved from being its own separate
   // page (api/og.js) into a banner INSIDE the actual app now that real
   // visitors land here directly instead of being redirected. Only shown
   // when arriving via the short /s/ link specifically (not when just
   // browsing normally via /shortlets/:id or the grid) and only on an
-  // actual phone — there's no app to open on desktop.
+  // actual phone, there's no app to open on desktop.
   const [showOpenAppBanner, setShowOpenAppBanner] = useState(
     typeof window !== 'undefined' && location.pathname.startsWith('/s/')
   );
@@ -534,7 +534,7 @@ export default function ShortletsPage() {
     window.location.href = appLink;
   };
 
-  // ✅ FIXED — was ALWAYS using the raw Firestore ID
+  // ✅ FIXED, was ALWAYS using the raw Firestore ID
   // (`/shortlets/{slug}-{s.id}`), completely separate from the
   // shareCode system used for actual shared links. Two different ID
   // schemes for the same listing was the actual root cause of the
@@ -545,7 +545,7 @@ export default function ShortletsPage() {
   // URL with this raw-ID version instead. Now reuses the listing's
   // EXISTING shareCode if it already has one (generating one on the
   // spot, same lazy pattern as shortlet_detail_screen.dart's mobile
-  // share flow, if it doesn't) — there is now only ever one correct
+  // share flow, if it doesn't), there is now only ever one correct
   // link format for a given listing, everywhere, regardless of how
   // someone arrives at it.
   const openShortlet = async (s) => {
@@ -570,20 +570,20 @@ export default function ShortletsPage() {
   useEffect(() => { loadShortlets(); }, []);
   useEffect(() => { applyFilters(); }, [shortlets, search, city, guests]);
 
-  // ✅ NEW — the other half of real deep-linking: landing directly on
+  // ✅ NEW, the other half of real deep-linking: landing directly on
   // /shortlets/:id (e.g. from a shared link) needs to auto-open that
   // listing's modal. Checks the already-loaded list first (fast, no
   // extra fetch for the common case), and falls back to fetching that
   // ONE listing directly by id if it's not in the current loaded/
-  // filtered set — e.g. a different city filter is active, or the
+  // filtered set, e.g. a different city filter is active, or the
   // listing just hasn't loaded yet. Never fully reload the page in
   // failure cases; if the fetch comes back empty, silently do nothing
   // rather than throw an error for what's likely just a stale/removed
   // listing link.
-  // ✅ CHANGED — was extracting a raw 20-character Firestore ID from
+  // ✅ CHANGED, was extracting a raw 20-character Firestore ID from
   // the end of the URL param. Now extracts a genuine short shareCode
   // instead (the last hyphen-separated segment), matching api/og.js's
-  // own lookup — looks up by that code via a Firestore QUERY, not a
+  // own lookup, looks up by that code via a Firestore QUERY, not a
   // direct doc-ID fetch, since the code isn't the document's real ID.
   useEffect(() => {
     if (!urlId) { setSelectedShortlet(null); return; }
@@ -613,12 +613,12 @@ export default function ShortletsPage() {
       );
       const all = snap.docs.map(d => {
         const l = d.data();
-        // ✅ FIXED — was hand-picking a subset of fields (missing
+        // ✅ FIXED, was hand-picking a subset of fields (missing
         // houseRules, cancellationPolicy, checkInTime/checkOutTime,
-        // landmark, videoUrl entirely — none of them could ever reach
+        // landmark, videoUrl entirely, none of them could ever reach
         // the detail view no matter what the detail view did). Now
         // spreads the whole raw doc, same pattern as RentARidePage.jsx's
-        // ride loader — nothing gets left behind as the schema grows.
+        // ride loader, nothing gets left behind as the schema grows.
         return { id: d.id, ...l };
       }).sort((a, b) => (a.title || '').localeCompare(b.title || ''));
       setShortlets(all);
@@ -656,8 +656,8 @@ export default function ShortletsPage() {
     <div className="min-h-screen bg-gray-50">
       <Navbar />
 
-      {/* ✅ NEW — "Open in App" banner, only shown for a real phone
-          visitor arriving via the short /s/ share link. Dismissible —
+      {/* ✅ NEW, "Open in App" banner, only shown for a real phone
+          visitor arriving via the short /s/ share link. Dismissible,
           never forced, and never shown again this session once closed. */}
       {showOpenAppBanner && isMobileUA && (
         <div className="bg-gray-900 text-white px-4 py-3 flex items-center justify-between gap-3">
@@ -749,9 +749,9 @@ export default function ShortletsPage() {
                 return (
                   <div key={s.id} className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 group flex flex-col">
                     <div className="relative h-48 overflow-hidden flex-shrink-0">
-                      {/* ✅ FIXED — was <Link to={`/event/${s.id}`}>, which
+                      {/* ✅ FIXED, was <Link to={`/event/${s.id}`}>, which
                           routed to a page that queries the `events`
-                          collection — Shortlet listings live in their own
+                          collection, Shortlet listings live in their own
                           `shortlets` collection, so this almost certainly
                           404'd or rendered nothing for every listing.
                           Now opens the real detail modal below instead. */}
@@ -762,9 +762,9 @@ export default function ShortletsPage() {
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       </button>
-                      {/* ✅ REMOVED — heart/save button, per request. */}
+                      {/* ✅ REMOVED, heart/save button, per request. */}
                       <div className="absolute bottom-3 left-3">
-                        {/* ✅ FIXED — was ₦{s.price}{priceSuffix(s.priceType)}.
+                        {/* ✅ FIXED, was ₦{s.price}{priceSuffix(s.priceType)}.
                             Every listing is per-night now. */}
                         <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-white text-gray-800">
                           ₦{Number(s.pricePerNight || 0).toLocaleString()}/night

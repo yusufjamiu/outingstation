@@ -1,6 +1,6 @@
 // api/notify.js
 //
-// ✅ CONSOLIDATED — this file replaces four separate routes:
+// ✅ CONSOLIDATED, this file replaces four separate routes:
 // notify-dispute.js, notify-dispute-resolved.js,
 // notify-business-approved.js, and notify-driver-assigned.js.
 //
@@ -9,7 +9,7 @@
 // crossed that limit (16 files, confirmed via the actual Vercel error:
 // "No more than 12 Serverless Functions can be added to a Deployment on
 // the Hobby plan"). These four files were all doing the same underlying
-// thing — build an HTML email, send it via nodemailer — with different
+// thing, build an HTML email, send it via nodemailer, with different
 // templates. Merging them into one file dispatching on a `type` field
 // keeps every email exactly as it was, just under one roof instead of
 // four, freeing up 3 function slots for what's still coming
@@ -17,18 +17,18 @@
 // file, and the two cron jobs still ahead).
 //
 // Callers: update each call site to POST to /api/notify with the
-// appropriate `type` added to the existing body — nothing else about
+// appropriate `type` added to the existing body, nothing else about
 // the request shape changes. See the bottom of this file for the exact
 // type values.
 
 import nodemailer from 'nodemailer';
 
-// ⚠️ ASSUMPTION — carried over unchanged from notify-dispute.js: matches
+// ⚠️ ASSUMPTION, carried over unchanged from notify-dispute.js: matches
 // the Reply-To address already used in paystack-webhook.js's booking
 // confirmation emails. Change here if the real admin inbox differs.
 const ADMIN_EMAIL = 'admin@outingstation.com';
 
-// ⚠️ FIXED — renamed the destructured param from `type` to `bookingType`
+// ⚠️ FIXED, renamed the destructured param from `type` to `bookingType`
 // to avoid colliding with the outer dispatch `type` field
 // ('dispute_reported' etc.) that selects WHICH email to send. The
 // original four separate files each safely used `type` for the
@@ -41,7 +41,7 @@ function buildDisputeReportedEmail({ bookingId, listingTitle, guestEmail, amount
   return {
     to: ADMIN_EMAIL,
     from: `"OutingStation Alerts" <${process.env.GMAIL_USER}>`,
-    subject: `🚨 Dispute reported — ${listingTitle || 'Booking'}`,
+    subject: `🚨 Dispute reported, ${listingTitle || 'Booking'}`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
         <div style="background: #FEF2F2; border: 2px solid #FCA5A5; border-radius: 12px; padding: 20px;">
@@ -71,7 +71,7 @@ function buildDisputeResolvedEmail({ bookingId, listingTitle, guestEmail, amount
   return {
     to: guestEmail,
     from: `"OutingStation" <${process.env.GMAIL_USER}>`,
-    subject: isRefund ? `✅ Refund approved — ${listingTitle}` : `Your dispute has been reviewed — ${listingTitle}`,
+    subject: isRefund ? `✅ Refund approved, ${listingTitle}` : `Your dispute has been reviewed, ${listingTitle}`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
         <div style="background: ${isRefund ? '#EFF6FF' : '#F0FDF4'}; border-radius: 16px; padding: 24px;">
@@ -135,7 +135,7 @@ function buildBusinessApprovedEmail({ ownerEmail, businessName, businessType }) 
           </p>
           <div style="background: white; border-radius: 12px; padding: 18px; text-align: left;">
             <p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.6;">
-              Open the app and head to OSB to ${nextStepLabel}${isListingType ? ' — guests can book it the moment it goes live' : ''}.
+              Open the app and head to OSB to ${nextStepLabel}${isListingType ? ', guests can book it the moment it goes live' : ''}.
             </p>
           </div>
         </div>
@@ -148,7 +148,7 @@ function buildDriverAssignedEmail({ guestEmail, listingTitle, driverName, driver
   return {
     to: guestEmail,
     from: `"OutingStation" <${process.env.GMAIL_USER}>`,
-    subject: `🚗 Your driver is assigned — ${listingTitle}`,
+    subject: `🚗 Your driver is assigned, ${listingTitle}`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
         <div style="background: #EFF6FF; border-radius: 16px; padding: 24px;">
@@ -167,7 +167,7 @@ function buildDriverAssignedEmail({ guestEmail, listingTitle, driverName, driver
   };
 }
 
-// NEW — alerts admin when someone submits an event, place, or any listing
+// NEW, alerts admin when someone submits an event, place, or any listing
 // for review. Recipient is always the fixed admin inbox (never taken from
 // the request), and every submitted value is HTML-escaped so a listing
 // title can't inject markup into the email.
@@ -180,7 +180,7 @@ function buildListingSubmittedEmail({ listingKind, title, submittedBy, submitter
   return {
     to: ADMIN_EMAIL, // replaced with the full admin list in the handler
     from: `"OutingStation Alerts" <${process.env.GMAIL_USER}>`,
-    subject: `🆕 New ${listingKind || 'listing'} submitted — ${String(title || 'Untitled').slice(0, 80)}`,
+    subject: `🆕 New ${listingKind || 'listing'} submitted, ${String(title || 'Untitled').slice(0, 80)}`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
         <div style="background: #ECFEFF; border: 2px solid #A5F3FC; border-radius: 12px; padding: 20px;">
@@ -357,7 +357,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ success: true });
   } catch (error) {
     console.error(`❌ notify.js error (type: ${type}):`, error);
-    // ✅ Still 200, not 500 — matches every one of the four original
+    // ✅ Still 200, not 500, matches every one of the four original
     // files' behavior: whatever Firestore write triggered this
     // notification already succeeded independently. A failed email
     // shouldn't read to the caller as "the underlying action failed,"

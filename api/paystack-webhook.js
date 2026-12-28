@@ -39,7 +39,7 @@ function formatEventTime(event) {
 
 // Same date/time formatting as EventDetails.jsx / SessionBookingSection.jsx
 // use client-side, duplicated here since this webhook runs server-side with
-// no shared utils module — kept in sync manually if either changes.
+// no shared utils module, kept in sync manually if either changes.
 function formatSessionDate(dateStr) {
   if (!dateStr) return 'TBD';
   try {
@@ -132,7 +132,7 @@ async function findUserByEmail(email) {
 async function updateTierSoldCount(eventId, tierId, tierName, quantity) {
   if (!eventId) return;
   if (!tierId && !tierName) {
-    console.log('⚠️ updateTierSoldCount: no tierId or tierName — skipping');
+    console.log('⚠️ updateTierSoldCount: no tierId or tierName, skipping');
     return;
   }
 
@@ -157,7 +157,7 @@ async function updateTierSoldCount(eventId, tierId, tierName, quantity) {
     });
 
     if (!matched) {
-      console.log(`⚠️ No tier matched for tierId="${tierId}" tierName="${tierName}" — sold count NOT updated`);
+      console.log(`⚠️ No tier matched for tierId="${tierId}" tierName="${tierName}", sold count NOT updated`);
       return;
     }
 
@@ -171,7 +171,7 @@ async function updateTierSoldCount(eventId, tierId, tierName, quantity) {
 // same pattern as updateTierSoldCount, but for vendor stand "filled" counts
 async function updateStandFilledCount(eventId, standId) {
   if (!eventId || !standId) {
-    console.log('⚠️ updateStandFilledCount: missing eventId or standId — skipping');
+    console.log('⚠️ updateStandFilledCount: missing eventId or standId, skipping');
     return;
   }
   try {
@@ -193,7 +193,7 @@ async function updateStandFilledCount(eventId, standId) {
     });
 
     if (!matched) {
-      console.log(`⚠️ No stand matched for standId="${standId}" — filled count NOT updated`);
+      console.log(`⚠️ No stand matched for standId="${standId}", filled count NOT updated`);
       return;
     }
 
@@ -204,7 +204,7 @@ async function updateStandFilledCount(eventId, standId) {
   }
 }
 
-// DISABLED — ambassador 50% commission distribution turned off.
+// DISABLED, ambassador 50% commission distribution turned off.
 // Function body commented out below and left in place (unused) in case
 // this needs to be re-enabled later. See call site further down (also
 // commented out) for where this was invoked.
@@ -218,7 +218,7 @@ async function distributeAmbassadorCommission(eventData, eventId, serviceFee, qu
     const totalServiceFee = serviceFee * quantity;
     const commissionPool = Math.floor(totalServiceFee * 0.5);
     if (commissionPool <= 0) {
-      console.log('ℹ️ Commission pool is 0 — skipping');
+      console.log('ℹ️ Commission pool is 0, skipping');
       return;
     }
 
@@ -255,7 +255,7 @@ async function distributeAmbassadorCommission(eventData, eventId, serviceFee, qu
     }
 
     if (qualifiedAmbassadors.length === 0) {
-      console.log('ℹ️ No qualified ambassadors — commission not distributed');
+      console.log('ℹ️ No qualified ambassadors, commission not distributed');
       return;
     }
 
@@ -306,10 +306,10 @@ async function distributeAmbassadorCommission(eventData, eventId, serviceFee, qu
   */
 }
 
-// Extract metadata — now also extracts purchase_type + vendor stand fields
+// Extract metadata, now also extracts purchase_type + vendor stand fields
 // + experience booking fields (experienceId, sessionId, bookingId,
 // guestCount, pricePerPerson). Same three-path structure as before
-// (string fallback / custom_fields array / flat object) — experience
+// (string fallback / custom_fields array / flat object), experience
 // fields added to all three so extraction stays consistent regardless
 // of how Paystack happens to serialize a given payload.
 // Buyer's answers to the organizer's questions (paid events). Keep only
@@ -358,7 +358,7 @@ function extractMetadata(paymentData) {
       const applicationId = extract('application_id');
       const groupCode = extract('group_code');
       const discountCode = extract('discount_code');
-      // NEW — experience booking fields
+      // NEW, experience booking fields
       const experienceId = extract('experience_id');
       const sessionId = extract('session_id');
       const bookingId = extract('booking_id');
@@ -422,7 +422,7 @@ function extractMetadata(paymentData) {
     const applicationId = fields.application_id || rawMetadata.application_id || null;
     const groupCode = fields.group_code || rawMetadata.group_code || null;
     const discountCode = fields.discount_code || rawMetadata.discount_code || null;
-    // NEW — experience booking fields
+    // NEW, experience booking fields
     const experienceId = fields.experience_id || rawMetadata.experience_id || null;
     const sessionId = fields.session_id || rawMetadata.session_id || null;
     const bookingId = fields.booking_id || rawMetadata.booking_id || null;
@@ -486,7 +486,7 @@ function extractMetadata(paymentData) {
     whatsappNumber: rawMetadata.whatsapp_number || null,
     groupCode: rawMetadata.group_code || rawMetadata.groupCode || null,
     discountCode: rawMetadata.discount_code || null,
-    // NEW — experience booking fields
+    // NEW, experience booking fields
     experienceId: rawMetadata.experience_id || rawMetadata.experienceId || null,
     sessionId: rawMetadata.session_id || rawMetadata.sessionId || null,
     bookingId: rawMetadata.booking_id || rawMetadata.bookingId || null,
@@ -710,7 +710,7 @@ function generateStandConfirmationEmail(appData, eventData) {
 </html>`;
 }
 
-// NEW — confirmation email for an Experience session booking. Same
+// NEW, confirmation email for an Experience session booking. Same
 // visual language as generateTicketEmail (gradient header, dashed
 // booking-ID card, QR block) but purple/pink to match
 // SessionBookingSection.jsx's confirmation modal, and shows guest count
@@ -837,17 +837,17 @@ function generateExperienceBookingEmail(bookingData, experienceData) {
 </html>`;
 }
 
-// ✅ NEW — confirmation email for both shortlet_booking and ride_booking
+// ✅ NEW, confirmation email for both shortlet_booking and ride_booking
 // purchase types. Shared by both since the content that actually differs
 // (a check-in date range vs a trip/hour price) is small enough to
 // interpolate inline rather than justifying two near-duplicate templates.
 // Booking ID doubles as a QR-verifiable reference, same pattern as
-// experience bookings and tickets — points at the same /verify-ticket/
+// experience bookings and tickets, points at the same /verify-ticket/
 // route, which already looks up any doc by id regardless of collection
 // pattern used elsewhere in this codebase.
 function generateBookingConfirmationEmail(bookingData, listingData, type) {
   const isShortlet = type === 'shortlet';
-  // ✅ FIXED — was per-type Shortlet-brown/Ride-blue accent colors,
+  // ✅ FIXED, was per-type Shortlet-brown/Ride-blue accent colors,
   // invented rather than using OutingStation's actual brand palette.
   // Now uses the real brand colors consistently for both booking types:
   // primary cyan #5ADAEE for accents/highlights, secondary #47A2B6 as
@@ -993,12 +993,12 @@ export default async function handler(req, res) {
     const event = req.body;
 
     // ─── REFUND EVENTS ──────────────────────────────────────────────────────
-    // ✅ NEW — refund.js only ever INITIATES a refund (Paystack refunds are
+    // ✅ NEW, refund.js only ever INITIATES a refund (Paystack refunds are
     // async, same as transfers). This is what confirms whether it actually
     // completed. Placed before the charge.success gate below, which would
     // otherwise ignore these event types entirely.
     //
-    // Looked up by paymentReference via a query, not a direct doc lookup —
+    // Looked up by paymentReference via a query, not a direct doc lookup,
     // Paystack's refund webhook payload identifies the refund by the
     // original TRANSACTION reference, not by our Firestore booking ID,
     // so there's no bookingId to look up directly the way the
@@ -1028,14 +1028,14 @@ export default async function handler(req, res) {
 
       await updateDoc(doc(db, 'bookings', bookingDoc.id), {
         refundStatus: isSuccess ? 'refunded' : 'failed',
-        // Escrow can never be released to the owner once refunded — this
+        // Escrow can never be released to the owner once refunded, this
         // is the terminal state transfer.js (once built) needs to check
         // against, so a refunded booking can never ALSO be paid out.
         escrowStatus: isSuccess ? 'refunded' : booking.escrowStatus,
       });
       console.log(`${isSuccess ? '✅' : '❌'} Refund ${event.event} for booking ${bookingDoc.id}`);
 
-      // Only email the guest once the refund actually completes — a
+      // Only email the guest once the refund actually completes, a
       // failed refund gets surfaced to admin instead (see below), not
       // the guest, since a failure needs a human to investigate before
       // anyone commits to a promise about when money will arrive.
@@ -1048,7 +1048,7 @@ export default async function handler(req, res) {
           await transporter.sendMail({
             from: `"OutingStation" <${process.env.GMAIL_USER}>`,
             to: booking.guestEmail,
-            subject: `✅ Refund completed — ${booking.listingTitle}`,
+            subject: `✅ Refund completed, ${booking.listingTitle}`,
             html: `
               <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
                 <div style="background: #EFF6FF; border-radius: 16px; padding: 24px;">
@@ -1065,8 +1065,8 @@ export default async function handler(req, res) {
           console.error('❌ Failed to send refund confirmation email:', emailErr);
         }
       } else {
-        console.error(`⚠️ ADMIN ATTENTION — refund failed for booking ${bookingDoc.id}, guest ${booking.guestEmail}. Needs manual review.`);
-        // Note: no automated admin email for this yet — same shape as
+        console.error(`⚠️ ADMIN ATTENTION, refund failed for booking ${bookingDoc.id}, guest ${booking.guestEmail}. Needs manual review.`);
+        // Note: no automated admin email for this yet, same shape as
         // notify-dispute.js could be reused here later, flagged rather
         // than silently built as a guess at what admin actually wants
         // for this specific failure case.
@@ -1093,7 +1093,7 @@ export default async function handler(req, res) {
     console.log('📦 Processing payment:', paymentData.customer.email, '| type:', metadata.purchaseType);
 
     // ─── EXPERIENCE BOOKING branch ─────────────────────────────────────────
-    // Placed BEFORE the generic `if (!metadata.eventId)` guard below —
+    // Placed BEFORE the generic `if (!metadata.eventId)` guard below,
     // experience bookings key off experienceId, not eventId, so they'd
     // always fail that check if this branch came after it (the way
     // vendor_stand and ticket purchases both correctly require eventId).
@@ -1107,7 +1107,7 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'Missing sessionId in metadata' });
       }
 
-      // Idempotency — mirrors the tickets-collection check further down
+      // Idempotency, mirrors the tickets-collection check further down
       const existingBookingQuery = query(
         collection(db, 'experienceBookings'),
         where('paymentReference', '==', paymentData.reference)
@@ -1129,7 +1129,7 @@ export default async function handler(req, res) {
       const totalPaid = metadata.totalAmount > 0 ? metadata.totalAmount : Math.round(paymentData.amount / 100);
       const guestCount = metadata.guestCount || 1;
 
-      // Bump the matched session's bookedSpots inside a transaction —
+      // Bump the matched session's bookedSpots inside a transaction,
       // same "best-effort, never block an already-paid booking" policy
       // as the groupCode transaction below for paid event tickets: the
       // customer has already paid, so this proceeds and logs a warning
@@ -1146,13 +1146,13 @@ export default async function handler(req, res) {
           const sessions = freshExpData.sessions || [];
           const sessionIndex = sessions.findIndex(s => s.id === metadata.sessionId);
           if (sessionIndex === -1) {
-            console.warn(`⚠️ Session "${metadata.sessionId}" not found on experience — booking still created, session count NOT updated`);
+            console.warn(`⚠️ Session "${metadata.sessionId}" not found on experience, booking still created, session count NOT updated`);
             return;
           }
           const session = sessions[sessionIndex];
           const newBooked = (session.bookedSpots || 0) + guestCount;
           if (session.totalSpots && newBooked > session.totalSpots) {
-            console.warn(`⚠️ Session now exceeds totalSpots (${newBooked}/${session.totalSpots}) — payment already succeeded, booking created anyway`);
+            console.warn(`⚠️ Session now exceeds totalSpots (${newBooked}/${session.totalSpots}), payment already succeeded, booking created anyway`);
           }
           sessionSnapshot = { date: session.date, time: session.time };
           const updatedSessions = sessions.map((s, i) => i === sessionIndex ? { ...s, bookedSpots: newBooked } : s);
@@ -1180,17 +1180,17 @@ export default async function handler(req, res) {
         checkedIn: false,
         // Location snapshot, stored on the booking itself so
         // VerifyTicket.jsx's QR scan page can show it without a second
-        // lookup — mirrors how ticketData.eventLocation is a stored
+        // lookup, mirrors how ticketData.eventLocation is a stored
         // snapshot rather than a live join. The confirmation email
         // already reads location straight off expData (it has the full
         // experience doc in scope), so this addition is purely for the
         // scan page and any future admin/host views.
         experienceLocation: expData.address || expData.city || null,
         mapsLink: expData.mapsLink || null,
-        // CHANGED — was agencyId/agencyName, denormalized from a
+        // CHANGED, was agencyId/agencyName, denormalized from a
         // business the experience no longer belongs to (experiences
         // don't require a business account, same as events). Storing
-        // the host's own contact info instead — actually populated on
+        // the host's own contact info instead, actually populated on
         // every experience doc, and what AdminExperienceBookings.jsx's
         // "Host" column now displays.
         organizerName: expData.organizerName || null,
@@ -1209,7 +1209,7 @@ export default async function handler(req, res) {
         await transporter.sendMail({
           from: `"OutingStation" <${process.env.GMAIL_USER}>`,
           to: paymentData.customer.email,
-          subject: `✨ Your Booking for ${expData.title} — ${bookingId}`,
+          subject: `✨ Your Booking for ${expData.title}, ${bookingId}`,
           html: generateExperienceBookingEmail(bookingData, expData)
         });
         console.log(`📧 Experience booking confirmation sent to: ${paymentData.customer.email}`);
@@ -1222,7 +1222,7 @@ export default async function handler(req, res) {
 
     // ─── SHORTLET / RIDE BOOKING branch ────────────────────────────────────
     // Placed BEFORE the generic `if (!metadata.eventId)` guard below, same
-    // reasoning as experience_booking above — bookings key off bookingId,
+    // reasoning as experience_booking above, bookings key off bookingId,
     // not eventId, so they'd always fail that check if this branch came
     // after it.
     //
@@ -1230,22 +1230,22 @@ export default async function handler(req, res) {
     // experience_booking one: the bookings/ doc already exists BEFORE
     // payment (created client-side in shortlet_booking_screen.dart /
     // rent_a_ride_screen.dart's future booking screen, with
-    // paymentStatus: 'pending', escrowStatus: 'none' — exactly what the
+    // paymentStatus: 'pending', escrowStatus: 'none', exactly what the
     // bookings/ Firestore create rule requires). This webhook only ever
-    // CONFIRMS payment on that pre-created doc, moving it into escrow —
+    // CONFIRMS payment on that pre-created doc, moving it into escrow,
     // it never creates the booking itself. That matters because a
     // booking needs to exist and be identifiable (so a guest can see
     // "pending payment" in My Bookings, and so the checkout reference can
     // point at something) even before Paystack confirms anything.
     //
     // Money is held in escrow here (escrowStatus: 'held'), NOT released
-    // to the owner — release happens later, from the guest's check-in/
+    // to the owner, release happens later, from the guest's check-in/
     // trip-complete confirmation, a 48hr auto-release cron, or an admin
     // resolving a dispute in the owner's favor. None of those exist yet;
     // this webhook branch is only step one (payment confirmed → escrow
     // held), matching exactly what the bookings/ Firestore rule already
     // scopes this route to (paymentStatus, escrowStatus, amountPaid,
-    // platformFee, ownerPayout, paymentReference, paidAt — and NOT
+    // platformFee, ownerPayout, paymentReference, paidAt, and NOT
     // confirmationStatus, which only the guest can set).
     if (metadata.purchaseType === 'shortlet_booking' || metadata.purchaseType === 'ride_booking') {
       if (!metadata.bookingId) {
@@ -1261,9 +1261,9 @@ export default async function handler(req, res) {
       }
       const bookingData = bookingSnap.data();
 
-      // Idempotency — don't double-process the same payment. Checked
+      // Idempotency, don't double-process the same payment. Checked
       // against the doc's own paymentStatus, same as vendor_stand does,
-      // rather than a separate collection query — cheaper, and the doc
+      // rather than a separate collection query, cheaper, and the doc
       // is already fetched above.
       if (bookingData.paymentStatus === 'paid') {
         console.log('⚠️ This booking was already marked paid');
@@ -1274,7 +1274,7 @@ export default async function handler(req, res) {
       const listingCollection = isShortlet ? 'shortlets' : 'rides';
 
       // amountPaid trusted from what Paystack actually charged (kobo →
-      // naira), not from the booking doc's own 'amount' field — same
+      // naira), not from the booking doc's own 'amount' field, same
       // "trust the payment processor over the client-supplied number"
       // instinct as every other branch in this file.
       const amountPaid = Math.round(paymentData.amount / 100);
@@ -1334,7 +1334,7 @@ export default async function handler(req, res) {
 
       // ─── Underpayment guard ─────────────────────────────────────────
       // If Paystack charged less than the listing price plus the minimum
-      // fee — or less than the booking itself says it costs — do NOT mark
+      // fee, or less than the booking itself says it costs, do NOT mark
       // the booking paid: record the problem and tell admin, who decides
       // (refund, or ask the guest to top up).
       const expectedTotal = subtotal + Math.round(subtotal * MIN_SERVICE_FEE_RATE);
@@ -1354,11 +1354,11 @@ export default async function handler(req, res) {
           await transporter.sendMail({
             from: `"OutingStation Alerts" <${process.env.GMAIL_USER}>`,
             to: 'admin@outingstation.com',
-            subject: `⚠️ Payment amount mismatch — ${bookingData.listingTitle || metadata.bookingId}`,
+            subject: `⚠️ Payment amount mismatch, ${bookingData.listingTitle || metadata.bookingId}`,
             html: `
               <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
                 <div style="background: #FEF2F2; border-radius: 16px; padding: 24px;">
-                  <h2 style="margin: 0 0 12px; color: #0F172A; font-size: 18px;">Booking NOT confirmed — amount too low</h2>
+                  <h2 style="margin: 0 0 12px; color: #0F172A; font-size: 18px;">Booking NOT confirmed, amount too low</h2>
                   <p style="margin: 0 0 6px; font-size: 14px; color: #374151;">Booking ID: ${metadata.bookingId}</p>
                   <p style="margin: 0 0 6px; font-size: 14px; color: #374151;">Guest: ${paymentData.customer.email}</p>
                   <p style="margin: 0 0 6px; font-size: 14px; color: #374151;">Paystack charged: ₦${amountPaid.toLocaleString()}</p>
@@ -1406,10 +1406,10 @@ export default async function handler(req, res) {
       }
 
       // ─── Layer 2 of the double-booking fix ──────────────────────────
-      // ✅ NEW — the actual safety net. The client-side check
+      // ✅ NEW, the actual safety net. The client-side check
       // (shortlet_booking_screen.dart / ride_booking_screen.dart and
       // their web equivalents) reduces the LIKELIHOOD of a
-      // double-booking but can't fully prevent one — two guests could
+      // double-booking but can't fully prevent one, two guests could
       // both pass that check within seconds of each other, before
       // either has actually paid, since Paystack payment isn't instant.
       // This webhook is the one moment we know for CERTAIN a payment
@@ -1418,7 +1418,7 @@ export default async function handler(req, res) {
       // for this same listing (excluding this one).
       //
       // ⚠️ Same default-duration assumption as the client-side Ride
-      // check for a 'trip' mode booking — see ride_booking_screen.dart's
+      // check for a 'trip' mode booking, see ride_booking_screen.dart's
       // _kDefaultTripBlockHours comment for the full reasoning.
       const DEFAULT_TRIP_BLOCK_HOURS = 3;
       let hasConflict = false;
@@ -1453,7 +1453,7 @@ export default async function handler(req, res) {
         }
       } catch (conflictCheckErr) {
         console.error('❌ Double-booking conflict check failed:', conflictCheckErr);
-        // Fails OPEN here specifically, unlike the client-side checks —
+        // Fails OPEN here specifically, unlike the client-side checks,
         // by this point the guest has genuinely already been charged;
         // refusing to confirm a real payment over a check that itself
         // failed would be worse than the rare conflict this check
@@ -1461,11 +1461,11 @@ export default async function handler(req, res) {
       }
 
       if (hasConflict) {
-        // The charge is real and already happened — that can't be
+        // The charge is real and already happened, that can't be
         // undone by refusing to acknowledge it. What CAN happen: mark it
         // paid (honest about the fact), immediately cancel it (it can
         // never actually be honored), and trigger a full, automatic
-        // refund — the guest did nothing wrong here, this is entirely a
+        // refund, the guest did nothing wrong here, this is entirely a
         // system-timing issue, not something their cancellation policy
         // percentage should apply to.
         await updateDoc(bookingRef, {
@@ -1479,7 +1479,7 @@ export default async function handler(req, res) {
           bookingConflict: true,
           confirmationStatus: 'cancelled',
         });
-        console.error(`⚠️ DOUBLE-BOOKING CONFLICT — booking ${metadata.bookingId} for listing ${bookingData.listingId} overlaps an already-paid booking. Auto-cancelling and triggering a full refund.`);
+        console.error(`⚠️ DOUBLE-BOOKING CONFLICT, booking ${metadata.bookingId} for listing ${bookingData.listingId} overlaps an already-paid booking. Auto-cancelling and triggering a full refund.`);
 
         try {
           await fetch('https://www.outingstation.com/api/refund', {
@@ -1491,7 +1491,7 @@ export default async function handler(req, res) {
           console.error('❌ Failed to trigger conflict refund:', refundTriggerErr);
         }
 
-        // Guest gets a plain, honest explanation — not the normal
+        // Guest gets a plain, honest explanation, not the normal
         // booking confirmation email, since this booking was never
         // actually going to be honored.
         try {
@@ -1502,13 +1502,13 @@ export default async function handler(req, res) {
           await transporter.sendMail({
             from: `"OutingStation" <${process.env.GMAIL_USER}>`,
             to: paymentData.customer.email,
-            subject: `We're sorry — a scheduling conflict on ${bookingData.listingTitle}`,
+            subject: `We're sorry, a scheduling conflict on ${bookingData.listingTitle}`,
             html: `
               <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
                 <div style="background: #FEF2F2; border-radius: 16px; padding: 24px;">
                   <h2 style="margin: 0 0 12px; color: #0F172A; font-size: 18px;">${bookingData.listingTitle}</h2>
                   <p style="margin: 0 0 16px; font-size: 14px; color: #374151; line-height: 1.6;">
-                    We're sorry — your payment went through, but these dates/time were booked by someone else moments before you. This booking has been cancelled and you'll receive a full refund of ₦${amountPaid.toLocaleString()}.
+                    We're sorry, your payment went through, but these dates/time were booked by someone else moments before you. This booking has been cancelled and you'll receive a full refund of ₦${amountPaid.toLocaleString()}.
                   </p>
                   <p style="margin: 0; font-size: 12px; color: #64748B;">Our team has already been notified and your refund is being processed.</p>
                 </div>
@@ -1542,7 +1542,7 @@ export default async function handler(req, res) {
           await om.sendMail({
             from: `"OutingStation Alerts" <${process.env.GMAIL_USER}>`,
             to: 'admin@outingstation.com',
-            subject: `💸 Guest overpaid ₦${overpaidBy.toLocaleString()} — ${bookingData.listingTitle || metadata.bookingId}`,
+            subject: `💸 Guest overpaid ₦${overpaidBy.toLocaleString()}, ${bookingData.listingTitle || metadata.bookingId}`,
             html: `
               <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
                 <div style="background: #FFFBEB; border-radius: 16px; padding: 24px;">
@@ -1561,7 +1561,7 @@ export default async function handler(req, res) {
             from: `"OutingStation" <${process.env.GMAIL_USER}>`,
             replyTo: 'admin@outingstation.com',
             to: paymentData.customer.email,
-            subject: `We will refund the extra you paid — ${bookingData.listingTitle || 'your booking'}`,
+            subject: `We will refund the extra you paid, ${bookingData.listingTitle || 'your booking'}`,
             html: `
               <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
                 <div style="background: #F0F9FF; border-radius: 16px; padding: 24px;">
@@ -1580,9 +1580,9 @@ export default async function handler(req, res) {
           console.error('❌ Failed to send overpayment emails:', overMailErr);
         }
       }
-      console.log(`✅ Booking ${metadata.bookingId} marked paid — escrow held, agency owed ₦${ownerPayout} once released, platform fee ₦${platformFee}`);
+      console.log(`✅ Booking ${metadata.bookingId} marked paid, escrow held, agency owed ₦${ownerPayout} once released, platform fee ₦${platformFee}`);
 
-      // Confirmation email — fetch the listing for its title/agency
+      // Confirmation email, fetch the listing for its title/agency
       // (already denormalized onto the booking doc at creation time, but
       // re-fetching keeps this consistent with how every other branch in
       // this file re-fetches its parent doc rather than trusting a
@@ -1594,9 +1594,9 @@ export default async function handler(req, res) {
         const emailBookingData = {
           ...bookingData,
           amount: amountPaid,
-          // ✅ FIXED — was letting these fall through from the spread
+          // ✅ FIXED, was letting these fall through from the spread
           // above, which is the PRE-payment snapshot (fetched via
-          // getDoc before this webhook's own updateDoc call) — i.e. the
+          // getDoc before this webhook's own updateDoc call), i.e. the
           // client's original numbers, not the server-recomputed ones
           // this function just calculated a few lines up. Explicitly
           // overriding with the authoritative values so the email always
@@ -1617,7 +1617,7 @@ export default async function handler(req, res) {
         await transporter.sendMail({
           from: `"OutingStation" <${process.env.GMAIL_USER}>`,
           to: paymentData.customer.email,
-          subject: `✅ Payment Confirmed — ${bookingData.listingTitle}`,
+          subject: `✅ Payment Confirmed, ${bookingData.listingTitle}`,
           html: generateBookingConfirmationEmail(emailBookingData, listingData, isShortlet ? 'shortlet' : 'ride')
         });
         console.log(`📧 Booking confirmation sent to: ${paymentData.customer.email}`);
@@ -1625,10 +1625,10 @@ export default async function handler(req, res) {
         console.error('❌ Failed to send booking confirmation email:', emailErr);
       }
 
-      // ✅ NEW — closes the "how will OSB know?" gap: right up until now,
+      // ✅ NEW, closes the "how will OSB know?" gap: right up until now,
       // an owner only ever found out about a paid booking by manually
       // opening their own Bookings tab. Wrapped in its OWN try/catch,
-      // separate from the guest email block above — a failure sending to
+      // separate from the guest email block above, a failure sending to
       // the owner should never be able to affect (or be affected by)
       // whether the guest's own confirmation email went out, since
       // they're two independent notifications about the same event.
@@ -1645,7 +1645,7 @@ export default async function handler(req, res) {
           await transporter.sendMail({
             from: `"OutingStation Business" <${process.env.GMAIL_USER}>`,
             to: ownerEmail,
-            subject: `🎉 New ${isShortletLabel} booking — ${bookingData.listingTitle}`,
+            subject: `🎉 New ${isShortletLabel} booking, ${bookingData.listingTitle}`,
             html: `
               <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
                 <div style="background: #ECFEFF; border-radius: 16px; padding: 24px;">
@@ -1676,13 +1676,13 @@ export default async function handler(req, res) {
           });
           console.log(`📧 New booking alert sent to owner: ${ownerEmail}`);
         } else {
-          console.log(`⚠️ No ownerEmail on file for agency ${bookingData.agencyId} — owner booking alert skipped`);
+          console.log(`⚠️ No ownerEmail on file for agency ${bookingData.agencyId}, owner booking alert skipped`);
         }
       } catch (ownerEmailErr) {
         console.error('❌ Failed to send owner booking-alert email:', ownerEmailErr);
       }
 
-      // Note: booking payments do not generate ambassador commission —
+      // Note: booking payments do not generate ambassador commission,
       // same explicit design choice as vendor stands above, not an
       // oversight; revisit if that changes.
 
@@ -1713,13 +1713,13 @@ export default async function handler(req, res) {
       }
       const appData = appSnap.data();
 
-      // Idempotency — don't double-process the same payment
+      // Idempotency, don't double-process the same payment
       if (appData.paymentStatus === 'paid') {
         console.log('⚠️ This application was already marked paid');
         return res.status(200).json({ success: true, message: 'Already processed' });
       }
 
-      // Safety — only accept payment on an approved application
+      // Safety, only accept payment on an approved application
       if (appData.organizerApprovalStatus !== 'approved') {
         console.error('❌ Payment received for a non-approved application:', metadata.applicationId);
         return res.status(400).json({ error: 'Application is not approved for payment' });
@@ -1729,7 +1729,7 @@ export default async function handler(req, res) {
 
       // OutingStation takes a 10% platform fee on vendor stand fees;
       // the rest is what's owed to the organizer. Vendor still pays exactly
-      // the stand price shown — this split doesn't change what they pay,
+      // the stand price shown, this split doesn't change what they pay,
       // it's just how the money is accounted for once it's in.
       const PLATFORM_FEE_PERCENTAGE = 0.10;
       const platformFee = Math.round(amountPaid * PLATFORM_FEE_PERCENTAGE);
@@ -1743,7 +1743,7 @@ export default async function handler(req, res) {
         paymentReference: paymentData.reference,
         paidAt: serverTimestamp(),
       });
-      console.log(`✅ Stand application ${metadata.applicationId} marked paid — organizer owed ₦${organizerPayout}, platform fee ₦${platformFee}`);
+      console.log(`✅ Stand application ${metadata.applicationId} marked paid, organizer owed ₦${organizerPayout}, platform fee ₦${platformFee}`);
 
       await updateStandFilledCount(appData.eventId, appData.standId);
 
@@ -1758,7 +1758,7 @@ export default async function handler(req, res) {
         await transporter.sendMail({
           from: `"OutingStation" <${process.env.GMAIL_USER}>`,
           to: paymentData.customer.email,
-          subject: `✅ Payment Confirmed — Your Vendor Stand at ${eventData.title}`,
+          subject: `✅ Payment Confirmed, Your Vendor Stand at ${eventData.title}`,
           html: generateStandConfirmationEmail({ ...appData, amountPaid, paymentReference: paymentData.reference }, eventData)
         });
         console.log(`📧 Stand confirmation email sent to: ${paymentData.customer.email}`);
@@ -1766,7 +1766,7 @@ export default async function handler(req, res) {
         console.error('❌ Failed to send stand confirmation email:', emailErr);
       }
 
-      // Note: vendor stand fees do not generate ambassador commission —
+      // Note: vendor stand fees do not generate ambassador commission,
       // that's a design choice, not an oversight; revisit if that changes.
 
       return res.status(200).json({ success: true, purchaseType: 'vendor_stand' });
@@ -1798,7 +1798,7 @@ export default async function handler(req, res) {
 
     const ticketId = metadata.ticketId || generateTicketId();
 
-    // ✅ Price safety — never trust the price the browser/app reported.
+    // ✅ Price safety, never trust the price the browser/app reported.
     // The money Paystack really took is the truth for "total paid", and
     // the ticket price comes from the event's own tier / ticket price.
     const actualPaid = Math.round(paymentData.amount / 100);
@@ -1816,7 +1816,7 @@ export default async function handler(req, res) {
       if (matchedTier) {
         serverTicketPrice = Number(matchedTier.price) || 0;
         ticketValidDays = Array.isArray(matchedTier.validDays) ? matchedTier.validDays : [];
-        // Organizer paused this ticket type — payment already went through,
+        // Organizer paused this ticket type, payment already went through,
         // so we still issue the ticket but flag it for the organizer/admin.
         if (matchedTier.paused === true) flaggedReason = 'paused_tier';
       }
@@ -1825,7 +1825,7 @@ export default async function handler(req, res) {
     }
     if (eventData.salesPaused === true && !flaggedReason) flaggedReason = 'paused_event';
 
-    // ✅ Discount code — re-checked here against the real code, so a made-up
+    // ✅ Discount code, re-checked here against the real code, so a made-up
     // code or a made-up discount can't lower the price.
     const originalPrice = serverTicketPrice;
     let discountPerTicket = 0;
@@ -1867,15 +1867,15 @@ export default async function handler(req, res) {
     // code-gated group tagging for paid events. IMPORTANT: this
     // runs AFTER Paystack has already confirmed payment, so it can never
     // reject/block ticket creation the way register-free-event.js's
-    // transaction does for free registrations — the customer already
+    // transaction does for free registrations, the customer already
     // paid, and refusing to issue a ticket at this point would mean
     // taking their money and giving them nothing. So this is
     // deliberately best-effort: it still increments the group's
     // usedGuests atomically (to keep Manage Event's counts accurate),
     // but if that would exceed the group's maxGuests it logs a warning
-    // and proceeds anyway rather than blocking. The REAL enforcement —
+    // and proceeds anyway rather than blocking. The REAL enforcement,
     // stopping someone from starting checkout on an exhausted group in
-    // the first place — has to happen client-side, before Paystack is
+    // the first place, has to happen client-side, before Paystack is
     // even opened, in the ticket purchase flow itself.
     let invitedByGroupName = null;
     if (metadata.groupCode) {
@@ -1889,14 +1889,14 @@ export default async function handler(req, res) {
           const groups = freshEventData.groupCodes || [];
           const groupIndex = groups.findIndex(g => (g.code || '').toUpperCase() === normalizedCode);
           if (groupIndex === -1) {
-            console.warn(`⚠️ Paid ticket referenced unknown group code "${normalizedCode}" — proceeding without group tag`);
+            console.warn(`⚠️ Paid ticket referenced unknown group code "${normalizedCode}", proceeding without group tag`);
             return null;
           }
 
           const group = groups[groupIndex];
           const newUsedGuests = (group.usedGuests || 0) + (metadata.quantity || 1);
           if (newUsedGuests > (group.maxGuests || 0)) {
-            console.warn(`⚠️ Group "${group.groupName}" now exceeds its guest limit (${newUsedGuests}/${group.maxGuests}) — payment already succeeded, issuing ticket anyway`);
+            console.warn(`⚠️ Group "${group.groupName}" now exceeds its guest limit (${newUsedGuests}/${group.maxGuests}), payment already succeeded, issuing ticket anyway`);
           }
 
           const updatedGroups = groups.map((g, i) =>
@@ -1981,14 +1981,14 @@ export default async function handler(req, res) {
     await transporter.sendMail({
       from: `"OutingStation Tickets" <${process.env.GMAIL_USER}>`,
       to: paymentData.customer.email,
-      subject: `🎉 Your${metadata.tierName ? ` ${metadata.tierName}` : ''} Ticket for ${eventData.title} — ${ticketId}`,
+      subject: `🎉 Your${metadata.tierName ? ` ${metadata.tierName}` : ''} Ticket for ${eventData.title}, ${ticketId}`,
       html: generateTicketEmail(ticketData, eventData)
     });
 
     console.log(`✅ Ticket created: ${ticketId}`);
     console.log(`📧 Email sent to: ${paymentData.customer.email}`);
 
-    // DISABLED — ambassador 50% commission distribution turned off.
+    // DISABLED, ambassador 50% commission distribution turned off.
     // distributeAmbassadorCommission(
     //   { ...eventData, id: metadata.eventId },
     //   metadata.serviceFee,

@@ -74,7 +74,7 @@ export default function AboutUs() {
               From tech meetups and university events to workshops, cultural gatherings, and online webinars, OutingStation brings everything into one simple, location-based platform.
             </p>
             <p>
-              Our goal is to make discovering what's happening around you easy, fast, and enjoyable — while giving organizers a simple way to promote their events to a wider audience. Whether you're a student, professional, family, or community member, OutingStation helps you stay connected to experiences that matter.
+              Our goal is to make discovering what's happening around you easy, fast, and enjoyable, while giving organizers a simple way to promote their events to a wider audience. Whether you're a student, professional, family, or community member, OutingStation helps you stay connected to experiences that matter.
             </p>
           </div>
         </div>

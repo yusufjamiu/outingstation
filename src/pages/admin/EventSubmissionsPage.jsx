@@ -26,7 +26,7 @@ const generateSlug = (title) => {
 const generateManageKey = () =>
   Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
 
-// ✅ NEW — builds the live public link exactly the way EventDetails.jsx's
+// ✅ NEW, builds the live public link exactly the way EventDetails.jsx's
 // canonicalUrl / handleShare do: slug when available, id otherwise. Used
 // only for the approval email's "View Your Live Event" button.
 const buildEventLink = (eventDoc, eventId) =>
@@ -34,15 +34,15 @@ const buildEventLink = (eventDoc, eventId) =>
     ? `https://www.outingstation.com/e/${eventDoc.slug}`
     : `https://www.outingstation.com/event/${eventId}`;
 
-// ✅ NEW — builds the manage link exactly the way ManageLinkModal.jsx does.
+// ✅ NEW, builds the manage link exactly the way ManageLinkModal.jsx does.
 // Only meaningful when the event doc actually has a manageKey (ticketing
 // or free-registration submissions do; a plain no-ticketing approval
 // never generates one, so this returns null for those).
 const buildManageLink = (eventDoc) =>
   eventDoc.manageKey ? manageLinkFor(eventDoc) : null;
 
-// ✅ NEW — fires the submission-approved email. Never blocks or fails the
-// approval flow itself — a failed email send is logged, not surfaced to
+// ✅ NEW, fires the submission-approved email. Never blocks or fails the
+// approval flow itself, a failed email send is logged, not surfaced to
 // the admin, since the event is already live by the time this is called.
 const sendApprovalEmail = async (submission, eventDoc, eventId, { referralCredited = null } = {}) => {
   try {
@@ -69,7 +69,7 @@ const sendApprovalEmail = async (submission, eventDoc, eventId, { referralCredit
   }
 };
 
-// ✅ NEW — fires the submission-rejected email, same fire-and-forget
+// ✅ NEW, fires the submission-rejected email, same fire-and-forget
 // pattern as sendApprovalEmail.
 const sendRejectionEmail = async (submission, reason) => {
   try {
@@ -102,7 +102,7 @@ export default function EventSubmissionsPage() {
   const [approving, setApproving] = useState(false);
   const [imageIndex, setImageIndex] = useState(0);
 
-  // ✅ Manage link modal — shown after ticketing approval
+  // ✅ Manage link modal, shown after ticketing approval
   const [showManageModal, setShowManageModal] = useState(false);
   const [approvedEventForManage, setApprovedEventForManage] = useState(null);
 
@@ -118,7 +118,7 @@ export default function EventSubmissionsPage() {
     tiers: [],
   });
 
-  // ✅ NEW — push notification toggle + audience targeting on approval
+  // ✅ NEW, push notification toggle + audience targeting on approval
   const [sendPush, setSendPush] = useState(true);
   const [pushAudience, setPushAudience] = useState('all');
   const [pushCity, setPushCity] = useState('');
@@ -238,9 +238,9 @@ export default function EventSubmissionsPage() {
     }
   };
 
-  // ✅ FIXED — private events were never checked before broadcasting.
+  // ✅ FIXED, private events were never checked before broadcasting.
   // notifyUsers() only respected the `sendPush` toggle, which defaults
-  // to ON and has nothing to do with an event's visibility — approving
+  // to ON and has nothing to do with an event's visibility, approving
   // someone's private wedding with the toggle left at its default would
   // have pushed "New on OutingStation 🎉 <event title>" out to the
   // entire selected audience, completely defeating the point of making
@@ -249,14 +249,14 @@ export default function EventSubmissionsPage() {
   // toggle state that can accidentally broadcast a private event.
   const notifyUsers = async (eventTitle, eventId, isPrivate = false) => {
     if (isPrivate) {
-      console.log('🔒 Skipping push notification — event is private');
+      console.log('🔒 Skipping push notification, event is private');
       return;
     }
     if (!sendPush) return;
     try {
       const userIds = await getPushTargetUserIds();
       if (!userIds.length) {
-        console.warn('No target users found for push notification — skipping');
+        console.warn('No target users found for push notification, skipping');
         return;
       }
       const promises = userIds.map(userId =>
@@ -277,13 +277,13 @@ export default function EventSubmissionsPage() {
   };
 
   const isFreeRegistrationSubmission = (sub) => sub.ticketingOption === 'free_registration';
-  // ✅ NEW — private event helper, mirrors the free-registration helper
+  // ✅ NEW, private event helper, mirrors the free-registration helper
   const isPrivateSubmission = (sub) => sub.visibility === 'private';
 
-  // ✅ NEW — calls the invite-guest endpoint for a just-approved invite-only
+  // ✅ NEW, calls the invite-guest endpoint for a just-approved invite-only
   // private event's original invite list. Called from every approval path
   // that can create an event (handleApprove's two branches,
-  // handleApproveWithTicketing, handleApproveWithoutTicketing) — a private
+  // handleApproveWithTicketing, handleApproveWithoutTicketing), a private
   // event can be free, free-registration, or paid, so invites need to fire
   // regardless of which approval branch actually ran. Returns a short
   // human-readable summary string for the approval success alert, or ''
@@ -302,12 +302,12 @@ export default function EventSubmissionsPage() {
       const data = await res.json();
       if (!res.ok) {
         console.error('Invite issuance failed:', data);
-        return '\n⚠️ Could not send invites automatically — add them manually from Manage Event.';
+        return '\n⚠️ Could not send invites automatically, add them manually from Manage Event.';
       }
       return `\n💌 ${data.issuedCount} invite ticket(s) sent${data.skippedCount ? ` (${data.skippedCount} skipped)` : ''}`;
     } catch (err) {
       console.error('Invite issuance error:', err);
-      return '\n⚠️ Could not send invites automatically — add them manually from Manage Event.';
+      return '\n⚠️ Could not send invites automatically, add them manually from Manage Event.';
     }
   };
 
@@ -338,7 +338,7 @@ export default function EventSubmissionsPage() {
       organizerEmail: submission.organizerEmail || '',
       organizerPhone: submission.organizerPhone || '',
       organizationName: submission.organizationName || null,
-      // ✅ NEW — carried over from the submission so they show on the live page
+      // ✅ NEW, carried over from the submission so they show on the live page
       socialLinks: submission.socialLinks || {},
       // false = listed for someone else; old submissions have no value = owner's own
       isSelfListed: submission.isSelfListed !== false,
@@ -357,28 +357,28 @@ export default function EventSubmissionsPage() {
       slug: generateSlug(submission.eventTitle || ''),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-      // ✅ FIXED — was reading submission.ownerId, but SubmitEventPage.jsx
+      // ✅ FIXED, was reading submission.ownerId, but SubmitEventPage.jsx
       // writes this field as submission.userId (ownerId is only ever set
       // on vendor_submissions, never on event/place submissions). That
       // mismatch meant createdBy silently fell back to the placeholder
       // string 'admin_approved' for every single event/place approval,
-      // regardless of who submitted it or whether they were logged in —
+      // regardless of who submitted it or whether they were logged in,
       // so "My Roles" could never find any newly-approved event by uid,
       // no matter how correct the submission-side fix was. Falls back to
       // the placeholder only for submissions made before userId existed
       // at all, or by a genuinely logged-out submitter.
       createdBy: submission.userId || 'admin_approved',
       submissionId: submission.id,
-      // ✅ NEW — visibility & private access. Every non-event listing type
+      // ✅ NEW, visibility & private access. Every non-event listing type
       // and every event that never went through the private picker on
       // SubmitEventPage.jsx has submission.visibility === 'public' (its
-      // default), so this is a no-op for the existing public flow —
+      // default), so this is a no-op for the existing public flow,
       // browse/search/AI just need to filter events where visibility !==
       // 'public' (that piece lives in the discovery files, not here).
       visibility: submission.visibility || 'public',
       privacyMode: submission.privacyMode || null,
       accessCode: submission.accessCode || null,
-      // Kept for admin reference (who was originally invited) — the
+      // Kept for admin reference (who was originally invited), the
       // tickets collection is the actual source of truth for who has
       // access, not this array; it's never re-read to grant access.
       inviteEmails: submission.inviteEmails || [],
@@ -395,13 +395,13 @@ export default function EventSubmissionsPage() {
       customQuestions: [],
     };
 
-    // ✅ FIXED — this block used to sit AFTER the free-registration
+    // ✅ FIXED, this block used to sit AFTER the free-registration
     // early-return below, meaning it never ran at all for any
     // free-registration event: the function returned before reaching
     // it, so the published event doc got no date, startDate, endDate,
     // time, or eventDuration whatsoever. This bug predates private
     // events entirely (it affected any PUBLIC organizer who explicitly
-    // checked "Free Registration" too) — it just went from rare to
+    // checked "Free Registration" too), it just went from rare to
     // extremely common once private events made isFreeRegistration true
     // for almost every private free event (unlisted + code-gated), which
     // is why it suddenly showed up everywhere at once. Moved to run
@@ -504,7 +504,7 @@ export default function EventSubmissionsPage() {
             : `\n⚠️ Referral code "${submission.referralCode}" not found`;
         }
 
-        // ✅ NEW — approval email, sent right alongside the push
+        // ✅ NEW, approval email, sent right alongside the push
         // notification and referral credit. Fire-and-forget: doesn't
         // block or fail the approval if the email send has trouble.
         sendApprovalEmail(submission, eventDoc, docRef.id, { referralCredited });
@@ -572,7 +572,7 @@ export default function EventSubmissionsPage() {
           : `\n⚠️ Referral code "${submission.referralCode}" not found`;
       }
 
-      // ✅ NEW — approval email for the plain (non-ticketed,
+      // ✅ NEW, approval email for the plain (non-ticketed,
       // non-free-registration) approve path.
       sendApprovalEmail(submission, eventDoc, docRef.id, { referralCredited });
 
@@ -622,7 +622,7 @@ export default function EventSubmissionsPage() {
         referralCredited = await awardReferralCredit(ticketingSubmission.referralCode);
       }
 
-      // ✅ NEW — approval email for the "set up ticketing then approve"
+      // ✅ NEW, approval email for the "set up ticketing then approve"
       // path. This is the branch where a manageLink will actually exist
       // (eventDoc.manageKey was just generated inside buildEventDoc).
       sendApprovalEmail(ticketingSubmission, eventDoc, docRef.id, { referralCredited });
@@ -659,13 +659,13 @@ export default function EventSubmissionsPage() {
         status: 'approved',
         approvedEventId: docRef.id,
         reviewedAt: new Date(),
-        ticketingNote: 'Approved without ticketing — organizer requested OS ticketing',
+        ticketingNote: 'Approved without ticketing, organizer requested OS ticketing',
       });
 
       await notifyUsers(eventDoc.title, docRef.id, eventDoc.visibility === 'private');
 
-      // ✅ NEW — approval email for the "publish without ticketing yet"
-      // path. No manageLink here — eventDoc.manageKey was never set
+      // ✅ NEW, approval email for the "publish without ticketing yet"
+      // path. No manageLink here, eventDoc.manageKey was never set
       // since buildEventDoc was called with ticketingOverride = null.
       sendApprovalEmail(ticketingSubmission, eventDoc, docRef.id);
 
@@ -692,7 +692,7 @@ export default function EventSubmissionsPage() {
         status: 'rejected', rejectionReason: reason, reviewedAt: new Date()
       });
 
-      // ✅ NEW — rejection email, fire-and-forget same as the approval
+      // ✅ NEW, rejection email, fire-and-forget same as the approval
       // side. Guarded on `submission` existing since it's looked up from
       // local state rather than re-fetched from Firestore.
       if (submission) {
@@ -960,7 +960,7 @@ export default function EventSubmissionsPage() {
                             <div>
                               <div className="font-semibold text-gray-900 flex items-center gap-1.5">
                                 {sub.eventTitle}
-                                {/* ✅ NEW — private submission badge */}
+                                {/* ✅ NEW, private submission badge */}
                                 {isPrivate && (
                                   <span className="inline-flex items-center gap-1 bg-purple-100 text-purple-700 text-[10px] px-1.5 py-0.5 rounded font-bold">
                                     🔒 {sub.privacyMode === 'invite_only' ? 'Invite-only' : sub.privacyMode === 'code_gated' ? 'Code-gated' : 'Unlisted'}
@@ -1017,7 +1017,7 @@ export default function EventSubmissionsPage() {
                           ) : sub.isFree === true || sub.isFree === 'yes' ? (
                             <span className="text-xs text-green-600 font-medium">Free</span>
                           ) : (
-                            <span className="text-xs text-gray-400">—</span>
+                            <span className="text-xs text-gray-400">,</span>
                           )}
                         </td>
                         <td className="px-6 py-4">
@@ -1090,7 +1090,7 @@ export default function EventSubmissionsPage() {
                     )}
                     {selectedSubmission.approvedEventId && (
                       <span className="inline-flex items-center gap-1 bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-semibold">
-                        ✓ Live — ID: {selectedSubmission.approvedEventId}
+                        ✓ Live, ID: {selectedSubmission.approvedEventId}
                       </span>
                     )}
                   </div>
@@ -1100,7 +1100,7 @@ export default function EventSubmissionsPage() {
 
               <div className="p-6 space-y-6">
 
-                {/* ✅ NEW — Private event access panel */}
+                {/* ✅ NEW, Private event access panel */}
                 {isPrivate && (
                   <div className="bg-purple-50 border-2 border-purple-200 rounded-xl p-4">
                     <div className="flex items-start gap-3">
@@ -1148,7 +1148,7 @@ export default function EventSubmissionsPage() {
                           {selectedSubmission.customQuestions.length} custom question{selectedSubmission.customQuestions.length !== 1 ? 's' : ''} configured
                         </p>
                       )}
-                      <p className="text-cyan-600 text-xs mt-1">No payment involved — organizer already configured everything, nothing to set up here.</p>
+                      <p className="text-cyan-600 text-xs mt-1">No payment involved, organizer already configured everything, nothing to set up here.</p>
                     </div>
                   </div>
                 )}
@@ -1163,7 +1163,7 @@ export default function EventSubmissionsPage() {
                       </p>
                       <p className="text-orange-600 text-xs mt-1">
                         {hasTiers
-                          ? `Submitted ${selectedSubmission.ticketTiers.length} ticket tiers — review below`
+                          ? `Submitted ${selectedSubmission.ticketTiers.length} ticket tiers, review below`
                           : `Requested price: ₦${parseFloat(selectedSubmission.ticketPrice || 0).toLocaleString()}`
                         }
                       </p>
@@ -1335,7 +1335,7 @@ export default function EventSubmissionsPage() {
                       {isFreeReg ? (
                         <div className="flex items-center gap-2">
                           <UserPlus size={16} />
-                          <span className="text-cyan-600 font-semibold">FREE — Registration Required</span>
+                          <span className="text-cyan-600 font-semibold">FREE · Registration Required</span>
                         </div>
                       ) : hasTiers ? (
                         <div className="space-y-1">
@@ -1477,7 +1477,7 @@ export default function EventSubmissionsPage() {
                 <div>
                   <p className="font-semibold text-green-800">Organizer will get a Manage Link</p>
                   <p className="text-green-700 text-xs mt-1">
-                    After publishing, you'll see a shareable manage link to send to the organizer so they can check in attendees and view ticket sales — without needing admin access.
+                    After publishing, you'll see a shareable manage link to send to the organizer so they can check in attendees and view ticket sales, without needing admin access.
                   </p>
                 </div>
               </div>

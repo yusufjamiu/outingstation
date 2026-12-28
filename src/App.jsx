@@ -9,14 +9,14 @@ import OutingStationAI from './components/OutingStationAI';
 // Layouts
 import UserLayout from './layouts/UserLayout';
 
-// Components — kept eager: small, structural, needed on every route
+// Components, kept eager: small, structural, needed on every route
 // (route guards must render immediately, not after a chunk fetch).
 import ScrollToTop from './components/ScrollToTop';
 import ProtectedAdminRoute from './components/ProtectedAdminRoute';
 import AdminRoute from './components/AdminRoute';
 import AmbassadorRoute from './components/AmbassadorRoute';
 
-// ✅ CHANGED — every page below is now lazy-loaded instead of eagerly
+// ✅ CHANGED, every page below is now lazy-loaded instead of eagerly
 // imported. Previously ALL ~90 pages (including ~50 admin/ambassador-only
 // pages almost no visitor ever hits) were bundled into one 2.5MB JS file
 // downloaded on every single page load. Now each page's code only
@@ -67,7 +67,7 @@ const AboutUs = lazy(() => import('./pages/AboutUs'));
 const HowItWorks = lazy(() => import('./pages/HowItWorks'));
 const SubmitEventPage = lazy(() => import('./pages/SubmitEventPage'));
 const SubmitExperiencePage = lazy(() => import('./pages/SubmitExperiencePage'));
-// ✅ NEW — public browse page for Experiences
+// ✅ NEW, public browse page for Experiences
 const ExperiencesPage = lazy(() => import('./pages/ExperiencesPage'));
 const NotificationsPage = lazy(() => import('./pages/notifications/NotificationsPage'));
 const VerifyTicket = lazy(() => import('./pages/VerifyTicket'));
@@ -139,14 +139,14 @@ const AdminCreditRequests = lazy(() => import('./pages/admin/AdminCreditRequests
 const AdminAmbassadorApplications = lazy(() => import('./pages/admin/AdminAmbassadorApplications'));
 const AdminAmbassadorPayouts = lazy(() => import('./pages/admin/AdminAmbassadorPayouts'));
 const AdminExperienceBookings = lazy(() => import('./pages/admin/AdminExperienceBookings'));
-// ✅ REMOVED — AdminRideVerification is no longer used. Ride Provider
-// vehicles have no per-vehicle admin review anymore — drivers aren't
+// ✅ REMOVED, AdminRideVerification is no longer used. Ride Provider
+// vehicles have no per-vehicle admin review anymore, drivers aren't
 // attached to a vehicle listing at all (assigned per booking instead),
 // and the agency itself is the trust boundary, already covered by
 // AdminBusinesses. The file can be deleted; this import and its route
 // below are gone.
 
-// ✅ NEW — minimal loading fallback shown while a route's chunk downloads.
+// ✅ NEW, minimal loading fallback shown while a route's chunk downloads.
 // Deliberately lightweight (no image/icon assets) so IT doesn't add to
 // what has to load before something appears on screen.
 function RouteLoadingFallback() {
@@ -213,24 +213,24 @@ function App() {
                 <Route path="/opportunities" element={<OpportunitiesPage />} />
                 <Route path="/resorts" element={<ResortsPage />} />
                 <Route path="/shortlets" element={<ShortletsPage />} /> {/* ✅ NEW */}
-                {/* ✅ NEW — real, dedicated route per listing, so a
+                {/* ✅ NEW, real, dedicated route per listing, so a
                     shared link has somewhere genuine to land instead of
-                    just the bare grid. Same component handles both —
+                    just the bare grid. Same component handles both,
                     ShortletsPage reads the optional :id via useParams()
                     and auto-opens that listing's existing modal on top
                     of the grid, syncing the URL as the modal
                     opens/closes so browsing still feels exactly the
                     same as before. */}
                 <Route path="/shortlets/:id" element={<ShortletsPage />} />
-                {/* ✅ NEW — the actual short share-link route. Same
-                    component, same deep-link logic — the address bar
+                {/* ✅ NEW, the actual short share-link route. Same
+                    component, same deep-link logic, the address bar
                     now genuinely never changes away from this URL for a
                     real visitor, since api/og.js serves the React app
                     directly here instead of redirecting anywhere. */}
                 <Route path="/s/:id" element={<ShortletsPage />} />
                 <Route path="/rent-a-ride" element={<BookRidePage />} />
                 <Route path="/book-a-ride" element={<BookRidePage />} />
-                {/* ✅ NEW — same pattern as Shortlet's equivalent above. */}
+                {/* ✅ NEW, same pattern as Shortlet's equivalent above. */}
                 <Route path="/rent-a-ride/:id" element={<RentARidePage />} />
                 <Route path="/r/:id" element={<RentARidePage />} />
                 <Route path="/my-bookings" element={<MyBookingsPage />} /> {/* ✅ NEW */}
@@ -239,11 +239,11 @@ function App() {
                 <Route path="/plan-event" element={<PlanEventPage />} />
                 <Route path="/my-events" element={<MyEventsPage />} />
                 <Route path="/manage-events" element={<ManageEventsPage />} />
-                {/* ✅ FIXED — was /business/experience/:experienceId, a
+                {/* ✅ FIXED, was /business/experience/:experienceId, a
                     leftover from before Experience Host stopped being a
                     business type. ManageExperience.jsx now authorizes via
                     an unauthenticated manageKey query param (?key=...),
-                    same access model as /manage/:manageKey for events —
+                    same access model as /manage/:manageKey for events,
                     not business ownership. Route path updated to match
                     the actual links AdminExperienceSubmissions.jsx
                     generates and sends to hosts. */}
@@ -258,7 +258,7 @@ function App() {
                 <Route path="/create-event" element={<SubmitEventPage />} />
                 <Route path="/create-place" element={<SubmitEventPage />} />
                 <Route path="/create-experience" element={<SubmitExperiencePage />} />
-                {/* ✅ NEW — public browse page, was 404ing before since
+                {/* ✅ NEW, public browse page, was 404ing before since
                     no route existed for it at all */}
                 <Route path="/experiences" element={<ExperiencesPage />} />
                 <Route path="/list-vendor" element={<SubmitEventPage />} />
@@ -375,7 +375,7 @@ function App() {
                   </AmbassadorRoute>
                 } />
                 {/* ✅ Old /ambassador/earnings URL kept working for anyone
-                    with it bookmarked or linked from an old notification —
+                    with it bookmarked or linked from an old notification,
                     just redirects straight to the renamed route. */}
                 <Route path="/ambassador/earnings" element={
                   <AmbassadorRoute>
@@ -570,14 +570,14 @@ function App() {
                     <AdminOutings />
                   </AdminRoute>
                 } />
-                {/* ✅ NEW — admin-side dispute review, pairs with
+                {/* ✅ NEW, admin-side dispute review, pairs with
                     notify-dispute.js's email alert. */}
                 <Route path="/admin/disputes" element={
                   <AdminRoute>
                     <AdminDisputes />
                   </AdminRoute>
                 } />
-                {/* ✅ NEW — the manual payout bridge, pairs with
+                {/* ✅ NEW, the manual payout bridge, pairs with
                     refund.js's lifecycle-check payout-flagging pass. */}
                 <Route path="/admin/payouts" element={
                   <AdminRoute>

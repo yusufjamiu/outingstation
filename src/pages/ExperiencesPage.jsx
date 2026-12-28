@@ -1,8 +1,8 @@
-// ExperiencesPage.jsx — public browse page for Experiences.
+// ExperiencesPage.jsx, public browse page for Experiences.
 // Route: /experiences
 //
 // Reads straight from the top-level `experiences` collection (only
-// approved, published experiences live there — pending submissions sit
+// approved, published experiences live there, pending submissions sit
 // in `experience_submissions` and never show here, same separation
 // events already have). No login required to browse. Tapping a card
 // goes to /event/{id}, which EventDetails.jsx already resolves via its
@@ -39,13 +39,13 @@ function ExperienceCard({ exp }) {
   const imageUrl = exp.imageUrl || images[0] || 'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=600&q=80';
   const upcoming = upcomingSessionCount(exp);
 
-  // ✅ FIXED — was a plain <Link to={`/e/${exp.id}`}>, wrapping the raw
+  // ✅ FIXED, was a plain <Link to={`/e/${exp.id}`}>, wrapping the raw
   // Firestore ID directly. That produces exactly the "nonsense link"
-  // reported — a real, working URL, but not a short, readable one.
+  // reported, a real, working URL, but not a short, readable one.
   // Now generates the exact same lazy shareCode already used by
   // experiences_screen.dart's mobile share button and every other
-  // listing type in this build — reused if the experience already has
-  // one, generated and saved on the spot if it doesn't — so browsing
+  // listing type in this build, reused if the experience already has
+  // one, generated and saved on the spot if it doesn't, so browsing
   // on web and sharing from mobile always converge on the identical
   // link format for the same experience.
   const slugify = (str) => (str || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -135,7 +135,7 @@ export default function ExperiencesPage() {
     <>
       <SEO
         title="Experiences - OutingStation"
-        description="Discover bookable experiences — paint & sip, cooking classes, hikes, workshops and more. Pick a session and book instantly."
+        description="Discover bookable experiences, paint & sip, cooking classes, hikes, workshops and more. Pick a session and book instantly."
         keywords="experiences Nigeria, paint and sip, cooking class, workshops, activities to book"
       />
       <div className="min-h-screen bg-gray-50">
@@ -146,7 +146,7 @@ export default function ExperiencesPage() {
             <h1 className="text-3xl sm:text-4xl font-black text-white mb-2 flex items-center justify-center gap-2">
               <Sparkles size={32} /> Experiences
             </h1>
-            <p className="text-purple-100 text-sm sm:text-base">Bookable activities — pick a session, pay, and go</p>
+            <p className="text-purple-100 text-sm sm:text-base">Bookable activities, pick a session, pay, and go</p>
           </div>
         </div>
 
@@ -194,7 +194,7 @@ export default function ExperiencesPage() {
                 {experiences.length === 0 ? 'No experiences yet' : 'No matches found'}
               </h3>
               <p className="text-sm text-gray-400">
-                {experiences.length === 0 ? "Check back soon — we're adding more experiences." : 'Try a different search or filter.'}
+                {experiences.length === 0 ? "Check back soon, we're adding more experiences." : 'Try a different search or filter.'}
               </p>
             </div>
           ) : (

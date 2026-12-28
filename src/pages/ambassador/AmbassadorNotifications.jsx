@@ -12,7 +12,7 @@ const notificationTypes = [
   { value: 'update', label: 'Update', emoji: '🔔' },
 ];
 
-// ✅ NEW — same shared-id pattern as AdminNotifications.jsx, linking a
+// ✅ NEW, same shared-id pattern as AdminNotifications.jsx, linking a
 // broadcast's per-user `notifications` docs to its single
 // `campus_announcements` doc so deleting one can find and remove the
 // other.
@@ -82,7 +82,7 @@ export default function AmbassadorNotifications() {
         if (!data.university || !myCampusNames.includes(data.university)) return;
         const key = `${data.title}|${data.message}|${data.createdAt?.seconds || 0}`;
         if (!grouped[key]) {
-          // ✅ NEW — broadcastId carried through for delete cleanup
+          // ✅ NEW, broadcastId carried through for delete cleanup
           grouped[key] = { id: d.id, title: data.title, message: data.message, type: data.type, university: data.university, broadcastId: data.broadcastId || null, createdAt: data.createdAt, recipients: [] };
         }
         grouped[key].recipients.push({ id: d.id });
@@ -119,7 +119,7 @@ export default function AmbassadorNotifications() {
         return;
       }
 
-      // ✅ NEW — shared id linking this broadcast's per-user docs to its
+      // ✅ NEW, shared id linking this broadcast's per-user docs to its
       // single campus_announcements doc.
       const broadcastId = generateBroadcastId();
 
@@ -137,7 +137,7 @@ export default function AmbassadorNotifications() {
         })
       ));
 
-      // ✅ NEW — one university-level doc, not tied to any single
+      // ✅ NEW, one university-level doc, not tied to any single
       // recipient. Every ambassador send is campus-targeted by
       // definition, so this always writes (unlike AdminNotifications.jsx,
       // where it's conditional on the 'university' audience option).
@@ -170,7 +170,7 @@ export default function AmbassadorNotifications() {
     try {
       await Promise.all(notification.recipients.map(r => deleteDoc(doc(db, 'notifications', r.id))));
 
-      // ✅ NEW — also remove the matching campus_announcements doc, so a
+      // ✅ NEW, also remove the matching campus_announcements doc, so a
       // deleted broadcast doesn't linger in Home's Announcements row.
       if (notification.broadcastId) {
         const annSnap = await getDocs(query(collection(db, 'campus_announcements'), where('broadcastId', '==', notification.broadcastId)));

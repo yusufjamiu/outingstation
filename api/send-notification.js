@@ -1,20 +1,20 @@
 // api/send-notification.js
 //
-// ✅ MERGED — this replaces 5 separate serverless functions:
+// ✅ MERGED, this replaces 5 separate serverless functions:
 //   send-ambassador-approval-email.js, send-bulk-reminder.js,
 //   send-launch-email.js, send-welcome-email.js, send-whatsapp.js
 // Vercel's Hobby plan caps deployments at 12 serverless functions;
 // this project had 14. These 5 were the safest to merge because every
 // caller is YOUR OWN app code (admin panel, signup flow, WhatsAppService)
-// — no external service (unlike Paystack's webhook) depends on these
+//, no external service (unlike Paystack's webhook) depends on these
 // exact URLs, so updating the callers is safe and fully within your
 // control.
 //
-// Each original handler's logic — HTML templates, required fields,
-// error handling — is preserved exactly as-is, just routed by a `type`
+// Each original handler's logic, HTML templates, required fields,
+// error handling, is preserved exactly as-is, just routed by a `type`
 // field in the request body instead of living in its own file.
 //
-// ✅ NEW — added submission-approved and submission-rejected, sent from
+// ✅ NEW, added submission-approved and submission-rejected, sent from
 // EventSubmissionsPage.jsx's admin approve/reject actions. Same
 // transporter, same routing pattern as everything else here.
 //
@@ -25,7 +25,7 @@
 //   POST /api/send-welcome-email               →  POST /api/send-notification  { type: 'welcome-email', ...sameBodyAsBefore }
 //   POST /api/send-whatsapp                   →  POST /api/send-notification  { type: 'whatsapp', ...sameBodyAsBefore }
 // i.e. every existing field (name, email, phone, template, variables,
-// eventTitle, users, etc.) stays exactly the same — just add `type` and
+// eventTitle, users, etc.) stays exactly the same, just add `type` and
 // change the URL.
 
 import nodemailer from 'nodemailer';
@@ -58,7 +58,7 @@ const emailHead = (title) => `
 const emailFooter = () => `
           <tr>
             <td style="background: linear-gradient(135deg, #0891b2, #0e7490); padding: 28px 36px; text-align: center;">
-              <p style="margin: 0 0 12px; color: rgba(255,255,255,0.75); font-size: 13px;">— The OutingStation Team</p>
+              <p style="margin: 0 0 12px; color: rgba(255,255,255,0.75); font-size: 13px;">, The OutingStation Team</p>
               <p style="margin: 0; color: rgba(255,255,255,0.4); font-size: 11px;">© ${new Date().getFullYear()} OutingStation Limited. outingstation.com</p>
             </td>
           </tr>
@@ -77,9 +77,9 @@ const emailFooter = () => `
 async function handleSubmissionApproved(req, res) {
   const {
     name, email, listingTitle, listingType, // 'event' | 'place'
-    eventLink,          // live public page — https://www.outingstation.com/e/{slug} or /event/{id}
-    manageLink,         // https://outingstation.com/manage/{manageKey} — omit if no ticketing/free-reg was set up
-    isPrivate, privacyMode, // 'invite_only' | 'code_gated' | 'unlisted' — only meaningful when isPrivate
+    eventLink,          // live public page, https://www.outingstation.com/e/{slug} or /event/{id}
+    manageLink,         // https://outingstation.com/manage/{manageKey}, omit if no ticketing/free-reg was set up
+    isPrivate, privacyMode, // 'invite_only' | 'code_gated' | 'unlisted', only meaningful when isPrivate
     inviteCount,        // number of invite emails sent, invite_only private events only
     accessCode,         // code_gated private events only
     referralCredited,   // name of the person credited, if a valid referral code was used
@@ -96,7 +96,7 @@ async function handleSubmissionApproved(req, res) {
   const privacyNote = isPrivate
     ? `
               <div style="background: linear-gradient(135deg, #fdf4ff, #fae8ff); border: 1px solid #e9d5ff; border-radius: 14px; padding: 18px 20px; margin-bottom: 24px;">
-                <p style="margin: 0 0 6px; font-size: 14px; color: #7c3aed; font-weight: 800;">🔒 Private ${label} — ${privacyMode === 'invite_only' ? 'Invite-only' : privacyMode === 'code_gated' ? 'Code-gated' : 'Unlisted'}</p>
+                <p style="margin: 0 0 6px; font-size: 14px; color: #7c3aed; font-weight: 800;">🔒 Private ${label}, ${privacyMode === 'invite_only' ? 'Invite-only' : privacyMode === 'code_gated' ? 'Code-gated' : 'Unlisted'}</p>
                 <p style="margin: 0; font-size: 13px; color: #6d28d9; line-height: 1.6;">
                   Hidden from search, browse, and AI recommendations.
                   ${privacyMode === 'invite_only' && inviteCount ? `${inviteCount} guest${inviteCount !== 1 ? 's' : ''} already received their ticket by email.` : ''}
@@ -120,7 +120,7 @@ async function handleSubmissionApproved(req, res) {
               <div style="background-color: #f8fafc; border-radius: 14px; padding: 24px; margin-bottom: 28px;">
                 <p style="font-size: 15px; color: #0f172a; font-weight: 800; margin: 0 0 10px;">🔗 Your Management Link</p>
                 <p style="font-size: 14px; color: #475569; margin: 0 0 16px; line-height: 1.6;">
-                  Use this link anytime to check in guests, see registrations or ticket sales, and export your attendee list. No login needed — keep it private.
+                  Use this link anytime to check in guests, see registrations or ticket sales, and export your attendee list. No login needed, keep it private.
                 </p>
                 <p style="background: #ffffff; border: 1px solid #cffafe; border-radius: 10px; padding: 12px 14px; font-family: monospace; font-size: 13px; color: #0e7490; word-break: break-all; margin: 0 0 18px;">
                   ${manageLink}
@@ -146,7 +146,7 @@ async function handleSubmissionApproved(req, res) {
             <td style="padding: 36px 36px 0;">
               <p style="font-size: 18px; color: #0f172a; margin: 0 0 16px; font-weight: 800;">Hi ${firstName},</p>
               <p style="font-size: 15px; color: #475569; margin: 0 0 24px; line-height: 1.7;">
-                Great news — <strong>${listingTitle}</strong> has been reviewed and is now live on OutingStation.
+                Great news, <strong>${listingTitle}</strong> has been reviewed and is now live on OutingStation.
               </p>
               <div style="text-align: center; margin-bottom: 24px;">
                 <a href="${eventLink}"
@@ -275,7 +275,7 @@ async function handleAmbassadorApproval(req, res) {
               <p style="font-size: 18px; color: #0f172a; margin: 0 0 16px; font-weight: 800;">Hi ${firstName},</p>
               <p style="font-size: 15px; color: #475569; margin: 0 0 24px; line-height: 1.7;">
                 Congratulations! Your application to join the OutingStation Ambassador Program has been reviewed and approved.
-                You are now officially an OutingStation Ambassador — welcome to the team. 🚀
+                You are now officially an OutingStation Ambassador, welcome to the team. 🚀
               </p>
               <div style="background: linear-gradient(135deg, #ecfeff, #e0f2fe); border: 1px solid #a5f3fc; border-radius: 14px; padding: 18px 20px; margin-bottom: 28px;">
                 <p style="margin: 0; font-size: 14px; color: #0e7490; line-height: 1.6;">
@@ -305,7 +305,7 @@ async function handleAmbassadorApproval(req, res) {
                     <td style="padding: 10px 0; border-bottom: 1px solid #e2e8f0;">
                       <p style="margin: 0; font-size: 14px; color: #334155; line-height: 1.6;">
                         <strong style="color: #0891b2;">3. Start sharing</strong><br/>
-                        Share OutingStation with your network — friends, classmates, colleagues. The more people you bring in, the more you earn.
+                        Share OutingStation with your network, friends, classmates, colleagues. The more people you bring in, the more you earn.
                       </p>
                     </td>
                   </tr>
@@ -322,7 +322,7 @@ async function handleAmbassadorApproval(req, res) {
               <div style="background: linear-gradient(135deg, #fdf4ff, #fae8ff); border: 1px solid #e9d5ff; border-radius: 14px; padding: 18px 20px; margin-bottom: 28px;">
                 <p style="margin: 0 0 6px; font-size: 14px; color: #7c3aed; font-weight: 800;">📦 Your Ambassador Kit is coming</p>
                 <p style="margin: 0; font-size: 13px; color: #6d28d9; line-height: 1.6;">
-                  We'll be sending you your full Ambassador Kit shortly — talking points, content ideas, graphics, and everything you need to represent OutingStation well. Keep an eye on your inbox.
+                  We'll be sending you your full Ambassador Kit shortly, talking points, content ideas, graphics, and everything you need to represent OutingStation well. Keep an eye on your inbox.
                 </p>
               </div>
               <div style="text-align: center; margin: 32px 0;">
@@ -340,7 +340,7 @@ async function handleAmbassadorApproval(req, res) {
           <tr>
             <td style="background: linear-gradient(135deg, #0891b2, #0e7490); padding: 28px 36px; text-align: center;">
               <p style="margin: 0 0 4px; color: #ffffff; font-size: 15px; font-weight: 800;">Welcome to the movement! 🚀</p>
-              <p style="margin: 0 0 12px; color: rgba(255,255,255,0.75); font-size: 13px;">— Yusuf Jamiu, Founder & CEO, OutingStation</p>
+              <p style="margin: 0 0 12px; color: rgba(255,255,255,0.75); font-size: 13px;">, Yusuf Jamiu, Founder & CEO, OutingStation</p>
               <p style="margin: 0; color: rgba(255,255,255,0.4); font-size: 11px;">© ${new Date().getFullYear()} OutingStation Limited. outingstation.com</p>
             </td>
           </tr>
@@ -523,7 +523,7 @@ async function handleLaunchEmail(req, res) {
   await transporter.sendMail({
     from: '"OutingStation" <' + process.env.GMAIL_USER + '>',
     to: email,
-    subject: '🎉 OutingStation is Live — Claim Your ₦300 Bonus!',
+    subject: '🎉 OutingStation is Live, Claim Your ₦300 Bonus!',
     html: emailHTML,
   });
 
@@ -565,7 +565,7 @@ async function handleWelcomeEmail(req, res) {
               <p style="font-size: 18px; color: #1e293b; margin: 0 0 16px 0; font-weight: bold;">Hi ${firstName},</p>
               <p style="font-size: 16px; color: #64748b; margin: 0 0 24px 0; line-height: 1.6;">
                 We are thrilled to have you on board. OutingStation is your central hub for discovering events,
-                exploring places, booking tickets and experiencing everything happening around you —
+                exploring places, booking tickets and experiencing everything happening around you,
                 on campus, in your city and beyond.
               </p>
               <div style="background-color: #f0fdfa; border-radius: 12px; padding: 24px; margin-bottom: 24px;">
@@ -573,9 +573,9 @@ async function handleWelcomeEmail(req, res) {
                 <table width="100%" cellpadding="0" cellspacing="0">
                   <tr><td style="padding: 8px 0;"><p style="margin: 0; font-size: 15px; color: #334155;">🔍 <strong>Discover</strong> events, places and experiences near you</p></td></tr>
                   <tr><td style="padding: 8px 0;"><p style="margin: 0; font-size: 15px; color: #334155;">🎟️ <strong>Book tickets</strong> for events seamlessly and securely</p></td></tr>
-                  <tr><td style="padding: 8px 0;"><p style="margin: 0; font-size: 15px; color: #334155;">🏙️ <strong>Explore city places</strong> — art centres, parks, gardens, family fun spots and more</p></td></tr>
-                  <tr><td style="padding: 8px 0;"><p style="margin: 0; font-size: 15px; color: #334155;">🎓 <strong>Campus events and places</strong> — discover what is happening at your university</p></td></tr>
-                  <tr><td style="padding: 8px 0;"><p style="margin: 0; font-size: 15px; color: #334155;">💻 <strong>Webinars and virtual events</strong> — attend online events from anywhere</p></td></tr>
+                  <tr><td style="padding: 8px 0;"><p style="margin: 0; font-size: 15px; color: #334155;">🏙️ <strong>Explore city places</strong>, art centres, parks, gardens, family fun spots and more</p></td></tr>
+                  <tr><td style="padding: 8px 0;"><p style="margin: 0; font-size: 15px; color: #334155;">🎓 <strong>Campus events and places</strong>, discover what is happening at your university</p></td></tr>
+                  <tr><td style="padding: 8px 0;"><p style="margin: 0; font-size: 15px; color: #334155;">💻 <strong>Webinars and virtual events</strong>, attend online events from anywhere</p></td></tr>
                   <tr><td style="padding: 8px 0;"><p style="margin: 0; font-size: 15px; color: #334155;">❤️ <strong>Save events</strong> and get automatic reminders before they start</p></td></tr>
                   <tr><td style="padding: 8px 0;"><p style="margin: 0; font-size: 15px; color: #334155;">🤝 <strong>Refer friends</strong> and earn credits redeemable on the platform</p></td></tr>
                 </table>

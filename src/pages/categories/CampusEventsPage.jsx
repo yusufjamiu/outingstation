@@ -116,7 +116,7 @@ export default function CampusEventsPage() {
       });
       setUniversityImages(uniImagesMap);
 
-      // ✅ Load campus events — exclude places (places live in events collection too)
+      // ✅ Load campus events, exclude places (places live in events collection too)
       const snapshot = await getDocs(collection(db, 'events'));
       let campusEvents = snapshot.docs
         .map(doc => ({ id: doc.id, ...doc.data() }))
@@ -365,7 +365,7 @@ export default function CampusEventsPage() {
                 </div>
               </div>
 
-              {/* ✅ Follow button — guests get login prompt */}
+              {/* ✅ Follow button, guests get login prompt */}
               {selectedUniversity !== 'All Universities' && (
                 <button
                   onClick={() => handleFollowUniversity(selectedUniversity)}

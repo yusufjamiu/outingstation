@@ -216,7 +216,7 @@ export default function AmbassadorVendors() {
         approvedAt: serverTimestamp(),
         approvedByAmbassador: true,
         submittedBy: submission.organizerEmail || null,
-        // ✅ FIX — same gap as AdminVendors.jsx: without ownerId, a shop
+        // ✅ FIX, same gap as AdminVendors.jsx: without ownerId, a shop
         // approved here could never be found again by its real owner if
         // they typed a different email into the submission form than
         // their actual logged-in account.
@@ -262,7 +262,7 @@ export default function AmbassadorVendors() {
     if (!window.confirm('Are you sure you want to delete this vendor?')) return;
     try {
       await deleteDoc(doc(db, 'vendors', vendor.id));
-      // ✅ FIX: same issue as AdminVendors.jsx — deleting only the live
+      // ✅ FIX: same issue as AdminVendors.jsx, deleting only the live
       // 'vendors' doc left the original 'vendor_submissions' record behind,
       // still status:'approved', pointing at a vendor that no longer
       // exists. Deleting both together closes that gap.
@@ -431,7 +431,7 @@ export default function AmbassadorVendors() {
                             <td className="px-4 py-3">
                               <span className="text-xs text-gray-500 flex items-center gap-1"><Image size={12} />{allImages.length}</span>
                             </td>
-                            <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">{vendor.whatsappNumber || '—'}</td>
+                            <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">{vendor.whatsappNumber || '-'}</td>
                             <td className="px-4 py-3">
                               <span className={`text-xs px-2.5 py-1 rounded-full font-medium whitespace-nowrap ${vendor.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600'}`}>
                                 {vendor.status === 'active' ? '✅ Active' : '❌ Inactive'}
@@ -531,7 +531,7 @@ export default function AmbassadorVendors() {
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={() => setViewIdVendor(null)}>
           <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-              <h3 className="font-bold text-gray-900">School ID — {viewIdVendor.shopName}</h3>
+              <h3 className="font-bold text-gray-900">School ID, {viewIdVendor.shopName}</h3>
               <button onClick={() => setViewIdVendor(null)} className="p-2 hover:bg-gray-100 rounded-full transition"><X size={18} /></button>
             </div>
             <div className="p-5">
@@ -586,7 +586,7 @@ export default function AmbassadorVendors() {
                 </div>
                 <div className="bg-gray-50 rounded-xl p-4 text-sm text-gray-600 space-y-2">
                   <div><span className="font-medium text-gray-800">WhatsApp:</span> 📱 {selectedPending.whatsappNumber}</div>
-                  <div><span className="font-medium text-gray-800">Submitted by:</span> {selectedPending.organizerName || selectedPending.organizerEmail || '—'}</div>
+                  <div><span className="font-medium text-gray-800">Submitted by:</span> {selectedPending.organizerName || selectedPending.organizerEmail || '-'}</div>
                   <div><span className="font-medium text-gray-800">Submitted:</span> {formatDate(selectedPending.submittedAt)}</div>
                 </div>
               </div>

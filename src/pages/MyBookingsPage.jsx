@@ -2,16 +2,16 @@ import React, { useState, useEffect } from 'react';
 import { collection, query, where, getDocs, doc, getDoc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
-// ✅ FIXED — was `import { PaystackButton } from 'react-paystack'`, the
+// ✅ FIXED, was `import { PaystackButton } from 'react-paystack'`, the
 // library's pre-built button component. Confirmed via a real browser
-// console dump that nothing was crashing — no error anywhere mentioned
-// PaystackButton, MyBookingsPage, or BookingListCard — yet the button
+// console dump that nothing was crashing, no error anywhere mentioned
+// PaystackButton, MyBookingsPage, or BookingListCard, yet the button
 // still rendered nothing at all (Delete took the full row width, its
 // only flex sibling missing entirely). Since there's no evidence of A
 // CRASH, this points to the library's own internal rendering logic
 // quietly returning null for some reason I can't verify without its
 // source. Switched to usePaystackPayment (the HOOK integration style,
-// documented as an equally-supported alternative) instead — it returns
+// documented as an equally-supported alternative) instead, it returns
 // a plain FUNCTION, and the actual button rendered is fully mine (a
 // normal <button>), which can never "disappear" the way a black-box
 // component's internals might.
@@ -21,23 +21,23 @@ import { X, MapPin, Phone, Car, Home as HomeIcon } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 
-// ✅ NEW — the web half of My Bookings. Web guests have had zero way to
+// ✅ NEW, the web half of My Bookings. Web guests have had zero way to
 // see or manage a booking until now; only my_bookings_screen.dart
-// (Flutter) had this. Mirrors that screen's logic exactly — same status
+// (Flutter) had this. Mirrors that screen's logic exactly, same status
 // states, same reveal-after-payment rules, same cancellation policy math
-// — so a guest gets an identical experience regardless of platform.
+//, so a guest gets an identical experience regardless of platform.
 //
 // ⚠️ Same honesty as the Flutter screen: tapping "Yes" here only ever
-// writes confirmationStatus: 'confirmed' to Firestore — it does not
+// writes confirmationStatus: 'confirmed' to Firestore, it does not
 // itself release escrow or trigger a payout, since transfer.js and the
 // logic that watches for that status change don't exist yet.
 
 const _kShortletBrown = '#B45309';
 const _kRideBlue = '#1D4ED8';
 
-// ✅ NEW — same bank list as osb_registration_screen.dart's
+// ✅ NEW, same bank list as osb_registration_screen.dart's
 // _kNigerianBanks / my_bookings_screen.dart's mobile equivalent,
-// duplicated here rather than shared — kept in sync deliberately.
+// duplicated here rather than shared, kept in sync deliberately.
 const NIGERIAN_BANKS = [
   ['Access Bank', '044'], ['Citibank Nigeria', '023'], ['Ecobank Nigeria', '050'],
   ['Fidelity Bank', '070'], ['First Bank of Nigeria', '011'], ['First City Monument Bank', '214'],
@@ -69,11 +69,11 @@ function StatusPill({ booking }) {
     } else if (refundStatus === 'not_eligible') {
       color = '#64748B'; bg = '#F1F5F9'; label = 'Not Eligible for Refund';
     } else if (refundStatus === 'manual_pending') {
-      color = '#C2410C'; bg = '#FFEDD5'; label = 'Cancelled — Refund Pending';
+      color = '#C2410C'; bg = '#FFEDD5'; label = 'Cancelled, Refund Pending';
     } else if (refundStatus === 'manual_reconciliation') {
-      color = '#DC2626'; bg = '#FEE2E2'; label = 'Cancelled — Contact Support';
+      color = '#DC2626'; bg = '#FEE2E2'; label = 'Cancelled, Contact Support';
     } else {
-      color = '#64748B'; bg = '#F1F5F9'; label = 'Cancelled — Processing';
+      color = '#64748B'; bg = '#F1F5F9'; label = 'Cancelled, Processing';
     }
   } else if (paymentStatus !== 'paid') {
     color = '#C2410C'; bg = '#FFEDD5'; label = 'Payment Pending';
@@ -91,7 +91,7 @@ function StatusPill({ booking }) {
 }
 
 // Same policy tiers established throughout this build (Shortlet's
-// flexible/moderate/strict, Ride's flat 2hr/1hr) — kept in sync
+// flexible/moderate/strict, Ride's flat 2hr/1hr), kept in sync
 // deliberately with refund.js's own copy of this same calculation.
 // This is only ever a PREVIEW shown to the guest; refund.js recalculates
 // authoritatively, server-side, off its own copy of the data.
@@ -128,13 +128,13 @@ function BookingListCard({ booking: b, onSelect, onUpdated }) {
     ? (b.checkInDate && b.checkOutDate ? `${b.checkInDate.toDate().toLocaleDateString()} → ${b.checkOutDate.toDate().toLocaleDateString()}` : 'Dates unavailable')
     : (b.tripDateTime ? b.tripDateTime.toDate().toLocaleString() : 'Trip date unavailable');
 
-  // ✅ FIXED (again) — was reusing the EXISTING paymentReference
-  // (Paystack rejects that — confirmed against their own error docs,
-  // single-use even for an abandoned attempt) — that fix is still here,
+  // ✅ FIXED (again), was reusing the EXISTING paymentReference
+  // (Paystack rejects that, confirmed against their own error docs,
+  // single-use even for an abandoned attempt), that fix is still here,
   // a fresh reference every render. ALSO switched from the
-  // <PaystackButton> component to the usePaystackPayment HOOK — see the
+  // <PaystackButton> component to the usePaystackPayment HOOK, see the
   // import comment above for why. React hooks can't be called
-  // conditionally, so this is always called (safe — it doesn't submit
+  // conditionally, so this is always called (safe, it doesn't submit
   // anything by itself), and the returned initializePayment function is
   // only ever actually INVOKED from the button below, which itself only
   // renders when isPending is true.
@@ -155,10 +155,10 @@ function BookingListCard({ booking: b, onSelect, onUpdated }) {
   const initializePayment = usePaystackPayment(paystackConfig);
 
   const handleContinuePayment = () => {
-    // ✅ Positional arguments, not an options object — confirmed against
+    // ✅ Positional arguments, not an options object, confirmed against
     // the docs already fetched for this fix (PaystackConsumer's own
     // example: `initializePayment(handleSuccess, handleClose)`). Caught
-    // my own mistake here before delivering it — first draft wrote this
+    // my own mistake here before delivering it, first draft wrote this
     // as `initializePayment({ onSuccess: ..., onClose: ... })`, the
     // wrong shape, which would have been a second guessed-API bug
     // introduced while fixing the first one.
@@ -176,7 +176,7 @@ function BookingListCard({ booking: b, onSelect, onUpdated }) {
     );
   };
 
-  // ✅ NEW — soft delete only, matching the Firestore rule's
+  // ✅ NEW, soft delete only, matching the Firestore rule's
   // paymentStatus != 'paid' guard exactly (enforced server-side, not
   // just by this button being hidden for a paid booking).
   const handleDelete = async () => {
@@ -208,7 +208,7 @@ function BookingListCard({ booking: b, onSelect, onUpdated }) {
           <p className="text-sm font-bold text-gray-900 truncate">{b.listingTitle}</p>
           <p className="text-xs text-gray-500 mt-0.5">{subtitle}</p>
           <div className="flex items-center gap-2 mt-1.5">
-            {/* ✅ NEW — same "which one needs my attention" fix as mobile:
+            {/* ✅ NEW, same "which one needs my attention" fix as mobile:
                 shown INSTEAD of the normal status pill when action is
                 needed. */}
             {needsAction ? (
@@ -223,7 +223,7 @@ function BookingListCard({ booking: b, onSelect, onUpdated }) {
         </div>
       </button>
 
-      {/* ✅ NEW — fixes the "pending booking has no actions" gap, same as
+      {/* ✅ NEW, fixes the "pending booking has no actions" gap, same as
           mobile. Only ever shown for an unpaid booking. */}
       {isPending && (
         <div className="flex gap-2 mt-3">
@@ -234,10 +234,10 @@ function BookingListCard({ booking: b, onSelect, onUpdated }) {
           >
             Delete
           </button>
-          {/* ✅ FIXED — a plain button I fully control, calling the
+          {/* ✅ FIXED, a plain button I fully control, calling the
               usePaystackPayment hook's initializePayment() on click,
               instead of <PaystackButton> (which rendered nothing at all
-              for reasons I couldn't verify without its source — no
+              for reasons I couldn't verify without its source, no
               crash, no console error, it just silently didn't appear). */}
           <button
             onClick={handleContinuePayment}
@@ -259,7 +259,7 @@ function BookingDetailModal({ booking: initialBooking, onClose, onUpdated }) {
   const [submitting, setSubmitting] = useState(false);
   const [showReportForm, setShowReportForm] = useState(false);
   const [reportReason, setReportReason] = useState('');
-  // ✅ NEW — same reasoning as my_bookings_screen.dart's mobile
+  // ✅ NEW, same reasoning as my_bookings_screen.dart's mobile
   // equivalent: refunds no longer go through Paystack's own mechanism
   // at all (that draws from the same balance/pending-settlement pool
   // regardless of automatic vs. manual-in-dashboard, so it carries the
@@ -323,9 +323,9 @@ function BookingDetailModal({ booking: initialBooking, onClose, onUpdated }) {
     }
   })();
 
-  // ✅ NEW — entry point for the "Cancel Booking" button. If a refund is
+  // ✅ NEW, entry point for the "Cancel Booking" button. If a refund is
   // actually owed, reveals the bank-details form instead of proceeding
-  // directly — same reasoning as my_bookings_screen.dart's mobile
+  // directly, same reasoning as my_bookings_screen.dart's mobile
   // equivalent: refunds are now sent as a direct bank transfer, which
   // genuinely needs the guest's own account details first.
   const handleCancelClick = () => {
@@ -333,7 +333,7 @@ function BookingDetailModal({ booking: initialBooking, onClose, onUpdated }) {
       setShowBankForm(true);
       return;
     }
-    // No refund owed — same simple confirm flow as before, no bank
+    // No refund owed, same simple confirm flow as before, no bank
     // details to collect for nothing.
     if (!window.confirm("Cancel this booking?\n\nBased on the cancellation policy, this cancellation is not eligible for a refund. This can't be undone.")) return;
     handleCancel(null);
@@ -378,7 +378,7 @@ function BookingDetailModal({ booking: initialBooking, onClose, onUpdated }) {
         refundCallOk = false;
       }
 
-      // ✅ FIXED — was a vague "Your refund is being processed." Now
+      // ✅ FIXED, was a vague "Your refund is being processed." Now
       // states the actual percentage and a realistic timeframe, same
       // fix as my_bookings_screen.dart's mobile equivalent.
       // "2-7 working days" reflects that refunds are now fully manual.
@@ -426,7 +426,7 @@ function BookingDetailModal({ booking: initialBooking, onClose, onUpdated }) {
       setBooking(prev => ({ ...prev, disputeStatus: 'reported', disputeReason: reportReason.trim() }));
       onUpdated();
 
-      // ✅ FIXED — was calling the now-removed /api/notify-dispute
+      // ✅ FIXED, was calling the now-removed /api/notify-dispute
       // (merged into /api/notify to stay under Vercel's 12-function
       // Hobby limit). booking.type renamed to bookingType to avoid
       // colliding with the new dispatch 'type' field.
@@ -453,8 +453,8 @@ function BookingDetailModal({ booking: initialBooking, onClose, onUpdated }) {
     setSubmitting(false);
   };
 
-  const fmtDate = (ts) => ts ? ts.toDate().toLocaleDateString() : '—';
-  const fmtDateTime = (ts) => ts ? ts.toDate().toLocaleString() : '—';
+  const fmtDate = (ts) => ts ? ts.toDate().toLocaleDateString() : '-';
+  const fmtDateTime = (ts) => ts ? ts.toDate().toLocaleString() : '-';
 
   return (
     <div className="fixed inset-0 bg-black/50 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
@@ -495,7 +495,7 @@ function BookingDetailModal({ booking: initialBooking, onClose, onUpdated }) {
               ) : !isPaid ? (
                 <p className="text-xs text-gray-500">Full address will be shown once your payment is confirmed.</p>
               ) : (
-                <p className="text-sm text-gray-800 font-semibold">{listingData?.fullAddress || 'Address not available — contact the host via the agency.'}</p>
+                <p className="text-sm text-gray-800 font-semibold">{listingData?.fullAddress || 'Address not available, contact the host via the agency.'}</p>
               )}
             </div>
           )}
@@ -551,11 +551,11 @@ function BookingDetailModal({ booking: initialBooking, onClose, onUpdated }) {
                   Cancel Booking
                 </button>
               ) : (
-                // ✅ NEW — only revealed when a refund is actually owed.
+                // ✅ NEW, only revealed when a refund is actually owed.
                 // Refunds are now sent as a direct bank transfer from
                 // OutingStation's own account (same mechanism as an
                 // owner payout) rather than through Paystack's own
-                // refund mechanism — see the state declaration comment
+                // refund mechanism, see the state declaration comment
                 // above for the full reasoning.
                 <div className="space-y-2">
                   <p className="text-xs font-bold text-gray-700">Where should we send your refund?</p>
@@ -620,7 +620,7 @@ function BookingDetailModal({ booking: initialBooking, onClose, onUpdated }) {
           {showsConfirmPrompt && (
             <div className="rounded-xl p-4 mb-2" style={{ backgroundColor: `${accent}0F` }}>
               <p className="text-sm font-bold text-gray-900">{isShortlet ? 'Did you check in successfully?' : 'Was your ride completed?'}</p>
-              <p className="text-[11px] text-gray-500 mt-1 mb-3">This cannot be reversed once confirmed — only tap Yes if it actually happened.</p>
+              <p className="text-[11px] text-gray-500 mt-1 mb-3">This cannot be reversed once confirmed, only tap Yes if it actually happened.</p>
               {!showReportForm ? (
                 <div className="flex gap-2">
                   <button onClick={handleConfirmSuccess} disabled={submitting} className="flex-1 bg-green-600 text-white text-sm font-bold py-2 rounded-xl hover:bg-green-700 transition disabled:opacity-50">Yes</button>

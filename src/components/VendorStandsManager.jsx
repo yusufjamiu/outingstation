@@ -23,7 +23,7 @@ export default function VendorStandsManager({ event, onEventUpdate, manageKey })
     name: '', size: 'Small', price: '', included: '', quantityAvailable: '', deadline: '',
   });
 
-  // ✅ Edit mode — separate from add form, one stand at a time
+  // ✅ Edit mode, separate from add form, one stand at a time
   const [editingId, setEditingId] = useState('');
   const [editForm, setEditForm] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
@@ -127,7 +127,7 @@ export default function VendorStandsManager({ event, onEventUpdate, manageKey })
     }
     const newQuantity = Number(editForm.quantityAvailable);
     if (newQuantity < (stand?.filled || 0)) {
-      toast.error(`Can't set quantity below ${stand.filled} — that many vendors already filled this stand`);
+      toast.error(`Can't set quantity below ${stand.filled}, that many vendors already filled this stand`);
       return;
     }
     setSavingEdit(true);
@@ -158,10 +158,10 @@ export default function VendorStandsManager({ event, onEventUpdate, manageKey })
     try {
       await updateDoc(doc(db, 'standApplications', appId), { organizerApprovalStatus: decision });
       setApplications(prev => prev.map(a => a.id === appId ? { ...a, organizerApprovalStatus: decision } : a));
-      // ✅ No payment has happened at this point — approval/rejection here
+      // ✅ No payment has happened at this point, approval/rejection here
       // is free of refund concerns. Payment only happens after approval,
       // from the vendor's own dashboard.
-      toast.success(decision === 'approved' ? '✅ Approved — vendor can now pay for their stand' : 'Application rejected');
+      toast.success(decision === 'approved' ? '✅ Approved, vendor can now pay for their stand' : 'Application rejected');
     } catch (err) {
       console.error(err);
       toast.error('Failed to update application');
@@ -227,7 +227,7 @@ export default function VendorStandsManager({ event, onEventUpdate, manageKey })
                 />
               </div>
               {stand.filled > 0 && (
-                <p className="text-xs text-amber-600">⚠️ {stand.filled} vendor(s) already filled this stand — quantity can't go below that.</p>
+                <p className="text-xs text-amber-600">⚠️ {stand.filled} vendor(s) already filled this stand, quantity can't go below that.</p>
               )}
               <div className="flex gap-2">
                 <button onClick={() => saveEdit(stand.id)} disabled={savingEdit}

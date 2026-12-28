@@ -4,12 +4,12 @@ import { AdminSidebar } from '../../components/AdminSidebar';
 import { collection, getDocs, addDoc, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
 
-// ✅ Same unsigned-upload pattern as your existing image uploads — audio
+// ✅ Same unsigned-upload pattern as your existing image uploads, audio
 // files go through Cloudinary's 'video' resource type (Cloudinary treats
 // all non-image media, including audio, under video/).
 // ⚠️ CONFIRM: replace 'YOUR_CLOUD_NAME' and 'YOUR_UPLOAD_PRESET' with your
 // actual Cloudinary values (same ones your image uploads already use).
-// ✅ FIXED — was hardcoded placeholder strings; now reads from .env,
+// ✅ FIXED, was hardcoded placeholder strings; now reads from .env,
 // same as your existing image uploads presumably already do
 const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
 const CLOUDINARY_UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
@@ -33,7 +33,7 @@ async function uploadAudioToCloudinary(file) {
   return { url: data.secure_url, duration: data.duration };
 }
 
-// ✅ CHANGED — replaced the mood system (upbeat/chill/ambient) with a
+// ✅ CHANGED, replaced the mood system (upbeat/chill/ambient) with a
 // simpler Music vs Sound Effect type. Moods weren't adding much value for
 // picking background audio, and this split is more useful for organizing
 // the library as it grows.
@@ -85,7 +85,7 @@ export default function AdminMusicTracks() {
 
       await addDoc(collection(db, 'musicTracks'), {
         title: title.trim(),
-        type, // ✅ CHANGED — was 'mood'
+        type, // ✅ CHANGED, was 'mood'
         audioUrl: url,
         durationSeconds: Math.round(duration || 0),
         addedAt: serverTimestamp(),
@@ -128,13 +128,13 @@ export default function AdminMusicTracks() {
   };
 
   const formatDuration = (seconds) => {
-    if (!seconds) return '—';
+    if (!seconds) return '-';
     const m = Math.floor(seconds / 60);
     const s = Math.round(seconds % 60);
     return `${m}:${s.toString().padStart(2, '0')}`;
   };
 
-  // ✅ NEW — label for a track's type, with a fallback for existing docs
+  // ✅ NEW, label for a track's type, with a fallback for existing docs
   // that still have the old 'mood' field instead of 'type'
   const typeLabel = (track) => {
     const value = track.type || (track.mood ? 'music' : 'music');
@@ -281,7 +281,7 @@ export default function AdminMusicTracks() {
               </div>
               {tracks.length === 0 && (
                 <div className="text-center py-12 text-gray-500">
-                  No tracks yet — click "Add Track" to upload your first one.
+                  No tracks yet, click "Add Track" to upload your first one.
                 </div>
               )}
             </div>

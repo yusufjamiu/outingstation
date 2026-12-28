@@ -10,7 +10,7 @@ import { collection, getDocs, doc, getDoc, updateDoc, arrayUnion, arrayRemove, q
 import { db } from '../../firebase';
 import { formatEventDate, formatEventTime } from '../../utils/dateTimeHelpers';
 
-// ✅ NEW — formats openingDays into a natural label, matching mobile's
+// ✅ NEW, formats openingDays into a natural label, matching mobile's
 // Event.getTimeDisplay() and CampusPlaces.jsx / HallsPage.jsx exactly.
 function formatOpeningDays(days) {
   if (!days || days.length === 0) return '';
@@ -43,7 +43,7 @@ export default function GenericCategory() {
   const [religionFilter, setReligionFilter] = useState('all');
 
   const categoryMap = {
-    // ✅ FIXED — was hasPlaces: false. Now that Business & Tech has a
+    // ✅ FIXED, was hasPlaces: false. Now that Business & Tech has a
     // real places tile (swapped in for Food & Dining), this needs to be
     // true or the places-mode subCategory filtering below silently does
     // nothing at all for this category.
@@ -90,10 +90,10 @@ export default function GenericCategory() {
       let allEvents = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       allEvents = allEvents.filter(e => e.category === slug && e.status === 'published');
 
-      // ✅ NEW — also pull approved businesses matching this category,
+      // ✅ NEW, also pull approved businesses matching this category,
       // converted into a shape this screen can render. Without this, a
       // business registered under this theme through OSB had nowhere to
-      // actually show up — this screen only ever read from events.
+      // actually show up, this screen only ever read from events.
       // Only merged in Places mode, since businesses are inherently
       // places, not events with dates/tickets.
       if (showingPlaces) {
@@ -103,7 +103,7 @@ export default function GenericCategory() {
           );
           const fromBusinesses = bizSnap.docs.map(d => {
             const biz = d.data();
-            // ✅ FIXED — package photos never carried over, only logoUrl.
+            // ✅ FIXED, package photos never carried over, only logoUrl.
             const packageImages = [...new Set(
               (biz.pricingTiers || []).map(t => t.image).filter(img => img)
             )];

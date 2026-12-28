@@ -213,21 +213,21 @@ export default function AmbassadorPlaces() {
                               </div>
                             </td>
                             <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">
-                              {place.category || '—'}
+                              {place.category || '-'}
                             </td>
                             <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">
-                              {place.campusSubCategory || '—'}
+                              {place.campusSubCategory || '-'}
                             </td>
                             <td className="px-4 py-3">
                               <span className="text-xs text-gray-600 flex items-center gap-1 whitespace-nowrap">
                                 <MapPin size={11} className="text-cyan-500" />
-                                {place.location || '—'}
+                                {place.location || '-'}
                               </span>
                             </td>
                             <td className="px-4 py-3 text-xs text-gray-600 whitespace-nowrap">
                               {place.openingTime && place.closingTime
                                 ? `${place.openingTime} - ${place.closingTime}`
-                                : '—'}
+                                : '-'}
                             </td>
                             <td className="px-4 py-3">
                               <span className={`text-xs px-2.5 py-1 rounded-full font-medium whitespace-nowrap ${

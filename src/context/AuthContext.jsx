@@ -98,16 +98,16 @@ async function awardReferralCredits(newUserId, newUserName, referrerCode) {
     const referrerCreditsHistory = referrerSnapshot.data()?.creditsHistory || [];
     const referrerTotalCredits = referrerSnapshot.data()?.totalCredits || 0;
 
-    // ✅ NEW — the 20/100 referral-slot limit (REFERRAL_LIMIT_NORMAL /
+    // ✅ NEW, the 20/100 referral-slot limit (REFERRAL_LIMIT_NORMAL /
     // REFERRAL_LIMIT_AMBASSADOR in referralUtils.js) was previously only
-    // enforced cosmetically — canStillRefer() hid the "share your link"
+    // enforced cosmetically, canStillRefer() hid the "share your link"
     // buttons in the UI once reached, but nothing here actually stopped
     // crediting or counting past it. A link copied/shared before hitting
     // the cap could keep earning credits indefinitely. This now actually
     // enforces it: once the referrer's totalReferrals hits their limit,
     // no further credit is awarded and totalReferrals stops incrementing.
     // cycleReferrals (the ambassador tracking dashboard) is NOT subject
-    // to this cap — it keeps counting regardless, since that tracking is
+    // to this cap, it keeps counting regardless, since that tracking is
     // intentionally unlimited.
     const referralLimit = isAmbassador ? 100 : 20;
     const referrerTotalReferrals = referrerSnapshot.data()?.totalReferrals || 0;
@@ -119,7 +119,7 @@ async function awardReferralCredits(newUserId, newUserName, referrerCode) {
         cycleReferrals: referrerCycleReferrals + 1,
         updatedAt: serverTimestamp(),
       });
-      console.log(`ℹ️ Referral reward cap reached for ${referrerName} (${referrerTotalReferrals}/${referralLimit}) — no credit awarded, cycle tracking still counted`);
+      console.log(`ℹ️ Referral reward cap reached for ${referrerName} (${referrerTotalReferrals}/${referralLimit}), no credit awarded, cycle tracking still counted`);
     } else {
       await updateDoc(referrerRef, {
         creditsHistory: [...referrerCreditsHistory, referrerCredit],
@@ -153,20 +153,20 @@ export function AuthProvider({ children }) {
   const [userProfile, setUserProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // ✅ REWRITTEN — now runs the check-then-write as a single Firestore
+  // ✅ REWRITTEN, now runs the check-then-write as a single Firestore
   // transaction instead of a plain getDoc() + setDoc()/updateDoc(). This
   // is the actual fix for signup silently losing name/city/phone.
   //
   // The earlier version patched only the "existing document" branch to
-  // backfill city/phone — but that only helps if one call's getDoc() runs
+  // backfill city/phone, but that only helps if one call's getDoc() runs
   // AFTER the other call's write has already landed. createUserWithEmail-
   // AndPassword() fires the onAuthStateChanged listener below almost
   // immediately, which calls ensureUserDocument(user) with NO
-  // additionalData — racing signup()'s own ensureUserDocument(user,
+  // additionalData, racing signup()'s own ensureUserDocument(user,
   // {name, city, phone, referralCode}) call. Both calls' getDoc() reads
   // can easily both return "doesn't exist" before either write lands
   // (neither call knows about the other), so BOTH take the "create new
-  // document" branch — and the listener's payload explicitly includes
+  // document" branch, and the listener's payload explicitly includes
   // phone:'' and city:'' (not omitted), so if its write reaches Firestore
   // after signup()'s write, it silently stomps the real data with blanks.
   // No amount of patching the "existing" branch fixes that specific
@@ -176,7 +176,7 @@ export function AuthProvider({ children }) {
   // transactions conflict over the same document and automatically
   // retries the loser. On retry, that call's transaction.get() sees the
   // doc now DOES exist (the other transaction already committed it), so
-  // it correctly falls into the backfill branch with its own real data —
+  // it correctly falls into the backfill branch with its own real data,
   // regardless of which call "wins" the race to create the document.
   async function ensureUserDocument(user, additionalData = {}) {
     console.log('🔍 ensureUserDocument called for:', user.uid);
@@ -222,7 +222,7 @@ export function AuthProvider({ children }) {
             totalCredits: 0,
             referralCode: referralCode,
             totalReferrals: 0,
-            // ✅ NEW — cycle-scoped referral tracking for ambassador tier
+            // ✅ NEW, cycle-scoped referral tracking for ambassador tier
             // payouts. Every user gets these fields from day one (cheap,
             // and avoids a "field doesn't exist yet" branch anywhere else)
             // even though only ambassadors currently see an earnings page
@@ -273,7 +273,7 @@ export function AuthProvider({ children }) {
 
           if (!existingData.hasOwnProperty('totalCredits')) updates.totalCredits = 0;
           if (!existingData.hasOwnProperty('totalReferrals')) updates.totalReferrals = 0;
-          // ✅ NEW — backfill for accounts created before cycle tracking
+          // ✅ NEW, backfill for accounts created before cycle tracking
           // existed. Without this, any pre-existing ambassador would have
           // no cycleStartAt for the rollover cron to read.
           if (!existingData.hasOwnProperty('cycleReferrals')) updates.cycleReferrals = 0;
@@ -294,7 +294,7 @@ export function AuthProvider({ children }) {
 
       console.log('✅ Transaction committed. Created new doc:', wasCreated);
 
-      // ✅ Referral credit awarding stays OUTSIDE the transaction — it's
+      // ✅ Referral credit awarding stays OUTSIDE the transaction, it's
       // its own separate multi-document read/write and doesn't need to be
       // atomic with the user doc creation itself. Only runs the first
       // time this specific call actually created the document, matching

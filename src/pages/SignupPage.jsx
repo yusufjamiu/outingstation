@@ -10,9 +10,9 @@ import Create from './../assets/Create.jpg'
 import Image2 from './../assets/SignUp2.JPG'
 import Connected from './../assets/Connected.JPG'
 
-// ✅ NEW — same list used across the app (mobile signup/profile, Outing
+// ✅ NEW, same list used across the app (mobile signup/profile, Outing
 // upload, BecomeABusinessPage.jsx). This is what makes city matching
-// actually work — free text let people type "lagos", "Lagos State", etc,
+// actually work, free text let people type "lagos", "Lagos State", etc,
 // none of which matched exactly against how Outings/events filter by city.
 const NIGERIAN_STATES = [
   'Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue',
@@ -45,7 +45,7 @@ export default function SignupPage() {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [phoneError, setPhoneError] = useState('');
   const [savingPhone, setSavingPhone] = useState(false);
-  // ✅ NEW — Google signup never asked for a city at all (it was just
+  // ✅ NEW, Google signup never asked for a city at all (it was just
   // saved as ''), so new Google users were permanently invisible to
   // anything filtered by city until they manually fixed it in Settings.
   // Collecting it in this same follow-up modal closes that gap.
@@ -87,7 +87,7 @@ export default function SignupPage() {
   };
 
   // ✅ Send welcome email
-  // ✅ CHANGED — send-welcome-email.js was merged into send-notification.js
+  // ✅ CHANGED, send-welcome-email.js was merged into send-notification.js
   // (Vercel's Hobby plan caps deployments at 12 serverless functions; this
   // project had 14). Same request body as before, just a different URL
   // plus a `type` field to route to the right handler.
@@ -289,7 +289,7 @@ export default function SignupPage() {
       }
       
       const userRef = doc(db, 'users', userId);
-      // ✅ CHANGED — now also writes onboardingCity if one was selected;
+      // ✅ CHANGED, now also writes onboardingCity if one was selected;
       // previously this modal only ever saved phone, leaving city
       // permanently empty for every Google signup.
       await setDoc(userRef, {
@@ -628,7 +628,7 @@ export default function SignupPage() {
               </div>
             )}
 
-            {/* City — optional, but this is the only chance Google
+            {/* City, optional, but this is the only chance Google
                 signups get to set it before landing on an empty city */}
             <div className="mb-4">
               <label className="block text-sm font-medium text-gray-700 mb-1.5">City <span className="text-gray-400 font-normal">(optional)</span></label>

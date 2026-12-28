@@ -1,23 +1,23 @@
 // src/pages/admin/AdminRideVerification.jsx
 //
-// ✅ NEW — Tier 2 of the two-tier ride approval model. AdminBusinesses.jsx
-// handles Tier 1 (approving the AGENCY itself — same flow as every other
+// ✅ NEW, Tier 2 of the two-tier ride approval model. AdminBusinesses.jsx
+// handles Tier 1 (approving the AGENCY itself, same flow as every other
 // business type, no changes needed there beyond the payout-details patch).
 // This screen handles Tier 2: each individual VEHICLE a Ride Provider
 // agency adds must separately clear a driver's-license/Gov-ID/insurance
 // check before it's bookable, since different vehicles under the same
-// approved agency can have different drivers — approving the agency says
+// approved agency can have different drivers, approving the agency says
 // nothing about whether a specific driver's license is real.
 //
 // Matches the Firestore rides/ rule exactly: a new vehicle is created at
 // status: 'pending_verification', available: false, and the OWNER can
-// never change either field themselves — only isAdmin() can, via the
+// never change either field themselves, only isAdmin() can, via the
 // two actions below (approve/reject here).
 //
-// ⚠️ ASSUMPTION — modeled closely on AdminBusinesses.jsx's shape (same
+// ⚠️ ASSUMPTION, modeled closely on AdminBusinesses.jsx's shape (same
 // AdminSidebar import, same toast pattern, same tab/status structure).
 // If your actual AdminSidebar.jsx or routing setup differs, the imports
-// below may need adjusting — I don't have that file to confirm against.
+// below may need adjusting, I don't have that file to confirm against.
 
 import { useState, useEffect } from 'react';
 import { Menu, Car, CheckCircle, XCircle, Clock, Phone, MapPin, User, ShieldCheck, AlertTriangle } from 'lucide-react';
@@ -79,7 +79,7 @@ export default function AdminRideVerification() {
     setLoading(false);
   };
 
-  // ✅ Approving flips BOTH status and available together — a vehicle
+  // ✅ Approving flips BOTH status and available together, a vehicle
   // that's verified but still hidden (available: false) would be a
   // silent dead end, same trap the businesses collection avoids by
   // gating on status alone. Doing both in one write keeps them in sync.
@@ -92,7 +92,7 @@ export default function AdminRideVerification() {
         rejectionReason: null,
       });
       setRides(prev => prev.map(r => r.id === id ? { ...r, status: 'approved', available: true, rejectionReason: null } : r));
-      toast.success('Vehicle approved — now live for booking');
+      toast.success('Vehicle approved, now live for booking');
     } catch (err) {
       console.error(err);
       toast.error('Failed to approve vehicle');
@@ -126,8 +126,8 @@ export default function AdminRideVerification() {
   // the driver on a vehicle that's already live, an admin uses this to
   // pull it back out of circulation until the new driver clears the same
   // check the original one did. Firestore rule already prevents the
-  // OWNER from doing this themselves — status/available are admin-only
-  // fields on rides/ — so this button is the only way it happens.
+  // OWNER from doing this themselves, status/available are admin-only
+  // fields on rides/, so this button is the only way it happens.
   const handleSendBackForReview = async (id) => {
     if (!window.confirm('Pull this vehicle back for re-verification? It will stop being bookable until re-approved.')) return;
     setUpdatingId(id);
@@ -260,7 +260,7 @@ export default function AdminRideVerification() {
                             </div>
                           )}
 
-                          {/* Driver verification — the actual thing this screen exists to check */}
+                          {/* Driver verification, the actual thing this screen exists to check */}
                           <div className="mt-4 pt-4 border-t border-gray-100">
                             <p className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-3">Driver</p>
                             <div className="flex items-center gap-3 mb-3">

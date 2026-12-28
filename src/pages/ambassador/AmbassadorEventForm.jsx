@@ -34,7 +34,7 @@ const TIER_PRESETS = [
   { name: 'Couple', emoji: '💑' },
 ];
 
-// ✅ Campus event categories — mirrors AdminEventForm's CAMPUS_EVENT_CATEGORIES
+// ✅ Campus event categories, mirrors AdminEventForm's CAMPUS_EVENT_CATEGORIES
 const CAMPUS_EVENT_CATEGORIES = [
   'Lectures & Seminars', 'Competitions', 'Social Events',
   'Religious Programs', 'Sports Events', 'Career & Opportunities',
@@ -290,7 +290,7 @@ export default function AmbassadorEventForm() {
   useEffect(() => {
     if (isEdit && !fetchingEvent && universities.length > 0 && formData.university) {
       if (!myCampusNames.includes(formData.university)) {
-        alert("You don't have access to this event — it belongs to a different campus.");
+        alert("You don't have access to this event, it belongs to a different campus.");
         navigate('/ambassador/events');
       }
     }
@@ -408,7 +408,7 @@ export default function AmbassadorEventForm() {
         isFeatured: false,
         isTrending: false,
         subCategory: 'events',
-        // ✅ Campus event category — ambassador events are always campus events
+        // ✅ Campus event category, ambassador events are always campus events
         campusEventCategory: formData.campusEventCategory || '',
         slug: generateSlug(formData.title),
         price: formData.isFree ? 0 : Number(formData.price) || 0,
@@ -585,7 +585,7 @@ export default function AmbassadorEventForm() {
                 </div>
               </div>
 
-              {/* ✅ Ticketing — with tiers support */}
+              {/* ✅ Ticketing, with tiers support */}
               <div>
                 <h3 className="text-lg font-bold mb-4">💳 Ticketing Options</h3>
 
@@ -689,7 +689,7 @@ export default function AmbassadorEventForm() {
                             </div>
                           </div>
 
-                          {/* Pricing breakdown — single price only */}
+                          {/* Pricing breakdown, single price only */}
                           {!useTicketTiers && ticketPrice > 0 && (
                             <div className="bg-cyan-50 p-4 rounded-lg text-sm">
                               <p className="font-medium mb-2">💰 Pricing Breakdown:</p>

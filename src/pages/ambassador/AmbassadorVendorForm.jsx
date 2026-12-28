@@ -93,7 +93,7 @@ export default function AmbassadorVendorForm() {
   useEffect(() => {
     if (isEdit && !fetching && universities.length > 0 && formData.university) {
       if (!myCampusNames.includes(formData.university)) {
-        alert("You don't have access to this vendor — it belongs to a different campus.");
+        alert("You don't have access to this vendor, it belongs to a different campus.");
         navigate('/ambassador/vendors');
       }
     }

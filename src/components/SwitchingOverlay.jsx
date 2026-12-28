@@ -2,7 +2,7 @@ import React from 'react';
 import { Store } from 'lucide-react';
 import OutingStationLogo from '../assets/image.png';
 
-// ✅ Shown briefly whenever the business switcher changes selection —
+// ✅ Shown briefly whenever the business switcher changes selection,
 // applies the same way regardless of business type (Service Provider or
 // Event Vendor), only the small label near the bottom differs.
 export default function SwitchingOverlay({ business, category }) {

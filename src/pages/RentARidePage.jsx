@@ -13,12 +13,12 @@ import Footer from '../components/Footer';
 
 // Service fee charged to the guest on top of the listing price (8%).
 // ⚠️ Keep the same rate in the mobile booking screens' _kPlatformFeeRate.
-// The webhook does not depend on this number — it works out the fee as
-// "amount paid minus the listing price" — so web and mobile can never put
+// The webhook does not depend on this number, it works out the fee as
+// "amount paid minus the listing price", so web and mobile can never put
 // the owner's payout at risk, only the size of OutingStation's own fee.
 const PLATFORM_FEE_RATE = 0.08;
 
-// ✅ REBUILT — this page used to derive listings from two sources: an
+// ✅ REBUILT, this page used to derive listings from two sources: an
 // empty `vehicles` collection reserved for a feature that was never
 // built, and approved Ride Provider businesses' `pricingTiers` array (a
 // generic-marketplace hack). Neither ever queried the `rides` collection,
@@ -26,12 +26,12 @@ const PLATFORM_FEE_RATE = 0.08;
 // was invisible here until now.
 //
 // Now queries `rides` directly, filtered to available == true. There's
-// no separate per-vehicle status — the trust boundary is the AGENCY
+// no separate per-vehicle status, the trust boundary is the AGENCY
 // itself (approved once at registration, including bank details +
 // Government ID), same model as Shortlet.
 //
-// ✅ SIMPLIFIED — no driver profile shown pre-booking. Drivers aren't
-// attached to a vehicle listing at all — they're picked per booking
+// ✅ SIMPLIFIED, no driver profile shown pre-booking. Drivers aren't
+// attached to a vehicle listing at all, they're picked per booking
 // based on availability, and the agency assigns one only after a guest
 // pays; the guest sees it in My Bookings. The detail modal shows agency
 // contact context and a "driver details shared after booking" note.
@@ -62,7 +62,7 @@ const EmptyState = ({ hasFilters, onReset }) => (
     <p className="text-gray-500 text-center max-w-sm mb-6">
       {hasFilters
         ? 'Try adjusting your filters.'
-        : "Ride agencies are onboarding soon — check back shortly for verified vehicles you can book."}
+        : "Ride agencies are onboarding soon, check back shortly for verified vehicles you can book."}
     </p>
     {hasFilters && (
       <button
@@ -75,8 +75,8 @@ const EmptyState = ({ hasFilters, onReset }) => (
   </div>
 );
 
-// ✅ FIXED — previously returned only the trip amount when priceType ===
-// 'both', with suffix hardcoded to "/trip · /hour" regardless — a guest
+// ✅ FIXED, previously returned only the trip amount when priceType ===
+// 'both', with suffix hardcoded to "/trip · /hour" regardless, a guest
 // would see e.g. "₦45,000/trip · /hour" with the hourly amount silently
 // missing, even though it's saved in Firestore. Now returns a single
 // pre-formatted label with both amounts correctly paired to their own
@@ -89,7 +89,7 @@ function priceLabel(v) {
   return `₦${Number(v.pricePerTrip || 0).toLocaleString()}/trip`;
 }
 
-// ✅ NEW — same lightbox pattern as MarketplaceCategoryPage.jsx / ShortletsPage.jsx
+// ✅ NEW, same lightbox pattern as MarketplaceCategoryPage.jsx / ShortletsPage.jsx
 function ImageLightbox({ url, onClose }) {
   return (
     <div className="fixed inset-0 bg-black/90 z-[60] flex items-center justify-center p-4" onClick={onClose}>
@@ -101,8 +101,8 @@ function ImageLightbox({ url, onClose }) {
   );
 }
 
-// ✅ SIMPLIFIED — no driver profile shown pre-booking. Drivers aren't
-// attached to a vehicle listing at all — they're picked per booking
+// ✅ SIMPLIFIED, no driver profile shown pre-booking. Drivers aren't
+// attached to a vehicle listing at all, they're picked per booking
 // based on availability, and the agency assigns one (name + phone) only
 // after a guest has paid; the guest then sees it in My Bookings. This
 // modal shows agency contact context and a "driver details shared after
@@ -136,7 +136,7 @@ function RideDetailModal({ ride, onClose, onZoom, onBook }) {
             <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-gray-50 text-gray-600">{ride.capacity} seats</span>
             {ride.color && <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-gray-50 text-gray-600">{ride.color}</span>}
             {ride.city && <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-gray-50 text-gray-600 flex items-center gap-1"><MapPin size={10} /> {ride.city}</span>}
-            {/* ✅ FIXED — areasCovered was collected by the form and
+            {/* ✅ FIXED, areasCovered was collected by the form and
                 stored in Firestore but never shown anywhere on the
                 detail view. */}
             {ride.areasCovered && <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-gray-50 text-gray-600 flex items-center gap-1"><MapPin size={10} /> {ride.areasCovered}</span>}
@@ -148,7 +148,7 @@ function RideDetailModal({ ride, onClose, onZoom, onBook }) {
 
           {ride.description && <p className="text-sm text-gray-600 mt-3">{ride.description}</p>}
 
-          {/* ✅ FIXED — videoUrl was collected and stored but had no way
+          {/* ✅ FIXED, videoUrl was collected and stored but had no way
               to actually watch it. Opens in a new tab rather than
               embedding a player, since this codebase has no video
               player component to draw on yet. */}
@@ -191,7 +191,7 @@ function RideDetailModal({ ride, onClose, onZoom, onBook }) {
             </div>
           )}
 
-          {/* ✅ FIXED — was a placeholder alert(). Opens the real
+          {/* ✅ FIXED, was a placeholder alert(). Opens the real
               booking modal now. */}
           <button
             onClick={() => onBook(ride)}
@@ -205,9 +205,9 @@ function RideDetailModal({ ride, onClose, onZoom, onBook }) {
   );
 }
 
-// ✅ NEW — the actual booking flow. Date + time, a trip/hour toggle when
+// ✅ NEW, the actual booking flow. Date + time, a trip/hour toggle when
 // the vehicle supports both, live price breakdown, creates the pending
-// bookings/ doc, then hands off to PaystackButton — same shape as
+// bookings/ doc, then hands off to PaystackButton, same shape as
 // ShortletBookingModal above and ride_booking_screen.dart's mobile flow.
 function RideBookingModal({ ride: r, onClose }) {
   const { currentUser } = useAuth();
@@ -219,7 +219,7 @@ function RideBookingModal({ ride: r, onClose }) {
   const [hours, setHours] = useState(r.minHours || 1);
   const [creating, setCreating] = useState(false);
   const [pendingBooking, setPendingBooking] = useState(null);
-  // ✅ NEW — same fix as everywhere else in this pass.
+  // ✅ NEW, same fix as everywhere else in this pass.
   const [phone, setPhone] = useState('');
 
   const minHours = r.minHours || 1;
@@ -229,14 +229,14 @@ function RideBookingModal({ ride: r, onClose }) {
   const canProceed = tripDate && tripTime && (bookingMode !== 'hour' || hours >= minHours) && phone.trim().length >= 7;
   const todayStr = new Date().toISOString().split('T')[0];
 
-  // ⚠️ ASSUMPTION — same as ride_booking_screen.dart's mobile
+  // ⚠️ ASSUMPTION, same as ride_booking_screen.dart's mobile
   // equivalent: a 'trip' mode booking (flat price, no explicit duration
   // captured) is treated as blocking the vehicle for this many hours
   // for overlap-checking purposes only. An 'hour' mode booking uses its
   // own real, stored `hours` value instead.
   const DEFAULT_TRIP_BLOCK_HOURS = 3;
 
-  // ✅ NEW — Layer 1 of the double-booking fix, same reasoning as the
+  // ✅ NEW, Layer 1 of the double-booking fix, same reasoning as the
   // mobile equivalent.
   const checkTimeSlotAvailable = async (newStart) => {
     const newEnd = new Date(newStart.getTime() + (bookingMode === 'hour' ? hours : DEFAULT_TRIP_BLOCK_HOURS) * 60 * 60 * 1000);
@@ -298,7 +298,7 @@ function RideBookingModal({ ride: r, onClose }) {
         pricePerHour: bookingMode === 'hour' ? (r.pricePerHour || 0) : null,
         subtotal,
         platformFee,
-        // ✅ FIXED — same double-counting bug as everywhere else. Owner
+        // ✅ FIXED, same double-counting bug as everywhere else. Owner
         // receives the full subtotal; the fee is what the guest pays on top.
         ownerPayout: subtotal,
         amount: total,
@@ -393,7 +393,7 @@ function RideBookingModal({ ride: r, onClose }) {
 
           {bookingMode === 'hour' && (
             <div className="mt-3">
-              <label className="block text-xs font-bold text-gray-600 mb-1">Duration (hours) — min. {minHours}</label>
+              <label className="block text-xs font-bold text-gray-600 mb-1">Duration (hours), min. {minHours}</label>
               <input type="number" min={minHours} value={hours} onChange={e => setHours(Number(e.target.value) || 0)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
               {hours > 0 && hours < minHours && (
@@ -452,7 +452,7 @@ function RideBookingModal({ ride: r, onClose }) {
 }
 
 export default function RentARidePage() {
-  // ✅ NEW — same slug+id extraction as ShortletsPage.jsx's equivalent.
+  // ✅ NEW, same slug+id extraction as ShortletsPage.jsx's equivalent.
   const { id: urlId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -470,12 +470,12 @@ export default function RentARidePage() {
   const [lightboxUrl, setLightboxUrl] = useState(null);
   const [bookingRide, setBookingRide] = useState(null);
 
-  // ✅ NEW — same "avoid ugly raw ID in the link" fix as
+  // ✅ NEW, same "avoid ugly raw ID in the link" fix as
   // ShortletsPage.jsx's equivalent, for both shared AND regular
   // browsing links.
   const slugify = (str) => (str || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
-  // ✅ NEW — same "Open in App" banner as ShortletsPage.jsx's equivalent.
+  // ✅ NEW, same "Open in App" banner as ShortletsPage.jsx's equivalent.
   const [showOpenAppBanner, setShowOpenAppBanner] = useState(
     typeof window !== 'undefined' && location.pathname.startsWith('/r/')
   );
@@ -499,10 +499,10 @@ export default function RentARidePage() {
     window.location.href = appLink;
   };
 
-  // ✅ NEW — same real deep-linking fix as ShortletsPage.jsx's
+  // ✅ NEW, same real deep-linking fix as ShortletsPage.jsx's
   // equivalent. Opening a listing updates the URL to a real, shareable
   // link without changing the existing modal-based browsing at all.
-  // ✅ FIXED — same fix as ShortletsPage.jsx's openShortlet equivalent —
+  // ✅ FIXED, same fix as ShortletsPage.jsx's openShortlet equivalent,
   // was always using the raw Firestore ID, a completely separate ID
   // scheme from shareCode-based shared links, which was the actual
   // root cause of the address bar flipping to the wrong format
@@ -530,7 +530,7 @@ export default function RentARidePage() {
   useEffect(() => { if (currentUser) loadSaved(); }, [currentUser]);
   useEffect(() => { applyFilters(); }, [vehicles, search, city, vehicleType]);
 
-  // ✅ CHANGED — same shareCode-based lookup fix as ShortletsPage.jsx's
+  // ✅ CHANGED, same shareCode-based lookup fix as ShortletsPage.jsx's
   // equivalent.
   useEffect(() => {
     if (!urlId) { setSelectedRide(null); return; }
@@ -553,10 +553,10 @@ export default function RentARidePage() {
     })();
   }, [urlId, vehicles]);
 
-  // ✅ FIXED — was querying `vehicles` (empty, unused) plus flattening
+  // ✅ FIXED, was querying `vehicles` (empty, unused) plus flattening
   // approved Ride Provider businesses' pricingTiers. Now queries `rides`
   // directly, filtered to available == true. There's no separate
-  // per-vehicle status — the trust gate is the agency itself (already
+  // per-vehicle status, the trust gate is the agency itself (already
   // approved at registration), same model as shortlets/.
   const loadVehicles = async () => {
     try {
@@ -619,7 +619,7 @@ export default function RentARidePage() {
     <div className="min-h-screen bg-gray-50">
       <Navbar />
 
-      {/* ✅ NEW — same "Open in App" banner as ShortletsPage.jsx's
+      {/* ✅ NEW, same "Open in App" banner as ShortletsPage.jsx's
           equivalent. */}
       {showOpenAppBanner && isMobileUA && (
         <div className="bg-gray-900 text-white px-4 py-3 flex items-center justify-between gap-3">

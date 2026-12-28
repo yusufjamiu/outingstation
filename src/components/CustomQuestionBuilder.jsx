@@ -35,7 +35,7 @@ export default function CustomQuestionBuilder({ questions, onChange }) {
   const updateQuestion = (index, field, value) =>
     onChange(questions.map((q, i) => (i === index ? { ...q, [field]: value } : q)));
 
-  // ✅ NEW — switching a question TO "Multiple Choice" seeds it with 2 empty
+  // ✅ NEW, switching a question TO "Multiple Choice" seeds it with 2 empty
   // option slots so the organizer sees the add-option UI immediately,
   // instead of an empty box with nothing to click
   const updateQuestionType = (index, newType) => {
@@ -70,13 +70,13 @@ export default function CustomQuestionBuilder({ questions, onChange }) {
 
   return (
     <div className="space-y-4">
-      {/* ✅ NEW — visual mock-up of the always-collected fields, so
+      {/* ✅ NEW, visual mock-up of the always-collected fields, so
           organizers SEE the form rather than read a sentence about it.
           Shown as locked/disabled-looking inputs, exactly like the real
           registration form's first 3 fields. */}
       <div>
         <p className="text-xs font-semibold text-gray-500 mb-2 flex items-center gap-1.5">
-          <Lock size={11} /> Every registration form always starts with these — you don't need to add them:
+          <Lock size={11} /> Every registration form always starts with these, you don't need to add them:
         </p>
         <div className="space-y-2 bg-gray-100 border border-gray-200 rounded-xl p-3">
           <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2 opacity-70">

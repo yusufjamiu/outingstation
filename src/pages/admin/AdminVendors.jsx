@@ -273,10 +273,10 @@ export default function AdminVendors() {
         createdAt: serverTimestamp(),
         approvedAt: serverTimestamp(),
         submittedBy: submission.organizerEmail || null,
-        // ✅ FIX — was previously dropped entirely on approval. If the
+        // ✅ FIX, was previously dropped entirely on approval. If the
         // submitter typed a different email into the form than their
         // actual logged-in account (organizerEmail vs ownerId), the shop
-        // could never be found again by that account — confirmed as a
+        // could never be found again by that account, confirmed as a
         // real bug from live Firestore data. Now carried over so the
         // real account can always be matched, not just whatever email
         // happened to be typed in.
@@ -331,7 +331,7 @@ export default function AdminVendors() {
     try {
       await deleteDoc(doc(db, 'vendors', vendor.id));
       // ✅ FIX: this used to only delete the live 'vendors' doc, leaving the
-      // original 'vendor_submissions' record behind — still status:'approved',
+      // original 'vendor_submissions' record behind, still status:'approved',
       // still pointing at a vendor that no longer exists. That orphaned
       // record was exactly what caused a deleted vendor to keep showing
       // "Listing not found" on their dashboard instead of letting them
@@ -359,7 +359,7 @@ export default function AdminVendors() {
     }
   };
 
-  // ✅ Clear red flag — reset reportCount to 0
+  // ✅ Clear red flag, reset reportCount to 0
   const handleClearFlags = async (vendor) => {
     if (!window.confirm(`Clear all ${vendor.reportCount} report flag${vendor.reportCount !== 1 ? 's' : ''} from "${vendor.shopName}"? This will reset the flag count to 0.`)) return;
     try {
@@ -591,7 +591,7 @@ export default function AdminVendors() {
                               </span>
                             </td>
                             <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">
-                              🏛️ {vendor.university || '—'}
+                              🏛️ {vendor.university || '-'}
                             </td>
                             <td className="px-4 py-3">
                               <span className="text-xs text-gray-500 flex items-center gap-1">
@@ -599,7 +599,7 @@ export default function AdminVendors() {
                               </span>
                             </td>
                             <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">
-                              {vendor.whatsappNumber || '—'}
+                              {vendor.whatsappNumber || '-'}
                             </td>
                             <td className="px-4 py-3">
                               <span className={`text-xs px-2.5 py-1 rounded-full font-medium whitespace-nowrap ${
@@ -618,7 +618,7 @@ export default function AdminVendors() {
                                   title={vendor.status === 'active' ? 'Deactivate' : 'Activate'}>
                                   {vendor.status === 'active' ? <EyeOff size={15} /> : <Eye size={15} />}
                                 </button>
-                                {/* ✅ Clear flags button — only shown when reportCount > 0 */}
+                                {/* ✅ Clear flags button, only shown when reportCount > 0 */}
                                 {vendor.reportCount > 0 && (
                                   <button
                                     onClick={() => handleClearFlags(vendor)}
@@ -628,7 +628,7 @@ export default function AdminVendors() {
                                     <ShieldCheck size={15} />
                                   </button>
                                 )}
-                                {/* ✅ View School ID button — always shown if ID exists */}
+                                {/* ✅ View School ID button, always shown if ID exists */}
                                 {vendor.schoolIdImageUrl && (
                                   <button
                                     onClick={() => setViewIdVendor(vendor)}
@@ -718,7 +718,7 @@ export default function AdminVendors() {
                           </div>
                           <div className="flex items-center gap-2 text-xs text-gray-600">
                             <span className="font-medium w-20 flex-shrink-0">By:</span>
-                            <span className="truncate">{submission.organizerEmail || submission.organizerName || '—'}</span>
+                            <span className="truncate">{submission.organizerEmail || submission.organizerName || '-'}</span>
                           </div>
                           <div className="flex items-center gap-2 text-xs text-gray-600">
                             <span className="font-medium w-20 flex-shrink-0">Submitted:</span>
@@ -798,7 +798,7 @@ export default function AdminVendors() {
         </div>
       </main>
 
-      {/* ✅ School ID Modal — for approved vendors */}
+      {/* ✅ School ID Modal, for approved vendors */}
       {viewIdVendor && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4"
           onClick={() => setViewIdVendor(null)}>
@@ -807,7 +807,7 @@ export default function AdminVendors() {
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
               <div>
-                <h3 className="font-bold text-gray-900">School ID — {viewIdVendor.shopName}</h3>
+                <h3 className="font-bold text-gray-900">School ID, {viewIdVendor.shopName}</h3>
                 <p className="text-xs text-gray-500 mt-0.5">🏛️ {viewIdVendor.university}</p>
               </div>
               <button onClick={() => setViewIdVendor(null)}
@@ -907,12 +907,12 @@ export default function AdminVendors() {
                   <div className="bg-gray-50 rounded-xl p-4">
                     <h4 className="font-semibold text-gray-700 mb-3">Submitted By</h4>
                     <div className="space-y-2 text-gray-600">
-                      <div><span className="font-medium text-gray-800">Name:</span><br />{selectedPending.organizerName || '—'}</div>
+                      <div><span className="font-medium text-gray-800">Name:</span><br />{selectedPending.organizerName || '-'}</div>
                       <div><span className="font-medium text-gray-800">Email:</span><br />
-                        <a href={`mailto:${selectedPending.organizerEmail}`} className="text-cyan-600 hover:underline text-xs">{selectedPending.organizerEmail || '—'}</a>
+                        <a href={`mailto:${selectedPending.organizerEmail}`} className="text-cyan-600 hover:underline text-xs">{selectedPending.organizerEmail || '-'}</a>
                       </div>
                       <div><span className="font-medium text-gray-800">Phone:</span><br />
-                        <a href={`tel:${selectedPending.organizerPhone}`} className="text-cyan-600 hover:underline">{selectedPending.organizerPhone || '—'}</a>
+                        <a href={`tel:${selectedPending.organizerPhone}`} className="text-cyan-600 hover:underline">{selectedPending.organizerPhone || '-'}</a>
                       </div>
                       <div><span className="font-medium text-gray-800">Submitted:</span><br />{formatDate(selectedPending.submittedAt)}</div>
                     </div>

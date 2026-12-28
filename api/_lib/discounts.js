@@ -1,4 +1,4 @@
-// Discount codes — all the logic lives on the server so nobody can make
+// Discount codes, all the logic lives on the server so nobody can make
 // up their own code. Called from api/notify.js (type starts with "discount_")
 // so it doesn't use up one of Vercel's 12 function slots.
 //

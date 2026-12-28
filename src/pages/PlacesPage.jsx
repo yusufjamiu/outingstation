@@ -247,7 +247,7 @@ export default function PlacesPage() {
             : paginated.map(place => {
                 const isSaved = savedEvents.includes(place.id);
                 // Free = Free (no ticketing, no price on file). If a price WAS set,
-                // always show it — regardless of whether the ticketing flags happen
+                // always show it, regardless of whether the ticketing flags happen
                 // to be set on this particular record. Only fall back to "Get Ticket"
                 // when there's ticketing but truly no price, and "Paid Entry" as a
                 // last resort.

@@ -10,7 +10,7 @@ import { useAuth } from '../context/AuthContext';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 
-// ✅ CHANGED — was a short hardcoded list (Lagos, Abuja, Ibadan, Port
+// ✅ CHANGED, was a short hardcoded list (Lagos, Abuja, Ibadan, Port
 // Harcourt, Others) with a free-text fallback for anything else. Now
 // the same full Nigerian states list used everywhere else in the app
 // (mobile city pickers, Marketplace, AdminPlaces, AdminPlaceForm), so
@@ -120,7 +120,7 @@ export default function EventsPage() {
           e.subCategory !== 'places' &&
           e.eventType !== 'webinar' &&
           e.eventType !== 'campus' &&
-          // ✅ NEW — private events (unlisted/invite-only/code-gated) were
+          // ✅ NEW, private events (unlisted/invite-only/code-gated) were
           // never excluded here at all, meaning the main public browse
           // grid could show a private wedding or invite-only gathering to
           // literally anyone. `|| 'public'` treats older events with no
@@ -170,7 +170,7 @@ export default function EventsPage() {
         e.category?.toLowerCase().includes(q)
       );
     }
-    // ✅ CHANGED — was an exact match against a known 4-city list, with an
+    // ✅ CHANGED, was an exact match against a known 4-city list, with an
     // "Others" branch (custom text, or "anything not in that list"). Now
     // a loose match against the full state, same approach as AdminPlaces'
     // city filter, so "FCT (Abuja)" still matches an event whose city is
@@ -298,7 +298,7 @@ export default function EventsPage() {
                 const isSaved = savedEvents.includes(event.id);
                 const dateLabel = event._date?.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
                 // Free = Free (no ticketing, no price on file). If a price WAS set,
-                // always show it — regardless of whether the ticketing flags happen
+                // always show it, regardless of whether the ticketing flags happen
                 // to be set on this particular record. Only fall back to "Get Ticket"
                 // when there's ticketing but truly no price, and "Paid" as a last resort.
                 const hasTicketing =

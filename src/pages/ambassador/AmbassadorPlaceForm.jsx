@@ -15,10 +15,10 @@ const makeSlug = (title, id) =>
     .replace(/^-|-$/g, '')
   + '-' + id.slice(0, 5);
 
-// ✅ RECONCILED — matches osb_ambassador_place_form_screen.dart (mobile)
+// ✅ RECONCILED, matches osb_ambassador_place_form_screen.dart (mobile)
 // exactly now. Food Vendors removed (Vendors already covers this, no
 // need for a separate category) and Market removed, both confirmed
-// directly. Vendors, Computer Lab, and Bank/ATM added — mirrors
+// directly. Vendors, Computer Lab, and Bank/ATM added, mirrors
 // AdminEventForm's CAMPUS_PLACE_SUBCATEGORIES, which needs this same fix.
 const campusSubCategories = [
   'Cafeteria', 'Vendors', 'Library', 'Auditorium',
@@ -137,7 +137,7 @@ export default function AmbassadorPlaceForm() {
   useEffect(() => {
     if (isEditing && !loading && universities.length > 0 && form.university) {
       if (!myCampusNames.includes(form.university)) {
-        alert("You don't have access to this place — it belongs to a different campus.");
+        alert("You don't have access to this place, it belongs to a different campus.");
         navigate('/ambassador/places');
       }
     }
@@ -211,7 +211,7 @@ export default function AmbassadorPlaceForm() {
       setSaving(true);
       const placeData = {
         ...form,
-        category: 'Campus',        // 🔒 always "Campus" — keeps campus places off main category pages
+        category: 'Campus',        // 🔒 always "Campus", keeps campus places off main category pages
         eventType: 'campus',       // 🔒 always a campus place
         subCategory: 'places',
         images: form.images || [],
@@ -553,7 +553,7 @@ await updateDoc(newRef, { slug: makeSlug(form.title, newRef.id) });
               <div className="bg-white rounded-xl border border-gray-200 p-6">
                 <h3 className="text-base font-bold text-gray-900 mb-4">Hours & Pricing</h3>
                 <div className="space-y-4">
-                  {/* ✅ NEW — which days the place is actually open, not just a
+                  {/* ✅ NEW, which days the place is actually open, not just a
                   time range. Consumers previously had no way to know if hours
                   applied every day or only specific ones. Matches mobile's
                   osb_ambassador_place_form_screen.dart exactly. */}

@@ -60,7 +60,7 @@ export function formatCredits(amount) {
 
 /**
  * Calculate total available credits
- * ✅ No expiry — credits never expire
+ * ✅ No expiry, credits never expire
  */
 export function calculateAvailableCredits(creditsHistory) {
   if (!creditsHistory || creditsHistory.length === 0) return 0;

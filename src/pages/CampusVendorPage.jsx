@@ -60,10 +60,10 @@ export default function CampusVendorPage() {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
   const [shop, setShop] = useState(null);
-  const [shopSource, setShopSource] = useState(null); // ✅ NEW — 'vendors' | 'vendor_submissions'
+  const [shopSource, setShopSource] = useState(null); // ✅ NEW, 'vendors' | 'vendor_submissions'
   const [loading, setLoading] = useState(true);
 
-  // ✅ NEW — up to 3 approved shops allowed per user now, not just 1.
+  // ✅ NEW, up to 3 approved shops allowed per user now, not just 1.
   // Kept separate from the existing single-shop logic above (which
   // handles claim-by-phone / pending / rejected states) rather than
   // rewriting that delicate fallback chain.
@@ -92,7 +92,7 @@ export default function CampusVendorPage() {
     loadAllApprovedShops();
   }, [currentUser]);
 
-  // ✅ NEW — simple, separate query just for the shop-count/switcher —
+  // ✅ NEW, simple, separate query just for the shop-count/switcher,
   // doesn't touch the existing claim/pending/rejected fallback chain below.
   const loadAllApprovedShops = async () => {
     try {
@@ -130,8 +130,8 @@ export default function CampusVendorPage() {
 
   const loadShop = async () => {
     try {
-      // ✅ FIXED — vendors docs now DO get ownerId (fixed in AdminVendors.jsx's
-      // approval flow — it was previously dropped, only copying whatever
+      // ✅ FIXED, vendors docs now DO get ownerId (fixed in AdminVendors.jsx's
+      // approval flow, it was previously dropped, only copying whatever
       // email was typed into the submission form, which could differ from
       // the submitter's real account). Check ownerId first now; email
       // stays as a fallback for shops approved before that fix.
@@ -156,7 +156,7 @@ export default function CampusVendorPage() {
         }
       }
 
-      // No active listing — check for a pending/rejected application still
+      // No active listing, check for a pending/rejected application still
       // in vendor_submissions (nothing to edit yet there, status display only).
       if (!found) {
         const byOwner = await getDocs(
@@ -180,7 +180,7 @@ export default function CampusVendorPage() {
             .sort((a, b) => (b.submittedAt?.seconds || 0) - (a.submittedAt?.seconds || 0))[0];
           source = 'vendor_submissions';
 
-          // ✅ FIX: this shop only ever matched by email, not ownerId — meaning
+          // ✅ FIX: this shop only ever matched by email, not ownerId, meaning
           // it was never actually claimed. Editing would fail Firestore's
           // permission check (which requires ownerId === your account) since
           // ownerId was still empty. Silently claim it now, same effect as
@@ -306,7 +306,7 @@ export default function CampusVendorPage() {
         imageUrl: editImageUrl,
         images: editImages,
       };
-      // ✅ CORRECTED — save to whichever collection the shop actually came
+      // ✅ CORRECTED, save to whichever collection the shop actually came
       // from. In practice this should always be 'vendors' once approved,
       // since editing is only offered for active listings.
       await updateDoc(doc(db, shopSource || 'vendors', shop.id), updateData);
@@ -392,7 +392,7 @@ export default function CampusVendorPage() {
                   {claimResult && (
                     <div className="bg-cyan-50 border border-cyan-200 rounded-xl p-4">
                       <p className="text-sm font-bold text-gray-900 mb-1">Is this your shop?</p>
-                      <p className="text-sm text-gray-700 mb-3">{claimResult.shopName} — {claimResult.category}</p>
+                      <p className="text-sm text-gray-700 mb-3">{claimResult.shopName}, {claimResult.category}</p>
                       <button
                         onClick={confirmClaim}
                         disabled={claiming}
@@ -408,7 +408,7 @@ export default function CampusVendorPage() {
           </div>
         ) : (
           <>
-            {/* ✅ NEW — switcher + Add Another, only shown when relevant */}
+            {/* ✅ NEW, switcher + Add Another, only shown when relevant */}
             {myApprovedShops.length > 1 && (
               <div className="flex gap-2 mb-4 overflow-x-auto pb-1">
                 {myApprovedShops.map(s => (
@@ -496,7 +496,7 @@ export default function CampusVendorPage() {
                     <div className="bg-red-50 border border-red-200 rounded-xl p-3">
                       <p className="text-xs text-red-700 font-bold mb-1">⚠️ Listing not found</p>
                       <p className="text-xs text-red-700">
-                        Your application was approved, but we can't find your live shop listing — it may not have been created correctly.
+                        Your application was approved, but we can't find your live shop listing, it may not have been created correctly.
                         Please contact admin@outingstation.com so we can fix this for you.
                       </p>
                     </div>
@@ -508,7 +508,7 @@ export default function CampusVendorPage() {
                   )}
 
                   <p className="text-xs text-gray-400 mt-4">
-                    Need to change your shop name, description, or university? Email admin@outingstation.com — you can self-edit category, WhatsApp number, and photos above.
+                    Need to change your shop name, description, or university? Email admin@outingstation.com, you can self-edit category, WhatsApp number, and photos above.
                   </p>
                 </>
               )}

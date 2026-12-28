@@ -435,7 +435,7 @@ export default function AdminVendorForm() {
                       </div>
                     </div>
                   ) : (
-                    /* No ID yet — upload area */
+                    /* No ID yet, upload area */
                     <div className="p-4">
                       <div className="flex items-center gap-3 mb-4">
                         <span className="text-2xl">🪪</span>
@@ -463,7 +463,7 @@ export default function AdminVendorForm() {
                             <div className="text-center">
                               <p className="text-sm font-bold text-amber-700">Upload School ID</p>
                               <p className="text-xs text-amber-600 mt-0.5">PNG, JPG, WEBP · max 10MB</p>
-                              <p className="text-xs text-amber-500 mt-0.5">Kept private — admin eyes only</p>
+                              <p className="text-xs text-amber-500 mt-0.5">Kept private, admin eyes only</p>
                             </div>
                           </>
                         )}

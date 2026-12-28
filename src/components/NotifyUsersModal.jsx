@@ -134,7 +134,7 @@ export default function NotifyUsersModal({ event, onClose, notificationType = 'n
       } else if (targetAudience === 'university_followers') {
         // ✅ University-specific notification message
         title = `🎓 New Event at ${eventUniversity}!`;
-        message = `"${event.title}" — ${event.isFree ? 'FREE' : `₦${event.price?.toLocaleString()}`} · ${event.location}`;
+        message = `"${event.title}", ${event.isFree ? 'FREE' : `₦${event.price?.toLocaleString()}`} · ${event.location}`;
         type = 'university_event';
       } else {
         title = `🎉 New ${isPlace ? 'Place' : 'Event'} Added!`;
@@ -173,7 +173,7 @@ export default function NotifyUsersModal({ event, onClose, notificationType = 'n
 
   const eventCityName = getEventCity();
 
-  // ✅ Build audience options — university followers first if campus event
+  // ✅ Build audience options, university followers first if campus event
   const audienceOptions = isUpdateNotification
     ? [
         { value: 'saved_users', label: 'Users Who Saved This Event', description: 'Notify users who bookmarked this event', icon: Bell },
@@ -207,7 +207,7 @@ export default function NotifyUsersModal({ event, onClose, notificationType = 'n
 
   const getPreviewMessage = () => {
     if (isUpdateNotification) return `"${event.title}" has been updated. Check out the latest details!`;
-    if (targetAudience === 'university_followers') return `"${event.title}" — ${event.isFree ? 'FREE' : `₦${event.price?.toLocaleString()}`} · ${event.location}`;
+    if (targetAudience === 'university_followers') return `"${event.title}", ${event.isFree ? 'FREE' : `₦${event.price?.toLocaleString()}`} · ${event.location}`;
     return `Check out "${event.title}" in ${event.location}${!event.isFree ? ` - ₦${event.price?.toLocaleString()}` : ' - FREE!'}`;
   };
 

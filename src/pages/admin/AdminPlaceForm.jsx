@@ -14,7 +14,7 @@ const makeSlug = (title, id) =>
     .replace(/^-|-$/g, '')
   + '-' + id.slice(0, 5);
 
-// ✅ RECONCILED — matches osb_ambassador_place_form_screen.dart (mobile)
+// ✅ RECONCILED, matches osb_ambassador_place_form_screen.dart (mobile)
 // and AmbassadorPlaceForm.jsx exactly now. Food Vendors removed (Vendors
 // already covers this) and Market removed, both confirmed directly.
 // Vendors, Computer Lab, and Bank/ATM added.
@@ -32,7 +32,7 @@ const categoryOptions = [
   'Malls', 'Spas', // ✅ Places-only categories
 ];
 
-// ✅ NEW — same Nigerian states list used across the app (mobile city
+// ✅ NEW, same Nigerian states list used across the app (mobile city
 // pickers, marketplace city filter, AdminPlaces' new city filter). No
 // "All Cities" here since this drives a required field, not a filter.
 const NIGERIAN_CITIES = [
@@ -43,10 +43,10 @@ const NIGERIAN_CITIES = [
   'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara',
 ];
 
-// ✅ NEW — existing places were saved with `location` as free text (e.g.
+// ✅ NEW, existing places were saved with `location` as free text (e.g.
 // "Lagos, Yaba") from before the city dropdown existed. A <select>'s
 // value only shows as selected on an exact match, so loading that raw
-// string straight into the dropdown left it blank when editing — looked
+// string straight into the dropdown left it blank when editing, looked
 // like the dropdown wasn't there at all. This matches the raw value
 // against the known city list and folds any leftover text (the "Yaba"
 // part) into Full Address so it isn't silently lost.
@@ -60,7 +60,7 @@ const resolveCityAndAddress = (rawLocation, existingAddress) => {
     lower.includes(city.toLowerCase().replace(' (abuja)', ''))
   );
   if (!matchedCity) {
-    // No known city found in the legacy string at all — leave the
+    // No known city found in the legacy string at all, leave the
     // dropdown for the admin to set, but don't lose the old text.
     return { city: '', address: existingAddress || rawLocation };
   }
@@ -162,7 +162,7 @@ export default function AdminPlaceForm() {
       if (placeDoc.exists()) {
         const data = placeDoc.data();
         const loadedType = data.eventType || 'campus';
-        // ✅ NEW — resolve the legacy free-text location into a valid
+        // ✅ NEW, resolve the legacy free-text location into a valid
         // dropdown value (see resolveCityAndAddress above).
         const { city, address } = resolveCityAndAddress(data.location, data.address);
         setForm({
@@ -463,7 +463,7 @@ await updateDoc(newRef, { slug: makeSlug(form.title, newRef.id) });
                   </div>
                 </div>
 
-                {/* Additional photos — only after main uploaded */}
+                {/* Additional photos, only after main uploaded */}
                 {form.imageUrl && (
                   <div>
                     <p className="text-sm font-medium text-gray-700 mb-2">
@@ -585,7 +585,7 @@ await updateDoc(newRef, { slug: makeSlug(form.title, newRef.id) });
                     </p>
                   </div>
 
-                  {/* Main Category — ONLY for REGULAR places */}
+                  {/* Main Category, ONLY for REGULAR places */}
                   {form.eventType === 'regular' && (
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">Main Category *</label>
@@ -643,7 +643,7 @@ await updateDoc(newRef, { slug: makeSlug(form.title, newRef.id) });
               <div className="bg-white rounded-xl border border-gray-200 p-6">
                 <h3 className="text-base font-bold text-gray-900 mb-4">Location</h3>
                 <div className="space-y-4">
-                  {/* ✅ CHANGED — was a free-text "City / Area" input. Now a
+                  {/* ✅ CHANGED, was a free-text "City / Area" input. Now a
                   dropdown of the same Nigerian states list used across the
                   app, so the value is consistent and filterable (matches
                   AdminPlaces' new city filter, and the mobile city
@@ -700,7 +700,7 @@ await updateDoc(newRef, { slug: makeSlug(form.title, newRef.id) });
               <div className="bg-white rounded-xl border border-gray-200 p-6">
                 <h3 className="text-base font-bold text-gray-900 mb-4">Hours & Pricing</h3>
                 <div className="space-y-4">
-                  {/* ✅ NEW — which days the place is actually open, not just a
+                  {/* ✅ NEW, which days the place is actually open, not just a
                   time range. Matches AmbassadorPlaceForm.jsx and mobile's
                   osb_ambassador_place_form_screen.dart exactly. */}
                   <div>
@@ -819,7 +819,7 @@ await updateDoc(newRef, { slug: makeSlug(form.title, newRef.id) });
                       className="mt-1 w-4 h-4 accent-amber-500" />
                     <span className="text-sm text-amber-900">
                       <span className="font-semibold">I'm listing this for someone else</span>
-                      <span className="block text-xs text-amber-700">Not owned by us — the real owner can claim it later.</span>
+                      <span className="block text-xs text-amber-700">Not owned by us, the real owner can claim it later.</span>
                     </span>
                   </label>
                   <div className="grid grid-cols-2 gap-4">
@@ -859,7 +859,7 @@ await updateDoc(newRef, { slug: makeSlug(form.title, newRef.id) });
                     {SOCIAL_FIELDS.map(({ key, label, hint }) => (
                       <input key={key} type="text" value={social[key] || ''}
                         onChange={(e) => setSocial(prev => ({ ...prev, [key]: e.target.value }))}
-                        placeholder={`${label} — ${hint}`}
+                        placeholder={`${label}, ${hint}`}
                         className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-400 outline-none text-sm" />
                     ))}
                   </div>

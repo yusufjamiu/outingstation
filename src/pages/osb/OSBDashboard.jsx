@@ -17,7 +17,7 @@ import {
 
 const HOURLY_TYPES = ['DJ', 'MC', 'Musician', 'Photographer'];
 const MAX_ITEMS = 10;
-// Fallback list — businessCategory alone isn't reliable on older docs
+// Fallback list, businessCategory alone isn't reliable on older docs
 // saved before that field existed, so this infers from businessType instead.
 const SERVICE_PROVIDER_TYPE_VALUES = [
   'Event Hall', 'DJ', 'MC', 'Caterer', 'Decorator', 'Photographer', 'Musician',
@@ -61,7 +61,7 @@ const EVENT_VENDOR_NAV = [
 
 // Shortlet is registered as businessCategory: 'Service Provider'
 // (same as DJ/Caterer/Baker), so without its own nav it would silently fall
-// into SERVICE_PROVIDER_NAV — Requests/Open Offers/My Quotes, a
+// into SERVICE_PROVIDER_NAV, Requests/Open Offers/My Quotes, a
 // marketplace-quote flow that makes no sense for a shortlet agency.
 // "My Listings" replaces that with the actual job: adding and managing
 // individual properties. Verification/Settings are unchanged from the
@@ -69,7 +69,7 @@ const EVENT_VENDOR_NAV = [
 const SHORTLET_NAV = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
   { key: 'listings', label: 'My Listings', icon: MapPin },
-  // ✅ NEW — owner had zero way to see incoming bookings anywhere on
+  // ✅ NEW, owner had zero way to see incoming bookings anywhere on
   // web until now, same gap just closed on the Flutter side
   // (osb_bookings_screen.dart).
   { key: 'bookings', label: 'Bookings', icon: CalendarCheck },
@@ -77,19 +77,19 @@ const SHORTLET_NAV = [
   { key: 'settings', label: 'Settings', icon: Settings },
 ];
 
-// ✅ NEW — Ride Provider gets the same treatment Shortlet already has:
+// ✅ NEW, Ride Provider gets the same treatment Shortlet already has:
 // without its own nav it would silently fall into SERVICE_PROVIDER_NAV
 // (Requests/Open Offers/My Quotes), the exact wrong marketplace-quote
 // flow flagged as a bug earlier. "My Vehicles" replaces that with the
 // actual job here: adding vehicles and tracking each one's verification
 // status. Unlike Shortlet, there's no separate per-listing "available"
-// toggle exposed as the primary action — availability is gated by
+// toggle exposed as the primary action, availability is gated by
 // admin-controlled `status` first (see the three-state pill in the
 // listings section below), matching osb_ride_manage_screen.dart on mobile.
 const RIDE_NAV = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
   { key: 'vehicles', label: 'My Vehicles', icon: Car },
-  // ✅ NEW — same addition as SHORTLET_NAV above. Matters even more here
+  // ✅ NEW, same addition as SHORTLET_NAV above. Matters even more here
   // since this is also where a Ride agency assigns a driver to a paid
   // booking.
   { key: 'bookings', label: 'Bookings', icon: CalendarCheck },
@@ -105,13 +105,13 @@ const SHORTLET_AMENITIES = [
   'Parking', 'Security', 'Swimming Pool', 'Gym',
 ];
 
-// ✅ NEW — matches the mobile form's property-type chips exactly, so a
+// ✅ NEW, matches the mobile form's property-type chips exactly, so a
 // listing created here shows the same value there and vice versa.
 const SHORTLET_PROPERTY_TYPES = [
   'Studio', '1 Bedroom', '2 Bedroom', '3 Bedroom', 'Self Contain', 'Duplex', 'Villa',
 ];
 
-// ✅ NEW — matches osb_ride_manage_screen.dart's constants exactly, so a
+// ✅ NEW, matches osb_ride_manage_screen.dart's constants exactly, so a
 // vehicle added on one platform shows identically on the other.
 const RIDE_VEHICLE_TYPES = ['Car', 'SUV', 'Bus (mini)', 'Bus (full)', 'Van', 'Jet'];
 const RIDE_FEATURES = ['AC', 'Music system', 'Clean interior', 'Luggage space', 'Reclining seats', 'USB charging', 'WiFi'];
@@ -128,8 +128,8 @@ const EMPTY_RIDE_FORM = {
   available: true,
 };
 
-// ✅ FIXED — priceType removed. The mobile form (osb_shortlet_manage_screen.dart)
-// no longer writes priceType/price at all — every listing is priced per
+// ✅ FIXED, priceType removed. The mobile form (osb_shortlet_manage_screen.dart)
+// no longer writes priceType/price at all, every listing is priced per
 // night via a single pricePerNight field, since that's all the spec
 // calls for. This form previously wrote the old fields; left as-is, any
 // listing created HERE (on web) would show ₦0 on both browse screens
@@ -140,7 +140,7 @@ const EMPTY_RIDE_FORM = {
 // ⚠️ STILL MISSING relative to the mobile form's full 7-step spec:
 // minNights, houseRules/checkInTime/checkOutTime, cancellationPolicy,
 // fullAddress (separate hidden field)/landmark, and video upload. This
-// patch only fixes the pricing field mismatch so nothing breaks — full
+// patch only fixes the pricing field mismatch so nothing breaks, full
 // parity with the mobile form's other new fields is a separate,
 // larger follow-up for this web form specifically.
 const EMPTY_LISTING_FORM = {
@@ -151,8 +151,8 @@ const EMPTY_LISTING_FORM = {
   mapsLink: '', whatsappNumber: '', available: true,
 };
 
-// ✅ NEW — video upload, mirroring uploadToCloudinary below but posting
-// to Cloudinary's /video/upload endpoint (no compression step — that's
+// ✅ NEW, video upload, mirroring uploadToCloudinary below but posting
+// to Cloudinary's /video/upload endpoint (no compression step, that's
 // an image-only concern). Used for the Ride vehicle walkthrough video;
 // no equivalent existed on web before since this modal had no video
 // upload UI at all until now.
@@ -268,8 +268,8 @@ function GalleryUploadRow({ images, onChange, folder }) {
   );
 }
 
-// ✅ NEW — single walkthrough-video upload box, shared by both Shortlet
-// (Max 2 min/50MB) and Ride (Max 1 min/30MB) — maxBytes is a prop so
+// ✅ NEW, single walkthrough-video upload box, shared by both Shortlet
+// (Max 2 min/50MB) and Ride (Max 1 min/30MB), maxBytes is a prop so
 // each caller enforces its own spec limit rather than one hardcoded
 // value silently applying to both.
 const RIDE_MAX_VIDEO_BYTES = 30 * 1024 * 1024;
@@ -326,7 +326,7 @@ function ComingSoon({ label }) {
       <div className="w-14 h-14 bg-gray-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
         <Star size={22} className="text-gray-300" />
       </div>
-      <h3 className="font-bold text-gray-800 mb-1">{label} — Coming Soon</h3>
+      <h3 className="font-bold text-gray-800 mb-1">{label}, Coming Soon</h3>
       <p className="text-sm text-gray-400">This isn't built yet. Nothing to see here for now.</p>
     </div>
   );
@@ -342,14 +342,14 @@ function VerifyStatusPill({ status }) {
   return <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${config.color}`}>{config.label}</span>;
 }
 
-// ✅ NEW — three-state pill for a ride listing, matching
+// ✅ NEW, three-state pill for a ride listing, matching
 // osb_ride_manage_screen.dart's mobile equivalent exactly: pending
 // admin review, approved+live, approved+hidden, or rejected (with a
 // reason shown underneath if admin left one). Owner never controls this
-// directly — it only ever reflects what AdminRideVerification.jsx set.
-// ✅ SIMPLIFIED — no more three-state verification pill. Drivers aren't
+// directly, it only ever reflects what AdminRideVerification.jsx set.
+// ✅ SIMPLIFIED, no more three-state verification pill. Drivers aren't
 // attached to a vehicle at all anymore (picked per booking, not tied to
-// a listing), so there's no per-vehicle admin review left to reflect —
+// a listing), so there's no per-vehicle admin review left to reflect,
 // a ride listing now behaves exactly like a Shortlet listing: just
 // Available or Hidden, owner-controlled, no admin gate.
 function RideAvailabilityPill({ available }) {
@@ -391,12 +391,12 @@ export default function OSBDashboard() {
   const [hourlyPackages, setHourlyPackages] = useState([]);
   const [savingPricing, setSavingPricing] = useState(false);
 
-  // Direct requests (targeted at this business — Accept/Decline)
+  // Direct requests (targeted at this business, Accept/Decline)
   const [directRequests, setDirectRequests] = useState([]);
   const [loadingDirect, setLoadingDirect] = useState(false);
   const [respondingId, setRespondingId] = useState('');
 
-  // Open offers (browsable — submit a quote)
+  // Open offers (browsable, submit a quote)
   const [openOffers, setOpenOffers] = useState([]);
   const [loadingOffers, setLoadingOffers] = useState(false);
   const [quotingOfferId, setQuotingOfferId] = useState('');
@@ -423,7 +423,7 @@ export default function OSBDashboard() {
   const [listingForm, setListingForm] = useState(EMPTY_LISTING_FORM);
   const [savingListing, setSavingListing] = useState(false);
 
-  // ✅ NEW — Ride Provider "My Vehicles", mirroring the Shortlet state
+  // ✅ NEW, Ride Provider "My Vehicles", mirroring the Shortlet state
   // shape immediately above.
   const [rideListings, setRideListings] = useState([]);
   const [loadingRides, setLoadingRides] = useState(false);
@@ -432,9 +432,9 @@ export default function OSBDashboard() {
   const [rideForm, setRideForm] = useState(EMPTY_RIDE_FORM);
   const [savingRide, setSavingRide] = useState(false);
 
-  // ✅ NEW — Bookings, shared by both Shortlet and Ride agencies. Same
+  // ✅ NEW, Bookings, shared by both Shortlet and Ride agencies. Same
   // owner-side visibility gap closed here as osb_bookings_screen.dart on
-  // mobile — an owner previously had zero way to see a booking for their
+  // mobile, an owner previously had zero way to see a booking for their
   // own listing anywhere on web.
   const [bookings, setBookings] = useState([]);
   const [loadingBookings, setLoadingBookings] = useState(false);
@@ -493,14 +493,14 @@ export default function OSBDashboard() {
       setBusinesses(list);
       if (list.length > 0) {
         // honor ?business={id} from the URL (set when navigating here
-        // from the Navbar's account dropdown) — previously this always
+        // from the Navbar's account dropdown), previously this always
         // defaulted to list[0], ignoring which business was actually clicked.
         const requestedId = searchParams.get('business');
         const target = (requestedId && list.some(b => b.id === requestedId)) ? requestedId : list[0].id;
         // first arrival now plays the same "Switching to..." overlay
         // as any later switch, instead of skipping it. Safe this time because
         // `loading` stays true (see onDone below) until the switch actually
-        // completes — the dashboard never gets a chance to render with no
+        // completes, the dashboard never gets a chance to render with no
         // business selected yet, which is what caused the earlier crash.
         selectBusiness(target, list, false, () => setLoading(false));
       } else {
@@ -522,7 +522,7 @@ export default function OSBDashboard() {
 
     // Cancel any switch already in flight. Without this, clicking a
     // second business before the first one's 900ms transition finishes let
-    // both timeouts fire — the earlier one could overwrite the later one's
+    // both timeouts fire, the earlier one could overwrite the later one's
     // selection after the fact, making the switch look like it "didn't work."
     if (switchTimeoutRef.current) {
       clearTimeout(switchTimeoutRef.current);
@@ -563,7 +563,7 @@ export default function OSBDashboard() {
   // Shortlet carries businessCategory: 'Service Provider' too, so
   // it needs its own check ahead of the generic marketplace nav/loaders.
   const isShortletAgency = selectedBusiness?.businessType === 'Shortlet';
-  // ✅ NEW — same reasoning as isShortletAgency above: Ride Provider ALSO
+  // ✅ NEW, same reasoning as isShortletAgency above: Ride Provider ALSO
   // carries businessCategory: 'Service Provider' (it lives in the same
   // type grid as DJ/Caterer/Baker), so it needs its own check ahead of
   // the generic marketplace nav/loaders too, or it silently falls into
@@ -594,7 +594,7 @@ export default function OSBDashboard() {
       setShortletListings([]);
     }
     // Same pattern as Shortlet: vehicles load once the AGENCY is
-    // approved. No per-vehicle status to distinguish anymore — vehicles
+    // approved. No per-vehicle status to distinguish anymore, vehicles
     // go live immediately, same as Shortlet listings.
     if (selectedBusiness && selectedBusiness.status === 'approved' && isRideAgency) {
       loadRideListings(selectedBusiness);
@@ -697,7 +697,7 @@ export default function OSBDashboard() {
 
   // ─── Shortlet "My Listings" ─────────────────────────────────────────
   // Listings live in a top-level `shortlets` collection (one doc per
-  // property), keyed by agencyId back to this business doc — not a field
+  // property), keyed by agencyId back to this business doc, not a field
   // on the business itself. Mirrors osb_shortlet_manage_screen.dart on
   // mobile: agency approved once, then adds unlimited listings, each
   // going live instantly (no per-property admin approval).
@@ -726,7 +726,7 @@ export default function OSBDashboard() {
     setListingForm({
       title: listing.title || '', propertyType: listing.propertyType || '', description: listing.description || '', images: listing.images || [],
       videoUrl: listing.videoUrl || null,
-      // ✅ FIXED — was priceType/price/minHours. Reads pricePerNight now;
+      // ✅ FIXED, was priceType/price/minHours. Reads pricePerNight now;
       // a listing saved before this change (still on the old schema)
       // will show an empty price field here until re-saved.
       pricePerNight: listing.pricePerNight ?? '',
@@ -749,7 +749,7 @@ export default function OSBDashboard() {
     }));
   };
 
-  // ✅ FIXED — checks pricePerNight !== '' instead of the removed price field.
+  // ✅ FIXED, checks pricePerNight !== '' instead of the removed price field.
   const listingFormValid = listingForm.title.trim() && listingForm.description.trim().length >= 20 &&
     listingForm.pricePerNight !== '' && listingForm.city && listingForm.whatsappNumber.trim() && listingForm.images.length >= 2;
 
@@ -767,7 +767,7 @@ export default function OSBDashboard() {
         description: listingForm.description.trim(),
         images: listingForm.images,
         videoUrl: listingForm.videoUrl,
-        // ✅ FIXED — was priceType/price/minHours. Single pricePerNight
+        // ✅ FIXED, was priceType/price/minHours. Single pricePerNight
         // field now, matching the mobile form's rebuilt schema exactly.
         pricePerNight: Number(listingForm.pricePerNight) || 0,
         bedrooms: listingForm.bedrooms !== '' ? Number(listingForm.bedrooms) : null,
@@ -818,11 +818,11 @@ export default function OSBDashboard() {
   };
 
   // ─── Ride Provider "My Vehicles" ─────────────────────────────────────
-  // ✅ SIMPLIFIED — behaves exactly like the Shortlet listings block
+  // ✅ SIMPLIFIED, behaves exactly like the Shortlet listings block
   // immediately above now: agency approved once, then every vehicle
   // added goes live instantly, no per-vehicle admin review. Earlier
   // drafts forced a new vehicle into status: 'pending_verification' /
-  // available: false pending a driver's-license check — that gate was
+  // available: false pending a driver's-license check, that gate was
   // removed since drivers aren't attached to a vehicle listing at all
   // anymore (assigned per booking instead, see bookings/ in
   // firestore.rules), and OutingStation's actual liability boundary is
@@ -923,9 +923,9 @@ export default function OSBDashboard() {
         available: rideForm.available,
       };
 
-      // ✅ SIMPLIFIED — no more forced status: 'pending_verification' /
+      // ✅ SIMPLIFIED, no more forced status: 'pending_verification' /
       // available: false on create. Drivers aren't tied to a vehicle
-      // listing at all anymore (assigned per booking instead — see
+      // listing at all anymore (assigned per booking instead, see
       // bookings/ in firestore.rules), so there's no per-vehicle admin
       // check left to gate on. A new vehicle now goes live the moment
       // it's saved, exactly like a Shortlet listing.
@@ -964,7 +964,7 @@ export default function OSBDashboard() {
     }
   }, [selectedId, activeSection]);
 
-  // ✅ NEW — mirrors the pattern immediately above. Fires whenever the
+  // ✅ NEW, mirrors the pattern immediately above. Fires whenever the
   // Bookings tab is opened for an approved Shortlet or Ride agency.
   useEffect(() => {
     if (selectedBusiness && selectedBusiness.status === 'approved' && (isShortletAgency || isRideAgency) && activeSection === 'bookings') {
@@ -977,7 +977,7 @@ export default function OSBDashboard() {
     try {
       const snap = await getDocs(query(collection(db, 'bookings'), where('agencyId', '==', selectedBusiness.id)));
       const list = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-        // paid bookings first — the ones that actually matter day to day
+        // paid bookings first, the ones that actually matter day to day
         .sort((a, b) => (a.paymentStatus === 'paid' ? 0 : 1) - (b.paymentStatus === 'paid' ? 0 : 1));
       setBookings(list);
     } catch (err) {
@@ -988,7 +988,7 @@ export default function OSBDashboard() {
 
   // ✅ Matches the bookings/ Firestore rule's agency-driver-assignment
   // clause exactly: only these three fields, verified via the business
-  // doc's ownerId — same as osb_bookings_screen.dart's _assignDriver on
+  // doc's ownerId, same as osb_bookings_screen.dart's _assignDriver on
   // mobile.
   const saveDriverAssignment = async (bookingId) => {
     if (!driverNameInput.trim() || !driverPhoneInput.trim()) {
@@ -1007,9 +1007,9 @@ export default function OSBDashboard() {
         : b));
       setAssigningDriverFor(null);
 
-      // ✅ NEW — same "actually tell the guest" fix as
+      // ✅ NEW, same "actually tell the guest" fix as
       // osb_bookings_screen.dart's mobile equivalent. Fire-and-forget.
-      // ✅ FIXED — was calling the now-removed
+      // ✅ FIXED, was calling the now-removed
       // /api/notify-driver-assigned (merged into /api/notify to stay
       // under Vercel's 12-function Hobby limit). No naming collision.
       if (updatedBooking?.guestEmail) {
@@ -1130,7 +1130,7 @@ export default function OSBDashboard() {
   };
 
   // submits a Gov ID or CAC upload for review. Always writes
-  // status:'pending' — matches the Firestore rule exactly, which only
+  // status:'pending', matches the Firestore rule exactly, which only
   // lets the owner submit as pending, never self-approve.
   const submitVerificationDoc = async (type, url) => {
     if (!selectedBusiness) return;
@@ -1240,7 +1240,7 @@ export default function OSBDashboard() {
         onSelectSection={setActiveSection}
         selectedBusiness={selectedBusiness}
         badgeCounts={{
-          // Live counts, not stored notifications — these shrink naturally
+          // Live counts, not stored notifications, these shrink naturally
           // as the business acts on each item, no "mark as read" needed.
           requests: directRequests.filter(r => r.status === 'pending').length,
           offers: openOffers.filter(o => !myQuotes.some(q => q.requestId === o.id)).length,
@@ -1274,7 +1274,7 @@ export default function OSBDashboard() {
             <>
               {activeSection === 'overview' && (
                 <div className="space-y-4">
-                  <h2 className="text-xl font-black text-gray-900">{selectedBusiness?.businessName} — Overview</h2>
+                  <h2 className="text-xl font-black text-gray-900">{selectedBusiness?.businessName}, Overview</h2>
                   {!isShortletAgency && !isRideAgency && selectedBusiness?.status === 'approved' && (
                     <button onClick={() => setBranchOpen(true)} className="text-sm font-bold text-cyan-600 border-2 border-cyan-200 rounded-xl px-4 py-2 hover:bg-cyan-50">
                       + Add another branch
@@ -1304,9 +1304,9 @@ export default function OSBDashboard() {
                       <StatCard label="Hidden" value={shortletListings.filter(l => l.available === false).length} icon={Clock} />
                     </div>
                   ) : isRideAgency ? (
-                    // ✅ SIMPLIFIED — same shape as Shortlet's Overview
+                    // ✅ SIMPLIFIED, same shape as Shortlet's Overview
                     // stats now, since a ride listing has no verification
-                    // stage left to distinguish — just Vehicles/Available/Hidden.
+                    // stage left to distinguish, just Vehicles/Available/Hidden.
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                       <StatCard label="Vehicles" value={rideListings.length} icon={Car} />
                       <StatCard label="Available Now" value={rideListings.filter(r => r.available !== false).length} icon={CheckCircle2} />
@@ -1363,7 +1363,7 @@ export default function OSBDashboard() {
                               />
                               <div className="flex-1 min-w-0">
                                 <p className="font-bold text-gray-900 text-sm truncate">{listing.title}</p>
-                                {/* ✅ FIXED — was ₦{price}{priceSuffix}. Single
+                                {/* ✅ FIXED, was ₦{price}{priceSuffix}. Single
                                     pricePerNight field now; propertyType shown
                                     alongside since the form now collects it. */}
                                 <p className="text-xs text-gray-500 mt-0.5">
@@ -1393,11 +1393,11 @@ export default function OSBDashboard() {
                 </div>
               )}
 
-              {/* ✅ NEW — "My Vehicles" section, mirroring the Shortlet
+              {/* ✅ NEW, "My Vehicles" section, mirroring the Shortlet
                   "My Listings" block above but with the three-state
                   status pill instead of a simple toggle, and the
                   rejection reason surfaced when present. Unlike Shortlet,
-                  the owner has no "hide/show" action here at all — that's
+                  the owner has no "hide/show" action here at all, that's
                   entirely admin-controlled via `available`. */}
               {activeSection === 'vehicles' && isRideAgency && (
                 <div className="space-y-4">
@@ -1457,7 +1457,7 @@ export default function OSBDashboard() {
                 </div>
               )}
 
-              {/* ✅ NEW — Bookings section, shared by Shortlet and Ride.
+              {/* ✅ NEW, Bookings section, shared by Shortlet and Ride.
                   Same owner-side visibility closed here as
                   osb_bookings_screen.dart on mobile. */}
               {activeSection === 'bookings' && (isShortletAgency || isRideAgency) && (
@@ -1507,7 +1507,7 @@ export default function OSBDashboard() {
                               <div className="min-w-0">
                                 <p className="font-bold text-gray-900 text-sm truncate">{b.listingTitle}</p>
                                 <p className="text-xs text-gray-500 mt-0.5">{subtitle}</p>
-                                {/* ✅ FIXED — was only ever showing
+                                {/* ✅ FIXED, was only ever showing
                                     guestEmail, with no way for an owner
                                     to actually call/WhatsApp the guest. */}
                                 <p className="text-xs text-gray-400 mt-0.5">
@@ -1661,7 +1661,7 @@ export default function OSBDashboard() {
                             <div>
                               <p className="text-sm font-bold text-gray-900">{req.eventName || 'Event'}</p>
                               <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5"><MapPin size={11} /> {[req.area, req.city, req.state].filter(Boolean).join(', ')} {req.eventDate ? `· ${req.eventDate}` : ''}</p>
-                              {req.packageName && <p className="text-sm font-bold text-cyan-600 mt-1">{req.packageName} — ₦{Number(req.packagePrice || 0).toLocaleString()}</p>}
+                              {req.packageName && <p className="text-sm font-bold text-cyan-600 mt-1">{req.packageName}, ₦{Number(req.packagePrice || 0).toLocaleString()}</p>}
                               {req.details && <p className="text-xs text-gray-500 mt-1">{req.details}</p>}
                               {req.referenceImage && (
                                 <img src={req.referenceImage} alt="Reference" className="w-16 h-16 rounded-lg object-cover mt-2 border border-gray-200" />
@@ -1700,7 +1700,7 @@ export default function OSBDashboard() {
               {activeSection === 'offers' && isServiceProvider && (
                 <div className="bg-white rounded-3xl border-2 border-gray-100 p-6">
                   <div className="flex items-center gap-2 mb-4"><Inbox size={18} className="text-cyan-500" /><h3 className="font-bold text-gray-800">Open Offers</h3></div>
-                  <p className="text-xs text-gray-400 mb-4">Open to any matching business in your city. Submit a quote — the planner reviews all quotes and picks one.</p>
+                  <p className="text-xs text-gray-400 mb-4">Open to any matching business in your city. Submit a quote, the planner reviews all quotes and picks one.</p>
                   {loadingOffers ? <p className="text-sm text-gray-400">Loading...</p> : openOffers.length === 0 ? (
                     <p className="text-sm text-gray-400">No open offers for {selectedBusiness.businessType} right now.</p>
                   ) : (
@@ -1719,7 +1719,7 @@ export default function OSBDashboard() {
                             {offer.deadline && <p className="text-xs text-orange-500 mt-0.5">Responses close {offer.deadline}</p>}
 
                             {alreadyQuoted ? (
-                              <p className="text-xs text-emerald-600 font-semibold mt-3">✓ You've already submitted a quote — check My Quotes</p>
+                              <p className="text-xs text-emerald-600 font-semibold mt-3">✓ You've already submitted a quote, check My Quotes</p>
                             ) : quotingOfferId === offer.id ? (
                               <div className="mt-3 space-y-2 border-t border-gray-100 pt-3">
                                 <input type="number" placeholder="Your price (₦)" value={quoteForm.price}
@@ -1808,7 +1808,7 @@ export default function OSBDashboard() {
                           <p className="text-sm font-bold text-gray-900">{ev.title}</p>
                           <p className="text-xs text-gray-500 flex items-center gap-1 mt-1"><MapPin size={11} /> {ev.location || ev.city}</p>
                           <p className="text-xs text-cyan-600 font-semibold mt-1">
-                            {(ev.vendorStands || []).filter(s => (s.filled || 0) < s.quantityAvailable).length} stand type(s) available — view event to apply
+                            {(ev.vendorStands || []).filter(s => (s.filled || 0) < s.quantityAvailable).length} stand type(s) available, view event to apply
                           </p>
                         </button>
                       ))}
@@ -1872,7 +1872,7 @@ export default function OSBDashboard() {
                               </div>
                             )}
                             {app.organizerApprovalStatus === 'approved' && app.paymentStatus === 'paid' && (
-                              <p className="text-xs text-cyan-600 font-bold mt-1">✓ Paid — stand secured</p>
+                              <p className="text-xs text-cyan-600 font-bold mt-1">✓ Paid, stand secured</p>
                             )}
                           </div>
                         );
@@ -1907,7 +1907,7 @@ export default function OSBDashboard() {
                     <div className="space-y-2">
                       {myApplications.filter(a => a.paymentStatus === 'paid').map(app => (
                         <div key={app.id} className="flex items-center justify-between border-b border-gray-100 py-2.5">
-                          <div><p className="text-sm text-gray-800">{app.eventTitle} — {app.standName}</p><p className="text-xs text-gray-400">{app.paymentReference}</p></div>
+                          <div><p className="text-sm text-gray-800">{app.eventTitle}, {app.standName}</p><p className="text-xs text-gray-400">{app.paymentReference}</p></div>
                           <span className="text-sm font-bold text-cyan-600">₦{Number(app.amountPaid || 0).toLocaleString()}</span>
                         </div>
                       ))}
@@ -2031,7 +2031,7 @@ export default function OSBDashboard() {
                   placeholder="e.g. Cozy 2BR in Lekki Phase 1" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
               </div>
 
-              {/* ✅ NEW — property type, matching the mobile form's Step 1 field */}
+              {/* ✅ NEW, property type, matching the mobile form's Step 1 field */}
               <div>
                 <label className="block text-xs font-bold text-gray-600 mb-2">Property Type</label>
                 <div className="flex flex-wrap gap-2">
@@ -2051,10 +2051,10 @@ export default function OSBDashboard() {
                 <GalleryUploadRow images={listingForm.images} onChange={imgs => setListingForm(p => ({ ...p, images: imgs }))} folder="shortlets" />
               </div>
 
-              {/* ✅ NEW — was missing on web entirely; already existed on
-                  the mobile form (Step 7 — Media). Matches the spec's
+              {/* ✅ NEW, was missing on web entirely; already existed on
+                  the mobile form (Step 7, Media). Matches the spec's
                   "Video (optional): Walkthrough video, Max 2 minutes,
-                  50MB" — the more generous limit for Shortlet vs Ride's
+                  50MB", the more generous limit for Shortlet vs Ride's
                   tighter 1 min/30MB interior-only clip. */}
               <div>
                 <label className="block text-xs font-bold text-gray-600 mb-1.5">Walkthrough Video (optional)</label>
@@ -2069,7 +2069,7 @@ export default function OSBDashboard() {
                 <p className="text-xs text-gray-400 mt-1">{listingForm.description.length} / 20 characters minimum</p>
               </div>
 
-              {/* ✅ FIXED — was a 3-button Per Night/Per Hour/Per Day
+              {/* ✅ FIXED, was a 3-button Per Night/Per Hour/Per Day
                   toggle plus separate price+minHours fields. Single price
                   field now, since every listing is per-night only. */}
               <div>
@@ -2148,7 +2148,7 @@ export default function OSBDashboard() {
                   className="w-4 h-4 accent-cyan-500" />
                 <span className="text-sm font-bold text-gray-800">Available for booking</span>
               </label>
-              <p className="text-xs text-gray-400 -mt-3">Turn off to hide this listing without deleting it — e.g. fully booked for a while.</p>
+              <p className="text-xs text-gray-400 -mt-3">Turn off to hide this listing without deleting it, e.g. fully booked for a while.</p>
 
               <button onClick={saveListing} disabled={!listingFormValid || savingListing}
                 className="w-full bg-gradient-to-r from-cyan-600 to-blue-600 text-white py-3.5 rounded-2xl font-black hover:from-cyan-700 hover:to-blue-700 transition disabled:opacity-50">
@@ -2159,7 +2159,7 @@ export default function OSBDashboard() {
         </div>
       )}
 
-      {/* ✅ NEW — Add/Edit Ride Vehicle modal, mirroring the Shortlet
+      {/* ✅ NEW, Add/Edit Ride Vehicle modal, mirroring the Shortlet
           modal above's structure but with vehicle + driver + pricing
           fields matching osb_ride_manage_screen.dart exactly. */}
       {rideModalOpen && (
@@ -2212,11 +2212,11 @@ export default function OSBDashboard() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-600 mb-1">Photos (min. 3 — front, interior, back) *</label>
+                <label className="block text-xs font-bold text-gray-600 mb-1">Photos (min. 3, front, interior, back) *</label>
                 <GalleryUploadRow images={rideForm.images} onChange={imgs => setRideForm(p => ({ ...p, images: imgs }))} folder="rides" />
               </div>
 
-              {/* ✅ NEW — walkthrough video, matching the vehicle spec's
+              {/* ✅ NEW, walkthrough video, matching the vehicle spec's
                   Media step. Placed right after Photos, same as the
                   mobile form's ordering. */}
               <div>
@@ -2349,7 +2349,7 @@ export default function OSBDashboard() {
                   className="w-4 h-4 accent-cyan-500" />
                 <span className="text-sm font-bold text-gray-800">Available for booking</span>
               </label>
-              <p className="text-xs text-gray-400 -mt-3">Turn off to hide this listing without deleting it — e.g. undergoing maintenance.</p>
+              <p className="text-xs text-gray-400 -mt-3">Turn off to hide this listing without deleting it, e.g. undergoing maintenance.</p>
 
               <button onClick={saveRide} disabled={!rideFormValid || savingRide}
                 className="w-full bg-gradient-to-r from-cyan-600 to-blue-600 text-white py-3.5 rounded-2xl font-black hover:from-cyan-700 hover:to-blue-700 transition disabled:opacity-50">

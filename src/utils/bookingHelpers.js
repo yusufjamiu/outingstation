@@ -1,17 +1,17 @@
 // src/utils/bookingHelpers.js
 //
-// ✅ NEW — extracted from MyBookingsPage.jsx specifically to avoid a
+// ✅ NEW, extracted from MyBookingsPage.jsx specifically to avoid a
 // circular import: Navbar.jsx needs bookingAwaitsConfirmation() for its
 // own badge, but MyBookingsPage.jsx already imports Navbar (to render it
-// on the page) — importing FROM MyBookingsPage.jsx back INTO Navbar.jsx
+// on the page), importing FROM MyBookingsPage.jsx back INTO Navbar.jsx
 // would have created a real circular dependency between the two. It
 // likely would have worked in practice (neither side calls the other's
 // export at module-load time), but "probably fine" isn't worth the risk
-// on a function this small — a proper shared module is the correct fix,
+// on a function this small, a proper shared module is the correct fix,
 // not a shortcut that happens not to break today.
 //
 // Mirrors my_bookings_screen.dart's (Flutter) bookingAwaitsConfirmation()
-// exactly — same eligibility check, kept in sync deliberately across
+// exactly, same eligibility check, kept in sync deliberately across
 // every surface that shows this: MyBookingsPage.jsx's card highlight,
 // Navbar.jsx's dropdown badge, and their Flutter equivalents
 // (main_screen.dart's nav badge, home_screen.dart's banner,

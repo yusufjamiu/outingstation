@@ -11,15 +11,15 @@ const placeSubCategories = [
   { name: 'Auditorium', icon: '🎭' },
   { name: 'Cafeteria', icon: '🍽️' },
   { name: 'Vendors', icon: '🛒' },
-  // ✅ RENAMED — was 'Shortlets', matching mobile's rename for campus
+  // ✅ RENAMED, was 'Shortlets', matching mobile's rename for campus
   // context. The general (non-campus) Shortlets category elsewhere is
   // untouched.
   { name: 'Hostel', icon: '🏠' },
   { name: 'Chapel / Mosque', icon: '🕌' },
-  // ✅ RENAMED — was 'Gym', matching mobile
+  // ✅ RENAMED, was 'Gym', matching mobile
   { name: 'Sport Center', icon: '💪' },
   { name: 'Computer Lab', icon: '💻' },
-  // ✅ NEW — matching mobile's additions exactly
+  // ✅ NEW, matching mobile's additions exactly
   { name: 'Admin Block', icon: '🏢' },
   { name: 'Faculty Building', icon: '🎓' },
   { name: 'Health Center', icon: '🏥' },
@@ -44,11 +44,11 @@ const REPORT_REASONS = [
   { value: 'other', label: '💬 Other reason' },
 ];
 
-// ✅ NEW — formats openingDays into a natural label, matching mobile's
+// ✅ NEW, formats openingDays into a natural label, matching mobile's
 // Event.getTimeDisplay() exactly: 'Every day' if all 7 selected, a range
 // like 'Mon-Fri' if consecutive, comma list otherwise. Empty string if
 // nothing was selected (old places with no days data show exactly as
-// before — times only, no leading label).
+// before, times only, no leading label).
 function formatOpeningDays(days) {
   if (!days || days.length === 0) return '';
   const order = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -317,7 +317,7 @@ export default function CampusPlaces() {
     setLoading(false);
   };
 
-  // ✅ Follow / unfollow university — dashboard user is always logged in
+  // ✅ Follow / unfollow university, dashboard user is always logged in
   const handleFollowUniversity = async (uniName) => {
     if (!currentUser || followingUni === uniName) return;
     setFollowingUni(uniName);
@@ -676,7 +676,7 @@ export default function CampusPlaces() {
               </div>
             </div>
 
-            {/* ✅ Follow button — users only, dashboard already requires auth */}
+            {/* ✅ Follow button, users only, dashboard already requires auth */}
             {selectedUniversity !== 'All Universities' && currentUser && (
               <button
                 onClick={() => handleFollowUniversity(selectedUniversity)}

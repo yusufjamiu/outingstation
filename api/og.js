@@ -1,18 +1,18 @@
 // api/og.js
 //
-// CHANGED — was always serving a separate landing page (with its own
+// CHANGED, was always serving a separate landing page (with its own
 // "Open in App" button) that then navigated away to either the app or
-// /shortlets/{id} — meaning the address bar always changed away from
+// /shortlets/{id}, meaning the address bar always changed away from
 // the short /s/{id} link the moment a real visitor arrived. That broke
 // the "copy the link from here and it still works the same way"
 // expectation people have from apps like Instagram/Twitter.
 //
 // Rebuilt to mirror og-proxy.js's own proven bot/human split exactly:
 // a real crawler (WhatsApp, Facebook, etc.) gets served a minimal page
-// with just the Open Graph meta tags it needs — it never runs
+// with just the Open Graph meta tags it needs, it never runs
 // JavaScript or cares about the address bar. A REAL VISITOR now gets
 // served the actual built React app directly (same file og-proxy.js
-// itself serves for a normal page load) — no redirect happens at all,
+// itself serves for a normal page load), no redirect happens at all,
 // so the URL bar permanently stays exactly what was shared. React
 // Router's own /s/:id and /r/:id routes (added alongside the existing
 // /shortlets/:id, /rent-a-ride/:id) render the exact same listing/modal
@@ -20,12 +20,12 @@
 //
 // The "Open in App" prompt moves from being its own page into a small
 // banner INSIDE ShortletsPage.jsx / RentARidePage.jsx now, shown only
-// when the URL matches this short-link pattern on a phone — see those
+// when the URL matches this short-link pattern on a phone, see those
 // files' own comments for that half of this change.
 //
-// NEW — added an 'outing' branch (Moments/short-video posts, shared
+// NEW, added an 'outing' branch (Moments/short-video posts, shared
 // via outings_feed_screen.dart's own share button). Resolved by a
-// shareCode query, same pattern as shortlet/ride/experience below —
+// shareCode query, same pattern as shortlet/ride/experience below,
 // outing links read {slug}-{shareCode}, not a raw document id.
 
 import fs from 'fs';
@@ -45,7 +45,7 @@ const PATH_PREFIX_BY_TYPE = {
   outing: 'o', // NEW
 };
 
-// Same bot-detection regex as og-proxy.js, for consistency — one
+// Same bot-detection regex as og-proxy.js, for consistency, one
 // definition of "is this a crawler" across both files would be nicer,
 // but they're separate Vercel functions with no shared module between
 // them in this project, so duplicated deliberately rather than adding
@@ -61,21 +61,21 @@ export default async function handler(req, res) {
   const pathPrefix = PATH_PREFIX_BY_TYPE[type] || 's';
   const rawId = req.query.id || '';
 
-  // Real visitor — serve the actual built React app directly, same
+  // Real visitor, serve the actual built React app directly, same
   // file og-proxy.js itself serves. No redirect, no separate landing
-  // page — the address bar stays exactly as-is, permanently.
+  // page, the address bar stays exactly as-is, permanently.
   if (!isBot) {
     try {
       const filePath = path.join(process.cwd(), 'dist', 'index.html');
       const html = fs.readFileSync(filePath, 'utf8');
       res.setHeader('Content-Type', 'text/html');
-      // FIXED — a real, serious bug: the crawler-facing response
+      // FIXED, a real, serious bug: the crawler-facing response
       // below sets a 1-HOUR cache with no Vary header at all, which
-      // means Vercel's CDN caches purely by URL — it has no way to
+      // means Vercel's CDN caches purely by URL, it has no way to
       // know a bot and a real browser should ever get different
       // content for the SAME url. Once any crawler (WhatsApp's own
       // preview fetch, for instance) hit a link once, every SUBSEQUENT
-      // visitor — bot or genuine human — got served that same cached
+      // visitor, bot or genuine human, got served that same cached
       // bot-only page for up to an hour, which is exactly the
       // "just shows the bare title, no real app" symptom reported.
       // Vary: User-Agent tells the CDN to cache bot and human responses
@@ -101,15 +101,15 @@ export default async function handler(req, res) {
     const apiKey = process.env.VITE_FIREBASE_API_KEY;
 
     if (type === 'event') {
-      // CHANGED — was only ever checking the `events` collection.
+      // CHANGED, was only ever checking the `events` collection.
       // EventDetails.jsx (the real, live component this link renders
       // through) actually has a FOUR-WAY fallback chain for a single
       // /event/{id} or /e/{id} link: events → businesses → shortlets →
-      // experiences — confirmed directly from its own loadEventDetails
+      // experiences, confirmed directly from its own loadEventDetails
       // function. A short link to an Experience or a business "Place"
       // was correctly RENDERING already (since the real app has that
       // fallback built in), but the PREVIEW card shown before someone
-      // even taps through never reflected it — a crawler hitting this
+      // even taps through never reflected it, a crawler hitting this
       // endpoint only ever checked `events`, so anything resolved via
       // fallback #2, #3, or #4 showed the generic OutingStation
       // default instead of its real title/photo. Mirrors the exact
@@ -148,7 +148,7 @@ export default async function handler(req, res) {
         }
       }
 
-      // Fallback #2 — businesses (a "Place")
+      // Fallback #2, businesses (a "Place")
       if (!fields) {
         const bizRes = await fetch(
           `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/businesses/${rawId}?key=${apiKey}`
@@ -159,7 +159,7 @@ export default async function handler(req, res) {
         }
       }
 
-      // NEW — same shareCode fallback as the experiences one below.
+      // NEW, same shareCode fallback as the experiences one below.
       // Resorts/Restaurants (businesses) now generate shareCode-based
       // links too, not just the raw ID.
       if (!fields) {
@@ -185,7 +185,7 @@ export default async function handler(req, res) {
         }
       }
 
-      // Fallback #3 — shortlets
+      // Fallback #3, shortlets
       if (!fields) {
         const shortletRes = await fetch(
           `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/shortlets/${rawId}?key=${apiKey}`
@@ -196,7 +196,7 @@ export default async function handler(req, res) {
         }
       }
 
-      // Fallback #4 — experiences
+      // Fallback #4, experiences
       if (!fields) {
         const expRes = await fetch(
           `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/experiences/${rawId}?key=${apiKey}`
@@ -207,9 +207,9 @@ export default async function handler(req, res) {
         }
       }
 
-      // NEW — closes the same mismatch just fixed in EventDetails.jsx:
+      // NEW, closes the same mismatch just fixed in EventDetails.jsx:
       // experience share links now embed a genuine shareCode
-      // ("slug-abc123"), not the raw document ID — a direct fetch by
+      // ("slug-abc123"), not the raw document ID, a direct fetch by
       // that string was never going to match. Falls back to a
       // shareCode query, same pattern already proven for Shortlet/Ride.
       if (!fields) {
@@ -272,12 +272,12 @@ export default async function handler(req, res) {
       // Resolved by a shareCode QUERY, same runQuery pattern used for
       // shortlet/ride/experience shareCode lookups above.
       //
-      // FIXED — a real bug from the previous edit: the error-logging
+      // FIXED, a real bug from the previous edit: the error-logging
       // line below referenced "outingRes", a variable name that only
       // existed in the OLD direct-by-id version of this branch. Once
       // this was rewritten to use a shareCode query instead (the
       // variable renamed to outingQueryRes), that log line was never
-      // updated to match — meaning if a shareCode ever failed to
+      // updated to match, meaning if a shareCode ever failed to
       // resolve, this would throw a ReferenceError (undefined
       // variable) instead of just logging cleanly and falling through
       // to the generic OutingStation preview defaults. Fixed by
@@ -326,7 +326,7 @@ export default async function handler(req, res) {
         }
       }
     } else {
-      // Shortlet / Ride — shareCode-based lookup, unchanged from before.
+      // Shortlet / Ride, shareCode-based lookup, unchanged from before.
       const shareCode = rawId.includes('-') ? rawId.split('-').pop() : rawId;
       if (collectionId && shareCode) {
         const queryResponse = await fetch(
@@ -366,7 +366,7 @@ export default async function handler(req, res) {
               description = priceParts.length ? `${priceParts.join(' · ')} in ${city}` : `Available in ${city}`;
             }
 
-            // ⚠️ ASSUMPTION — images stored as an array field named
+            // ⚠️ ASSUMPTION, images stored as an array field named
             // 'images', first entry used as the preview image.
             const imagesArray = fields.images?.arrayValue?.values;
             if (imagesArray && imagesArray.length > 0) {
@@ -383,7 +383,7 @@ export default async function handler(req, res) {
     // Falls through to the generic OutingStation defaults set above.
   }
 
-  // Minimal page — a crawler never runs this JavaScript or looks past
+  // Minimal page, a crawler never runs this JavaScript or looks past
   // the <head>, so no "Open in App" UI needed here at all; that only
   // matters for a real human, who never reaches this branch anymore.
   const html = `<!DOCTYPE html>
@@ -408,7 +408,7 @@ export default async function handler(req, res) {
 
   res.setHeader('Content-Type', 'text/html');
   res.setHeader('Cache-Control', 'public, max-age=3600');
-  // FIXED — see the matching comment on the human branch above for
+  // FIXED, see the matching comment on the human branch above for
   // the full reasoning. Without this, this exact response (meant only
   // for crawlers) was the one silently served to every real visitor
   // too, for up to an hour after any bot request touched the same URL.

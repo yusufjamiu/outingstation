@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 // ✅ FIX: event Date should always be a 'YYYY-MM-DD' string, but some plans
 // created via the mobile app before a bug was fixed wrote it as a raw
 // Firestore Timestamp instead. Rendering a Timestamp object directly as a
-// React child crashes the whole page (React error #31) — this formats
+// React child crashes the whole page (React error #31), this formats
 // either shape safely instead of assuming one or the other.
 function formatEventDate(eventDate) {
   if (!eventDate) return '';
@@ -107,7 +107,7 @@ function QuoteList({ requestId, deadline, quotes, acceptQuote, acceptingQuoteId,
         );
       })}
       {quotes.length === 0 && (
-        <p className="text-xs text-gray-400">No quotes yet{deadline ? ` — closes ${deadline}` : ''}.</p>
+        <p className="text-xs text-gray-400">No quotes yet{deadline ? `, closes ${deadline}` : ''}.</p>
       )}
     </div>
   );
@@ -332,7 +332,7 @@ export default function MyEventsPage() {
 
                             {catData.mode === 'choose' && (
                               <p className="text-xs text-gray-500 mt-1">
-                                {catData.selectedBusinessName ? `${catData.selectedBusinessName} — ${catData.selectedPackageName}` : 'No selection made'}
+                                {catData.selectedBusinessName ? `${catData.selectedBusinessName}, ${catData.selectedPackageName}` : 'No selection made'}
                               </p>
                             )}
 
@@ -382,7 +382,7 @@ export default function MyEventsPage() {
                           <p className="text-sm font-bold text-gray-800">Livestock</p>
                           {plan.livestock.items.map((item, i) => (
                             <p key={i} className="text-xs text-gray-500">
-                              {item.quantity}x {item.tierName} — {item.sellerName} (₦{(item.price * item.quantity).toLocaleString()})
+                              {item.quantity}x {item.tierName}, {item.sellerName} (₦{(item.price * item.quantity).toLocaleString()})
                             </p>
                           ))}
                         </div>
@@ -414,7 +414,7 @@ export default function MyEventsPage() {
                           <p className="text-xs text-gray-500 mt-1">{req.details}</p>
 
                           {req.requestType === 'direct' && req.targetBusinessName && (
-                            <p className="text-xs text-gray-500 mt-1">Requested: {req.targetBusinessName} — {req.packageName}</p>
+                            <p className="text-xs text-gray-500 mt-1">Requested: {req.targetBusinessName}, {req.packageName}</p>
                           )}
 
                           {req.requestType === 'direct' && req.status === 'accepted' && (
@@ -470,7 +470,7 @@ export default function MyEventsPage() {
                           )}
 
                           {req.requestType === 'direct' && req.targetBusinessName && (
-                            <p className="text-xs text-gray-500 mt-1">Requested: {req.targetBusinessName} — {req.packageName}</p>
+                            <p className="text-xs text-gray-500 mt-1">Requested: {req.targetBusinessName}, {req.packageName}</p>
                           )}
 
                           {req.requestType === 'direct' && req.status === 'accepted' && (

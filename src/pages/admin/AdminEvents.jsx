@@ -232,7 +232,7 @@ export default function AdminEvents() {
                           </span>
                         </td>
 
-                        {/* ✅ Price column — shows tier badge if event has tiers */}
+                        {/* ✅ Price column, shows tier badge if event has tiers */}
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                           {event.isFree ? (
                             <span className="text-emerald-600 font-medium">Free</span>

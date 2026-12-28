@@ -48,7 +48,7 @@ function isEventOver(eventDateStr) {
   return eventDate < today;
 }
 
-// ✅ NEW — multi-day check-in support, mirrors the same helpers in
+// ✅ NEW, multi-day check-in support, mirrors the same helpers in
 // ManageEvent.jsx exactly (same day-boundary rules), so a ticket
 // checked in on day 1 doesn't permanently scan as "Already Used" on
 // day 2.
@@ -76,12 +76,12 @@ function isMultiDayEvent(ev) {
 export default function VerifyTicket() {
   const { ticketId } = useParams();
   const [ticket, setTicket] = useState(null);
-  // ✅ NEW — the underlying event doc, fetched alongside the ticket
+  // ✅ NEW, the underlying event doc, fetched alongside the ticket
   // whenever it's a regular event ticket (not an experience booking).
   // Needed to know whether the event spans multiple days and to get
   // the real end date, instead of re-parsing the display date string.
   const [eventData, setEventData] = useState(null);
-  // NEW — true when the loaded doc came from `experienceBookings`
+  // NEW, true when the loaded doc came from `experienceBookings`
   // instead of `tickets`. Drives every field-name and wording swap
   // below (bookingId vs ticketId, sessionDate vs eventDate, guestCount
   // vs quantity, amountPaid vs totalPaid, etc.) since the two
@@ -104,7 +104,7 @@ export default function VerifyTicket() {
         setTicket(ticketData);
         setIsBooking(false);
 
-        // ✅ NEW — fetch the real event doc so multi-day check-in/expiry
+        // ✅ NEW, fetch the real event doc so multi-day check-in/expiry
         // can be computed from actual date fields, not the formatted
         // display string.
         if (ticketData.eventId) {
@@ -116,13 +116,13 @@ export default function VerifyTicket() {
           }
         }
       } else {
-        // NEW — fall back to experienceBookings. QR codes and
+        // NEW, fall back to experienceBookings. QR codes and
         // confirmation emails for Experience session bookings
         // (SessionBookingSection.jsx, paystack-webhook.js's
         // generateExperienceBookingEmail) point at this exact same
         // /verify-ticket/:id URL, but the ID is a bookingId that only
         // exists in this separate collection. Without this fallback
-        // every experience booking scan 404'd here — same shape of gap
+        // every experience booking scan 404'd here, same shape of gap
         // as shortlets/experiences 404ing on EventDetails.jsx before
         // those fallbacks were added.
         const bookingDoc = await getDoc(doc(db, 'experienceBookings', ticketId));
@@ -146,7 +146,7 @@ export default function VerifyTicket() {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch (e) {
-      // clipboard can be blocked (older browsers, insecure context) — the
+      // clipboard can be blocked (older browsers, insecure context), the
       // ID is still on screen to read out, so fail quietly
     }
   };
@@ -189,18 +189,18 @@ export default function VerifyTicket() {
     );
   }
 
-  // NEW — date field, "over" check, valid/used flags all branch on
+  // NEW, date field, "over" check, valid/used flags all branch on
   // isBooking since experienceBookings has no `status` field the way
-  // tickets does — it uses paidStatus + checkedIn instead.
+  // tickets does, it uses paidStatus + checkedIn instead.
   const relevantDate = isBooking ? ticket.sessionDate : ticket.eventDate;
 
-  // ✅ NEW — multi-day support. Only applies to real event tickets
+  // ✅ NEW, multi-day support. Only applies to real event tickets
   // (never bookings, which are single-session).
   const multiDayEvent = !isBooking && isMultiDayEvent(eventData);
   const todayKey = getTodayKey();
   const checkedInToday = (ticket.checkedInDates || []).includes(todayKey);
 
-  // ✅ NEW — day-based tickets. validDays is empty/missing for tickets that
+  // ✅ NEW, day-based tickets. validDays is empty/missing for tickets that
   // work on every day. Otherwise the ticket only works on the listed days.
   const validDays = !isBooking && Array.isArray(ticket.validDays) ? ticket.validDays : [];
   const hasDayLimit = multiDayEvent && validDays.length > 0;
@@ -209,11 +209,11 @@ export default function VerifyTicket() {
   const dayLabel = (k) => new Date(k + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   const validDaysText = validDays.map(dayLabel).join(', ');
 
-  // ✅ CHANGED — "is this fully over" now reads the real end date from
+  // ✅ CHANGED, "is this fully over" now reads the real end date from
   // the fetched event doc when available (accurate for a multi-day
   // event, which previously could show "Event Has Ended" the instant
   // day 1 passed, because the old string-parsing fallback below grabs
-  // whichever date LOOKS last in the display text — not reliably the
+  // whichever date LOOKS last in the display text, not reliably the
   // actual end date). Falls back to the old parse only when there's no
   // event doc to read (bookings, or the event failed to load).
   const realEndDate = !isBooking && eventData
@@ -229,7 +229,7 @@ export default function VerifyTicket() {
       })()
     : isEventOver(relevantDate);
 
-  // ✅ CHANGED — for a multi-day event, valid/used is decided by
+  // ✅ CHANGED, for a multi-day event, valid/used is decided by
   // whether TODAY's date is already in checkedInDates, not by the
   // permanent `status` flag ManageEvent.jsx used to set once and never
   // reset. Single-day events and bookings are completely unchanged.
@@ -294,7 +294,7 @@ export default function VerifyTicket() {
 
   const config = statusConfig[status];
 
-  // Tier — null for old tickets, no UI impact whatsoever. Naturally
+  // Tier, null for old tickets, no UI impact whatsoever. Naturally
   // absent (undefined) on experienceBookings docs, so this whole block
   // stays inert for a booking without needing an explicit isBooking guard.
   const tierName = ticket.tierName;
@@ -307,7 +307,7 @@ export default function VerifyTicket() {
   // "Invited by" applies to BOTH free and paid group-code
   // tickets (register-free-event.js and paystack-webhook.js both set
   // this field the same way), so it's checked independently of
-  // isFreeRegistration. Absent on bookings — experiences don't have
+  // isFreeRegistration. Absent on bookings, experiences don't have
   // group-code private access.
   const invitedBy = ticket.invitedBy;
   const hasInvitedBy = invitedBy && invitedBy.trim().length > 0;
@@ -470,7 +470,7 @@ export default function VerifyTicket() {
           )}
         </div>
 
-        {/* FIXED — free-registration tickets have no payment reference at
+        {/* FIXED, free-registration tickets have no payment reference at
             all (paymentReference is null, no charge ever happened), so
             this row stays hidden for them. Bookings always have one. */}
         {!isFreeRegistration && (ticket.paymentReference || ticket.paymentRef) && (
@@ -530,7 +530,7 @@ function StatusPanel({ status, label, description, badge, children }) {
       aria-live="polite"
       style={{ '--from': theme.from, '--to': theme.to }}
     >
-      {/* signal rings — the ripple a scanner sends out */}
+      {/* signal rings, the ripple a scanner sends out */}
       <span className="vt-signal vt-signal-1" aria-hidden="true" />
       <span className="vt-signal vt-signal-2" aria-hidden="true" />
       <span className="vt-signal vt-signal-3" aria-hidden="true" />

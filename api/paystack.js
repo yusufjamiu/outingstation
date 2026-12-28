@@ -1,6 +1,6 @@
 // api/paystack.js
 //
-// ✅ CONSOLIDATED — replaces api/paystack/initialize.js and
+// ✅ CONSOLIDATED, replaces api/paystack/initialize.js and
 // api/paystack/create-recipient.js. Same reason as api/notify.js: Vercel's
 // Hobby plan hard-caps a deployment at 12 Serverless Functions, and this
 // project crossed that limit (confirmed via the real Vercel error).
@@ -9,29 +9,29 @@
 // wrappers around a Paystack API call using PAYSTACK_SECRET_KEY, so they
 // merge cleanly under one roof with an `action` dispatch field, exactly
 // like the notify consolidation. Every line of actual logic from both
-// original files is preserved unchanged below — only the file boundary
+// original files is preserved unchanged below, only the file boundary
 // and the way a request selects which one to run has changed.
 //
 // Callers: update the endpoint from /api/paystack/initialize or
 // /api/paystack/create-recipient to /api/paystack, with `action: 'initialize'`
-// or `action: 'create_recipient'` added to the existing request body —
+// or `action: 'create_recipient'` added to the existing request body,
 // nothing else about either request shape changes.
 
 // Firestore through the dedicated server login (see api/_lib/fsCompat.js)
 import { db, doc, getDoc, setDoc, updateDoc, serverTimestamp } from './_lib/fsCompat.js';
 
 
-// ─── initialize — starts a Paystack transaction, called before checkout ───
+// ─── initialize, starts a Paystack transaction, called before checkout ───
 // Called by the mobile app (and can be reused by web) BEFORE opening
 // Paystack checkout. This is the only place PAYSTACK_SECRET_KEY is ever
-// used for initialization — it never leaves the server. The client gets
+// used for initialization, it never leaves the server. The client gets
 // back an authorization_url, which is all flutter_paystack_plus needs to
 // open the checkout WebView (see its docs: "you must provide either
-// secretKey or authorizationUrl — but not both", and Paystack's own docs:
+// secretKey or authorizationUrl, but not both", and Paystack's own docs:
 // "Don't make an API request to the Initialize Transaction endpoint
 // directly on your mobile app because it requires your secret key.")
 //
-// Final payment confirmation still happens exactly where it already did —
+// Final payment confirmation still happens exactly where it already did,
 // paystack-webhook.js, triggered by Paystack's own server-to-server
 // webhook call once the charge succeeds. This route only starts the
 // transaction; it is not the source of truth for whether payment happened.
@@ -50,7 +50,7 @@ async function handleInitialize(req, res) {
     },
     body: JSON.stringify({
       email,
-      amount, // must already be in kobo — same convention the app already used
+      amount, // must already be in kobo, same convention the app already used
       reference,
       currency: 'NGN',
       callback_url: callback_url || 'https://outingstation.com',
@@ -65,7 +65,7 @@ async function handleInitialize(req, res) {
     return res.status(400).json({ error: data.message || 'Paystack initialization failed' });
   }
 
-  // Only ever return what the client needs to open checkout — never
+  // Only ever return what the client needs to open checkout, never
   // anything derived from the secret key, and never the key itself.
   return res.status(200).json({
     authorization_url: data.data.authorization_url,
@@ -74,17 +74,17 @@ async function handleInitialize(req, res) {
   });
 }
 
-// ─── create_recipient — creates a Paystack transfer recipient ─────────────
+// ─── create_recipient, creates a Paystack transfer recipient ─────────────
 // The missing link between osb_profile_screen.dart's Payout section
 // (which only ever writes raw bankAccountNumber/bankCode/bankName to
 // Firestore) and actually being able to send that owner money. Paystack
-// requires a "transfer recipient" object — created once per bank account
-// via POST /transferrecipient — before any transfer() call can reference
+// requires a "transfer recipient" object, created once per bank account
+// via POST /transferrecipient, before any transfer() call can reference
 // it. This creates that recipient and stores the returned recipient_code
 // back on the business doc.
 //
 // Bank details are read FROM FIRESTORE, not trusted from the request
-// body — the client already saved them via the Firestore rule's
+// body, the client already saved them via the Firestore rule's
 // owner-write path in a separate step; this re-reads that same doc
 // rather than accepting a second, unverified copy of the same numbers
 // from the client. This also means it can be safely re-triggered (e.g.
@@ -114,10 +114,10 @@ async function handleCreateRecipient(req, res) {
     return res.status(400).json({ error: 'This business has no bank account on file yet' });
   }
 
-  // ✅ Idempotency — if a recipient already exists for these exact
+  // ✅ Idempotency, if a recipient already exists for these exact
   // bank details, don't create a duplicate one on Paystack's side.
   // Only skips if the account number matches what the existing
-  // recipientCode was created against — if the owner changed banks
+  // recipientCode was created against, if the owner changed banks
   // since, recipientLastAccountNumber won't match and this falls
   // through to create a fresh recipient for the new details.
   if (business.recipientCode && business.recipientLastAccountNumber === bankAccountNumber) {
@@ -134,7 +134,7 @@ async function handleCreateRecipient(req, res) {
     },
     body: JSON.stringify({
       type: 'nuban',
-      // Paystack requires a name on the recipient — prefer the
+      // Paystack requires a name on the recipient, prefer the
       // resolved/typed account holder name if present, falling back
       // to the business name so this never fails just because the
       // optional accountName field was left blank at save time.
@@ -154,7 +154,7 @@ async function handleCreateRecipient(req, res) {
 
   const recipientCode = data.data.recipient_code;
 
-  // ─── Write recipientCode back — server-only field ────────────────
+  // ─── Write recipientCode back, server-only field ────────────────
   // Matches the businesses/ Firestore rule's recipientCode update
   // clause exactly, which has no isAuthenticated() check specifically
   // because it's meant to be written only from trusted server context

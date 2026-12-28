@@ -308,7 +308,7 @@ export default function UserDashboard() {
                 })}
               </div>
 
-              {/* Dot indicators — mobile only */}
+              {/* Dot indicators, mobile only */}
               {displayTrending.length > 1 && (
                 <div className="flex justify-center gap-1.5 mt-3 sm:hidden">
                   {displayTrending.map((_, index) => (
@@ -361,7 +361,7 @@ export default function UserDashboard() {
                     </div>
                   </div>
 
-                  {/* Tags — mobile only */}
+                  {/* Tags, mobile only */}
                   <div className="relative z-10 px-4 pb-3 flex gap-2 sm:hidden overflow-x-auto scrollbar-hide">
                     {['🍽️ Food', '🎭 Art', '💪 Fitness', '🏛️ Campus', '🎬 Cinema'].map((tag) => (
                       <span key={tag} className="bg-white/15 text-white text-xs px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap flex-shrink-0">

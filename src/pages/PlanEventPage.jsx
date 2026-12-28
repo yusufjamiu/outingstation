@@ -35,7 +35,7 @@ const STEPS = [
   'Catering', 'Livestock', 'Supplies', 'DJ', 'MC', 'Photography', 'Transportation', 'Other Service', 'Review & Submit',
 ];
 
-// ✅ Gift Vendor / Food Stuffs Seller / Baker / Beverages Seller — combined
+// ✅ Gift Vendor / Food Stuffs Seller / Baker / Beverages Seller, combined
 // into one repeatable step rather than 4 near-identical ones
 const SUPPLY_TYPES = ['Gift Vendor', 'Food Stuffs Seller', 'Baker', 'Beverages Seller'];
 
@@ -67,7 +67,7 @@ function SkipToggle({ skipped, onToggle, label = 'this service' }) {
         {skipped ? `Skipping ${label}` : `Including ${label}`}
       </span>
       <span className={`text-xs font-bold px-3 py-1 rounded-full ${skipped ? 'bg-white text-gray-500 border border-gray-200' : 'bg-cyan-500 text-white'}`}>
-        {skipped ? 'Skipped — tap to include' : 'Included — tap to skip'}
+        {skipped ? 'Skipped, tap to include' : 'Included, tap to skip'}
       </span>
     </button>
   );
@@ -223,7 +223,7 @@ function BusinessPickerList({ businesses, state, setState }) {
       {(state.selectedBusinessId) && (
         <>
           <p className="text-xs text-gray-400 text-center pt-1">
-            This sends a request to the business — they'll confirm availability before it's booked.
+            This sends a request to the business, they'll confirm availability before it's booked.
           </p>
           <p className="text-[11px] text-amber-600 text-center bg-amber-50 border border-amber-100 rounded-lg py-1.5 px-2">
             Note: any transaction with this business happens outside OutingStation. We're not responsible for what's agreed or paid off-platform.
@@ -256,15 +256,15 @@ export default function PlanEventPage() {
   const [rentals, setRentals] = useState({ skipped: false, mode: 'request', chairs: '', tables: '', tents: '', notes: '', budget: '', deadline: '', selectedBusinessId: '', selectedBusinessName: '', selectedPackageName: '', selectedPackagePrice: 0 });
   const [decorator, setDecorator] = useState({ skipped: false, mode: 'request', style: '', budget: '', deadline: '', selectedBusinessId: '', selectedBusinessName: '', selectedPackageName: '', selectedPackagePrice: 0 });
   const [catering, setCatering] = useState({ skipped: false, mode: 'request', menuType: '', budget: '', deadline: '', selectedBusinessId: '', selectedBusinessName: '', selectedPackageName: '', selectedPackagePrice: 0 });
-  const [livestock, setLivestock] = useState({ skipped: true, items: [] }); // default skipped — most events won't need this
+  const [livestock, setLivestock] = useState({ skipped: true, items: [] }); // default skipped, most events won't need this
   const [animalSellers, setAnimalSellers] = useState([]);
   const [loadingSellers, setLoadingSellers] = useState(false);
   const [dj, setDj] = useState({ skipped: false, mode: 'request', hours: '', genre: '', budget: '', deadline: '', selectedBusinessId: '', selectedBusinessName: '', selectedPackageName: '', selectedPackagePrice: 0 });
   const [mc, setMc] = useState({ skipped: false, mode: 'request', language: '', style: '', budget: '', deadline: '', selectedBusinessId: '', selectedBusinessName: '', selectedPackageName: '', selectedPackagePrice: 0 });
   const [photography, setPhotography] = useState({ skipped: false, mode: 'request', hours: '', style: '', budget: '', deadline: '', selectedBusinessId: '', selectedBusinessName: '', selectedPackageName: '', selectedPackagePrice: 0 });
   const [transportation, setTransportation] = useState({ skipped: false, mode: 'request', vehicleType: '', withDriver: true, notes: '', budget: '', deadline: '', selectedBusinessId: '', selectedBusinessName: '', selectedPackageName: '', selectedPackagePrice: 0 });
-  const [otherServices, setOtherServices] = useState([]); // repeatable — each entry is its own request/offer
-  const [supplies, setSupplies] = useState([]); // repeatable — Gift Vendor / Food Stuffs / Baker / Beverages
+  const [otherServices, setOtherServices] = useState([]); // repeatable, each entry is its own request/offer
+  const [supplies, setSupplies] = useState([]); // repeatable, Gift Vendor / Food Stuffs / Baker / Beverages
   const [supplyBusinesses, setSupplyBusinesses] = useState({}); // cached per business type
   const [categoryBusinesses, setCategoryBusinesses] = useState({});
 
@@ -273,7 +273,7 @@ export default function PlanEventPage() {
   }, [currentUser, navigate]);
 
   // ✅ FIX: without this, clicking a different Plan Event type while already
-  // on /plan-event does nothing — React Router updates the URL but doesn't
+  // on /plan-event does nothing, React Router updates the URL but doesn't
   // remount the page, so the useState initial value never re-reads it.
   useEffect(() => {
     const t = searchParams.get('type');
@@ -323,7 +323,7 @@ export default function PlanEventPage() {
   };
 
   // ✅ Supplies (Gift Vendor / Food Stuffs Seller / Baker / Beverages Seller)
-  // — each entry can be a different business type, so this caches by the
+  //, each entry can be a different business type, so this caches by the
   // exact businessType string rather than the fixed category-key map above.
   const loadSupplyBusinesses = async (businessType) => {
     if (supplyBusinesses[businessType]) return;
@@ -358,9 +358,9 @@ export default function PlanEventPage() {
   const next = () => { setStep(s => Math.min(s + 1, STEPS.length - 1)); scrollTop(); };
   const back = () => { setStep(s => Math.max(s - 1, 0)); scrollTop(); };
 
-  // ✅ Explicit Skip button — sets that category's skipped flag (so it's
+  // ✅ Explicit Skip button, sets that category's skipped flag (so it's
   // never counted as unresolved later) and moves on. Repeatable steps
-  // (Supplies, Other Service) have no single skip flag — skipping them just
+  // (Supplies, Other Service) have no single skip flag, skipping them just
   // means nothing gets added, which is already their natural empty state.
   const handleSkip = () => {
     const skipMap = {
@@ -489,7 +489,7 @@ export default function PlanEventPage() {
       });
 
       // ✅ Post a serviceRequests doc for each hybrid category the planner chose
-      // "request" mode on — matching businesses can browse and accept these
+      // "request" mode on, matching businesses can browse and accept these
       // from their OSB dashboard.
       const hybridCategories = [
         { key: 'rentals', state: rentals, details: [rentals.chairs && `${rentals.chairs} chairs`, rentals.tables && `${rentals.tables} tables`, rentals.tents && `${rentals.tents} tents`, rentals.notes].filter(Boolean).join(' · ') || null },
@@ -501,7 +501,7 @@ export default function PlanEventPage() {
         { key: 'transportation', state: transportation, details: [transportation.vehicleType, transportation.withDriver ? 'with driver' : 'self-drive', transportation.notes].filter(Boolean).join(' · ') || null },
       ];
 
-      // ✅ Both modes now create a serviceRequests doc — 'direct' for a specific
+      // ✅ Both modes now create a serviceRequests doc, 'direct' for a specific
       // chosen business (they must Accept/Decline, not an instant booking
       // anymore), 'open' for a broadcast offer any matching business can quote on.
       for (const cat of hybridCategories) {
@@ -556,7 +556,7 @@ export default function PlanEventPage() {
         }
       }
 
-      // ✅ Other Service is repeatable — one serviceRequests doc per entry,
+      // ✅ Other Service is repeatable, one serviceRequests doc per entry,
       // each independently accepted/declined or quoted, not tied to a single
       // category slot like the fixed 6 above.
       for (const entry of otherServices) {
@@ -610,7 +610,7 @@ export default function PlanEventPage() {
       }
 
       // ✅ Supplies (Gift Vendor / Food Stuffs Seller / Baker / Beverages
-      // Seller) — same direct/open pattern, plus an optional reference image
+      // Seller), same direct/open pattern, plus an optional reference image
       // so the business can see what's being asked for.
       for (const entry of supplies) {
         if (!entry.type) continue;
@@ -955,7 +955,7 @@ export default function PlanEventPage() {
                         <label className="block text-sm font-bold text-gray-800 mb-1.5">Response Deadline <span className="text-gray-400 font-normal">(optional)</span></label>
                         <StyledInput type="date" value={catering.deadline} onChange={e => setCatering(p => ({ ...p, deadline: e.target.value }))} />
                       </div>
-                      <p className="text-xs text-gray-400">Guest count will be shared with caterers from your event details ({details.estimatedGuests || '—'} guests).</p>
+                      <p className="text-xs text-gray-400">Guest count will be shared with caterers from your event details ({details.estimatedGuests || '-'} guests).</p>
                     </>
                   )}
                 </>
@@ -973,7 +973,7 @@ export default function PlanEventPage() {
                     <div className="text-center py-8 text-sm text-gray-400">Loading available sellers...</div>
                   ) : animalSellers.length === 0 ? (
                     <div className="text-center py-8 text-sm text-gray-400">
-                      No animal sellers listed yet in your area. Check back later — we'll notify you once one's available.
+                      No animal sellers listed yet in your area. Check back later, we'll notify you once one's available.
                     </div>
                   ) : (
                     <div className="space-y-4 max-h-96 overflow-y-auto pr-1">
@@ -1023,7 +1023,7 @@ export default function PlanEventPage() {
                     <div className="bg-cyan-50 rounded-xl p-3 border border-cyan-100">
                       <p className="text-xs font-bold text-cyan-700 mb-1">Selected:</p>
                       {livestock.items.map((i, idx) => (
-                        <p key={idx} className="text-xs text-gray-600">{i.quantity}x {i.tierName} — {i.sellerName} (₦{(i.price * i.quantity).toLocaleString()})</p>
+                        <p key={idx} className="text-xs text-gray-600">{i.quantity}x {i.tierName}, {i.sellerName} (₦{(i.price * i.quantity).toLocaleString()})</p>
                       ))}
                     </div>
                   )}
@@ -1307,7 +1307,7 @@ export default function PlanEventPage() {
           {/* Step 11: Other Service (repeatable) */}
           {step === 12 && (
             <div className="space-y-5">
-              <p className="text-sm text-gray-500">Need anything not covered above? Add as many as you like — each becomes its own request.</p>
+              <p className="text-sm text-gray-500">Need anything not covered above? Add as many as you like, each becomes its own request.</p>
 
               {otherServices.map((entry, idx) => (
                 <div key={entry.id} className="border-2 border-gray-200 rounded-2xl p-4 space-y-3">
@@ -1379,7 +1379,7 @@ export default function PlanEventPage() {
             <div className="space-y-4">
               <p className="text-sm text-gray-500 mb-2">Review your event plan before submitting.</p>
               <div className="bg-cyan-50 rounded-2xl p-4 space-y-2 border border-cyan-100">
-                <ReviewRow label="Event" value={`${EVENT_TYPES.find(t => t.value === eventType)?.label || eventTypeOther} — ${details.eventName}`} />
+                <ReviewRow label="Event" value={`${EVENT_TYPES.find(t => t.value === eventType)?.label || eventTypeOther}, ${details.eventName}`} />
                 <ReviewRow label="Date" value={details.eventDate} />
                 <ReviewRow label="Guests" value={details.estimatedGuests} />
                 <ReviewRow label="City" value={details.city} />
@@ -1387,15 +1387,15 @@ export default function PlanEventPage() {
                 {details.budget && <ReviewRow label="Budget" value={details.budget} />}
               </div>
               {[
-                { skipped: venue.skipped, label: 'Venue', value: venue.mode === 'hall' ? (venue.hallName || 'Hall — not selected') : (venue.ownLocation || 'Own location') },
-                { skipped: rentals.skipped, label: 'Rentals', value: rentals.mode === 'choose' ? (rentals.selectedBusinessName ? `Requested: ${rentals.selectedBusinessName} — ${rentals.selectedPackageName}` : 'No business selected') : `Offer posted · ${rentals.chairs || 0} chairs, ${rentals.tables || 0} tables, ${rentals.tents || 0} tents${rentals.budget ? ` · ₦${Number(rentals.budget).toLocaleString()}` : ''}` },
-                { skipped: decorator.skipped, label: 'Decorator', value: decorator.mode === 'choose' ? (decorator.selectedBusinessName ? `Requested: ${decorator.selectedBusinessName} — ${decorator.selectedPackageName}` : 'No business selected') : `Offer posted · ${decorator.style || 'no style set'}${decorator.budget ? ` · ₦${Number(decorator.budget).toLocaleString()}` : ''}` },
-                { skipped: catering.skipped, label: 'Catering', value: catering.mode === 'choose' ? (catering.selectedBusinessName ? `Requested: ${catering.selectedBusinessName} — ${catering.selectedPackageName}` : 'No business selected') : `Offer posted · ${catering.menuType || 'no menu set'}${catering.budget ? ` · ₦${Number(catering.budget).toLocaleString()}` : ''}` },
+                { skipped: venue.skipped, label: 'Venue', value: venue.mode === 'hall' ? (venue.hallName || 'Hall, not selected') : (venue.ownLocation || 'Own location') },
+                { skipped: rentals.skipped, label: 'Rentals', value: rentals.mode === 'choose' ? (rentals.selectedBusinessName ? `Requested: ${rentals.selectedBusinessName}, ${rentals.selectedPackageName}` : 'No business selected') : `Offer posted · ${rentals.chairs || 0} chairs, ${rentals.tables || 0} tables, ${rentals.tents || 0} tents${rentals.budget ? ` · ₦${Number(rentals.budget).toLocaleString()}` : ''}` },
+                { skipped: decorator.skipped, label: 'Decorator', value: decorator.mode === 'choose' ? (decorator.selectedBusinessName ? `Requested: ${decorator.selectedBusinessName}, ${decorator.selectedPackageName}` : 'No business selected') : `Offer posted · ${decorator.style || 'no style set'}${decorator.budget ? ` · ₦${Number(decorator.budget).toLocaleString()}` : ''}` },
+                { skipped: catering.skipped, label: 'Catering', value: catering.mode === 'choose' ? (catering.selectedBusinessName ? `Requested: ${catering.selectedBusinessName}, ${catering.selectedPackageName}` : 'No business selected') : `Offer posted · ${catering.menuType || 'no menu set'}${catering.budget ? ` · ₦${Number(catering.budget).toLocaleString()}` : ''}` },
                 { skipped: livestock.skipped, label: 'Livestock', value: livestock.items.length > 0 ? `${livestock.items.length} item type(s) selected` : 'No preference set' },
-                { skipped: dj.skipped, label: 'DJ', value: dj.mode === 'choose' ? (dj.selectedBusinessName ? `Requested: ${dj.selectedBusinessName} — ${dj.selectedPackageName}` : 'No business selected') : `Offer posted · ${dj.genre || 'no genre set'}${dj.budget ? ` · ₦${Number(dj.budget).toLocaleString()}` : ''}` },
-                { skipped: mc.skipped, label: 'MC', value: mc.mode === 'choose' ? (mc.selectedBusinessName ? `Requested: ${mc.selectedBusinessName} — ${mc.selectedPackageName}` : 'No business selected') : `Offer posted · ${mc.language || 'no language set'}${mc.budget ? ` · ₦${Number(mc.budget).toLocaleString()}` : ''}` },
-                { skipped: photography.skipped, label: 'Photography', value: photography.mode === 'choose' ? (photography.selectedBusinessName ? `Requested: ${photography.selectedBusinessName} — ${photography.selectedPackageName}` : 'No business selected') : `Offer posted · ${photography.style || 'no style set'}${photography.budget ? ` · ₦${Number(photography.budget).toLocaleString()}` : ''}` },
-                { skipped: transportation.skipped, label: 'Transportation', value: transportation.mode === 'choose' ? (transportation.selectedBusinessName ? `Requested: ${transportation.selectedBusinessName} — ${transportation.selectedPackageName}` : 'No business selected') : `Offer posted · ${transportation.vehicleType || 'no vehicle set'}${transportation.budget ? ` · ₦${Number(transportation.budget).toLocaleString()}` : ''}` },
+                { skipped: dj.skipped, label: 'DJ', value: dj.mode === 'choose' ? (dj.selectedBusinessName ? `Requested: ${dj.selectedBusinessName}, ${dj.selectedPackageName}` : 'No business selected') : `Offer posted · ${dj.genre || 'no genre set'}${dj.budget ? ` · ₦${Number(dj.budget).toLocaleString()}` : ''}` },
+                { skipped: mc.skipped, label: 'MC', value: mc.mode === 'choose' ? (mc.selectedBusinessName ? `Requested: ${mc.selectedBusinessName}, ${mc.selectedPackageName}` : 'No business selected') : `Offer posted · ${mc.language || 'no language set'}${mc.budget ? ` · ₦${Number(mc.budget).toLocaleString()}` : ''}` },
+                { skipped: photography.skipped, label: 'Photography', value: photography.mode === 'choose' ? (photography.selectedBusinessName ? `Requested: ${photography.selectedBusinessName}, ${photography.selectedPackageName}` : 'No business selected') : `Offer posted · ${photography.style || 'no style set'}${photography.budget ? ` · ₦${Number(photography.budget).toLocaleString()}` : ''}` },
+                { skipped: transportation.skipped, label: 'Transportation', value: transportation.mode === 'choose' ? (transportation.selectedBusinessName ? `Requested: ${transportation.selectedBusinessName}, ${transportation.selectedPackageName}` : 'No business selected') : `Offer posted · ${transportation.vehicleType || 'no vehicle set'}${transportation.budget ? ` · ₦${Number(transportation.budget).toLocaleString()}` : ''}` },
               ].map(row => (
                 <div key={row.label} className={`flex items-center justify-between px-4 py-3 rounded-xl border ${row.skipped ? 'border-gray-100 bg-gray-50' : 'border-gray-200'}`}>
                   <span className="text-sm font-bold text-gray-700">{row.label}</span>
@@ -1407,7 +1407,7 @@ export default function PlanEventPage() {
                   <span className="text-sm font-bold text-gray-700">Other Service {otherServices.length > 1 ? idx + 1 : ''}</span>
                   <span className="text-xs text-gray-600">
                     {entry.mode === 'choose'
-                      ? (entry.selectedBusinessName ? `Requested: ${entry.selectedBusinessName} — ${entry.selectedPackageName}` : 'No business selected')
+                      ? (entry.selectedBusinessName ? `Requested: ${entry.selectedBusinessName}, ${entry.selectedPackageName}` : 'No business selected')
                       : `Offer posted · ${entry.description || 'no description set'}${entry.budget ? ` · ₦${Number(entry.budget).toLocaleString()}` : ''}`}
                   </span>
                 </div>
@@ -1417,14 +1417,14 @@ export default function PlanEventPage() {
                   <span className="text-sm font-bold text-gray-700">{entry.type}</span>
                   <span className="text-xs text-gray-600">
                     {entry.mode === 'choose'
-                      ? (entry.selectedBusinessName ? `Requested: ${entry.selectedBusinessName} — ${entry.selectedPackageName}` : 'No business selected')
+                      ? (entry.selectedBusinessName ? `Requested: ${entry.selectedBusinessName}, ${entry.selectedPackageName}` : 'No business selected')
                       : `Offer posted · ${entry.description || 'no description set'}${entry.budget ? ` · ₦${Number(entry.budget).toLocaleString()}` : ''}${entry.referenceImage ? ' · 📷 photo attached' : ''}`}
                   </span>
                 </div>
               ))}
               <div className="flex items-start gap-3 bg-blue-50 border border-blue-200 rounded-xl p-3 mt-4">
                 <ListPlus size={16} className="text-blue-500 mt-0.5 flex-shrink-0" />
-                <p className="text-xs text-blue-700 leading-relaxed">Businesses you requested directly will need to confirm availability. For anything posted as an open offer, matching businesses can respond with their own quote — check "My Events" to see responses.</p>
+                <p className="text-xs text-blue-700 leading-relaxed">Businesses you requested directly will need to confirm availability. For anything posted as an open offer, matching businesses can respond with their own quote, check "My Events" to see responses.</p>
               </div>
             </div>
           )}
@@ -1472,7 +1472,7 @@ function ReviewRow({ label, value }) {
   return (
     <div className="flex items-center justify-between text-sm">
       <span className="text-gray-500">{label}</span>
-      <span className="font-bold text-gray-900">{value || '—'}</span>
+      <span className="font-bold text-gray-900">{value || '-'}</span>
     </div>
   );
 }

@@ -47,7 +47,7 @@ export default function AdminEssentialServices() {
   };
 
   const openEditForm = (service) => {
-    // ✅ Backward compatible — old entries saved before this change have
+    // ✅ Backward compatible, old entries saved before this change have
     // a single 'phone' string, not a 'phones' array.
     const phones = Array.isArray(service.phones) && service.phones.length > 0
       ? service.phones
@@ -87,7 +87,7 @@ export default function AdminEssentialServices() {
     setSaving(false);
   };
 
-  // ✅ NEW — up to 5 numbers per entry, minimum 1. Some emergency lines
+  // ✅ NEW, up to 5 numbers per entry, minimum 1. Some emergency lines
   // genuinely have multiple contact numbers (different departments,
   // backup lines), and all of them should be reachable.
   const updatePhone = (index, value) => {
@@ -133,7 +133,7 @@ export default function AdminEssentialServices() {
               </button>
               <div>
                 <h2 className="text-xl sm:text-2xl font-bold text-gray-900">Essential Services</h2>
-                <p className="text-sm text-gray-500">{services.length} entries — Emergency and Federal Services numbers</p>
+                <p className="text-sm text-gray-500">{services.length} entries, Emergency and Federal Services numbers</p>
               </div>
             </div>
             <button
@@ -201,7 +201,7 @@ export default function AdminEssentialServices() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  City <span className="text-gray-400 font-normal">(leave blank for national-level entries — always shown regardless of city)</span>
+                  City <span className="text-gray-400 font-normal">(leave blank for national-level entries, always shown regardless of city)</span>
                 </label>
                 <select
                   value={form.city}
@@ -294,7 +294,7 @@ function SectionTable({ title, accent, items, onEdit, onDelete }) {
               <tbody className="divide-y divide-gray-100">
                 {items.map(service => (
                   <tr key={service.id} className="hover:bg-gray-50 transition">
-                    <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">{service.category || '—'}</td>
+                    <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">{service.category || '-'}</td>
                     <td className="px-4 py-3 text-sm font-medium text-gray-900">{service.name}</td>
                     <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">{service.city || 'National'}</td>
                     <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap flex items-center gap-1.5">
@@ -303,7 +303,7 @@ function SectionTable({ title, accent, items, onEdit, onDelete }) {
                         const phones = Array.isArray(service.phones) && service.phones.length > 0
                           ? service.phones
                           : (service.phone ? [service.phone] : []);
-                        if (phones.length === 0) return '—';
+                        if (phones.length === 0) return '-';
                         return phones.length === 1 ? phones[0] : `${phones[0]} +${phones.length - 1} more`;
                       })()}
                     </td>

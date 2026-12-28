@@ -1,8 +1,8 @@
 // Called from api/register-free-event.js when the body has action: 'resend'
 // (kept inside that endpoint so we don't use up another serverless function slot).
 //
-// Lets an event organizer re-send ticket emails — to everyone, to a few
-// people, or to one person at a corrected address — straight from Manage
+// Lets an event organizer re-send ticket emails, to everyone, to a few
+// people, or to one person at a corrected address, straight from Manage
 // Event.
 //
 // Body: { eventId, manageKey, ticketIds: string[] (max 5), overrideEmail?: string }

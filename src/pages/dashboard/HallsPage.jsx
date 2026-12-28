@@ -44,9 +44,9 @@ export default function HallsPage() {
           (e.category === 'Halls' || e.category === 'Halls & Venues')
         );
 
-      // ✅ NEW — also pull approved Event Hall businesses registered
+      // ✅ NEW, also pull approved Event Hall businesses registered
       // through OSB's "List a Place" flow. Was completely invisible here
-      // before — this screen only ever read from events.
+      // before, this screen only ever read from events.
       let fromBusinesses = [];
       try {
         const bizSnap = await getDocs(
@@ -187,7 +187,7 @@ export default function HallsPage() {
           <p className="text-gray-400 text-sm mb-6">
             {selectedCity !== 'All Cities'
               ? 'Try selecting a different city or view all cities.'
-              : 'Check back soon — we\'re adding more venues daily!'}
+              : 'Check back soon, we\'re adding more venues daily!'}
           </p>
           {selectedCity !== 'All Cities' && (
             <button

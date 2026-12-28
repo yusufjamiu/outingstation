@@ -1,4 +1,4 @@
-// Shared ticket-email module — used by api/register-free-event.js (the
+// Shared ticket-email module, used by api/register-free-event.js (the
 // first email) and api/resend-tickets.js (organizer-triggered resends), so
 // both always send the exact same design.
 //
@@ -169,7 +169,7 @@ export function createMailer() {
 }
 
 // Sends one ticket email. `to` overrides ticket.buyerEmail (used to fix a
-// mistyped address). Throws if the send fails — callers decide what to do.
+// mistyped address). Throws if the send fails, callers decide what to do.
 export async function sendTicketEmail(transporter, ticket, event, { to, resent = false } = {}) {
   const recipient = to || ticket.buyerEmail;
   if (!recipient) throw new Error('No email address on this ticket');
@@ -190,7 +190,7 @@ export async function sendTicketEmail(transporter, ticket, event, { to, resent =
   return transporter.sendMail({
     from: `"OutingStation" <${process.env.GMAIL_USER}>`,
     to: recipient,
-    subject: resent ? `Your ticket: ${event.title}` : `✅ You're Registered — ${event.title}`,
+    subject: resent ? `Your ticket: ${event.title}` : `✅ You're Registered, ${event.title}`,
     text: buildTicketText(ticket, event),
     html: buildTicketEmail(ticket, event, { qrSrc, logoSrc: 'cid:oslogo', resent }),
     attachments,

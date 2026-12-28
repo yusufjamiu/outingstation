@@ -20,10 +20,10 @@ export default function AmbassadorDashboard() {
   const name = userProfile?.name || 'Ambassador';
   const totalReferrals = userProfile?.totalReferrals || 0;
   const cycleReferrals = userProfile?.cycleReferrals || 0;
-  // ✅ REMOVED — commissionUnlocked (totalReferrals >= 100) was left over
+  // ✅ REMOVED, commissionUnlocked (totalReferrals >= 100) was left over
   // from the old single-tier commission-unlock design, which predates
   // even the ambassador tier system that later got replaced by pure
-  // referral tracking. There's no unlock concept anymore — see
+  // referral tracking. There's no unlock concept anymore, see
   // AmbassadorTracking.jsx for what this dashboard should reflect.
   const cyclesCompleted = (earnings?.cycleHistory || []).length;
 
@@ -93,7 +93,7 @@ export default function AmbassadorDashboard() {
                 : "Here's what you can manage today."}
             </p>
 
-            {/* City ambassador — show city + referral stats */}
+            {/* City ambassador, show city + referral stats */}
             {isCityAmbassador ? (
               <div className="flex flex-wrap gap-3">
                 {userProfile?.city ? (
@@ -103,7 +103,7 @@ export default function AmbassadorDashboard() {
                 ) : (
                   <div className="inline-flex items-center gap-2 bg-white/15 rounded-lg px-3 py-2 text-sm">
                     <AlertTriangle size={16} />
-                    No city assigned yet — contact your admin.
+                    No city assigned yet, contact your admin.
                   </div>
                 )}
                 <span className="inline-flex items-center gap-1 bg-white/20 rounded-full px-3 py-1 text-sm font-medium">
@@ -111,12 +111,12 @@ export default function AmbassadorDashboard() {
                 </span>
               </div>
             ) : (
-              // Campus ambassador — show assigned campuses
+              // Campus ambassador, show assigned campuses
               <div>
                 {assigned.length === 0 ? (
                   <div className="inline-flex items-center gap-2 bg-white/15 rounded-lg px-3 py-2 text-sm">
                     <AlertTriangle size={16} />
-                    No campus assigned yet — ask your admin to assign you one.
+                    No campus assigned yet, ask your admin to assign you one.
                   </div>
                 ) : (
                   <div className="flex flex-wrap gap-2">
@@ -135,7 +135,7 @@ export default function AmbassadorDashboard() {
             )}
           </div>
 
-          {/* Stats row — city ambassadors */}
+          {/* Stats row, city ambassadors */}
           {isCityAmbassador && (
             <div className="grid grid-cols-3 gap-4 mb-6">
               {[

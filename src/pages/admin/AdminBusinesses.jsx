@@ -8,7 +8,7 @@ import toast from 'react-hot-toast';
 
 const TABS = ['pending', 'approved', 'rejected', 'all'];
 
-// ✅ NEW — computes the tick from both verification statuses combined:
+// ✅ NEW, computes the tick from both verification statuses combined:
 // Gov ID approved → blue, CAC approved → green, both approved → gold
 function computeVerificationTick(cacStatus, govIdStatus) {
   const cacApproved = cacStatus === 'approved';
@@ -20,33 +20,33 @@ function computeVerificationTick(cacStatus, govIdStatus) {
   return null;
 }
 
-// ✅ NEW — deletes every Outing this business posted, before the business
+// ✅ NEW, deletes every Outing this business posted, before the business
 // document itself is deleted, so their videos stop appearing in the feed
 // instead of becoming orphaned. Uses a batched delete since a business
 // could have many posts.
 //
-// ⚠️ ASSUMPTION — I don't have your `outings` schema, so this assumes each
+// ⚠️ ASSUMPTION, I don't have your `outings` schema, so this assumes each
 // Outing document has a `posterId` field storing the business's Firestore
 // doc id (separate from `linkedId`, which is what the video promotes and
 // could be tagged by someone else). If the actual field is named
 // differently (e.g. `businessId`, `ownerId`), update the `where('posterId', ...)`
-// line below to match — otherwise this silently deletes nothing.
+// line below to match, otherwise this silently deletes nothing.
 //
 // Also note: if outing comments/likes live in subcollections
 // (`outings/{id}/comments`, etc.) rather than top-level collections,
-// deleting the outing document does NOT delete those subcollections —
+// deleting the outing document does NOT delete those subcollections,
 // Firestore never cascades subcollections automatically. Flag it if that's
 // your setup and I'll add cleanup for those too.
 async function deleteBusinessOutings(ownerId) {
   const q = query(
     collection(db, 'outings'),
-    where('posterId', '==', ownerId), // ✅ FIXED — posterId is the owner's Auth UID (required by the isOwner() security rule), not the business document's own Firestore id
+    where('posterId', '==', ownerId), // ✅ FIXED, posterId is the owner's Auth UID (required by the isOwner() security rule), not the business document's own Firestore id
     where('posterType', '==', 'business')
   );
   const snap = await getDocs(q);
   if (snap.empty) return;
 
-  // Firestore batches cap at 500 writes — chunk just in case a business
+  // Firestore batches cap at 500 writes, chunk just in case a business
   // has posted more than that.
   const chunks = [];
   for (let i = 0; i < snap.docs.length; i += 450) {
@@ -59,11 +59,11 @@ async function deleteBusinessOutings(ownerId) {
   }
 }
 
-// ✅ NEW — one-time cleanup for videos left behind by businesses that were
+// ✅ NEW, one-time cleanup for videos left behind by businesses that were
 // deleted BEFORE the cascade-delete above existed. Scans every Outing
 // posted by a business and deletes any whose business no longer has a
 // document in `businesses`. Same `posterId`/`posterType` field assumption
-// as above — confirm the real field name if this finds nothing but you
+// as above, confirm the real field name if this finds nothing but you
 // know orphans exist.
 async function cleanupOrphanedBusinessOutings(existingOwnerIds) {
   const snap = await getDocs(query(collection(db, 'outings'), where('posterType', '==', 'business')));
@@ -82,11 +82,11 @@ async function cleanupOrphanedBusinessOutings(existingOwnerIds) {
   return orphaned.length;
 }
 
-// ✅ NEW — masks a bank account number down to the last 4 digits for
+// ✅ NEW, masks a bank account number down to the last 4 digits for
 // on-screen display, same convention used on OSBProfileScreen's payout
 // display and the registration wizard's review step. Admin still needs
 // to SEE the account exists and matches a plausible NUBAN length before
-// approving — full digits aren't needed for that judgment call, and
+// approving, full digits aren't needed for that judgment call, and
 // there's no reason for the complete number to sit rendered in the DOM
 // any longer than it has to.
 function maskAccountNumber(number) {
@@ -121,7 +121,7 @@ export default function AdminBusinesses() {
     setLoading(false);
   };
 
-  // ✅ UPDATED — now also recomputes and saves verificationTick every
+  // ✅ UPDATED, now also recomputes and saves verificationTick every
   // time either Gov ID or CAC status changes, based on BOTH statuses
   // together (not just the one that just changed)
   const handleVerifyDoc = async (id, docType, approve) => {
@@ -155,14 +155,14 @@ export default function AdminBusinesses() {
       setBusinesses(prev => prev.map(b => b.id === id ? { ...b, status } : b));
       toast.success(status === 'approved' ? '✅ Business approved' : 'Business rejected');
 
-      // ✅ NEW — was ONLY a toast to the admin here before; the business
+      // ✅ NEW, was ONLY a toast to the admin here before; the business
       // owner, who's actually been waiting on this decision, was never
       // told anything. Fire-and-forget, same pattern as every other
-      // notification trigger in this build — a failed email never blocks
+      // notification trigger in this build, a failed email never blocks
       // or undoes the approval itself, which already succeeded above.
-      // ✅ FIXED — was calling the now-removed
+      // ✅ FIXED, was calling the now-removed
       // /api/notify-business-approved (merged into /api/notify to stay
-      // under Vercel's 12-function Hobby limit). No naming collision —
+      // under Vercel's 12-function Hobby limit). No naming collision,
       // businessType is a distinct field from the dispatch 'type'.
       if (status === 'approved') {
         const biz = businesses.find(b => b.id === id);
@@ -186,14 +186,14 @@ export default function AdminBusinesses() {
     setUpdatingId('');
   };
 
-  // ✅ CHANGED — cascade-deletes the business's Outings first, so their
+  // ✅ CHANGED, cascade-deletes the business's Outings first, so their
   // videos don't keep showing in the feed after the business account
   // itself is gone.
   const handleDelete = async (id, ownerId, businessName) => {
     if (!window.confirm(`Permanently delete "${businessName}"? This can't be undone.`)) return;
     setUpdatingId(id);
     try {
-      await deleteBusinessOutings(ownerId); // ✅ FIXED — was passing the business doc id; now passes the owner's Auth UID, which is what posterId actually stores
+      await deleteBusinessOutings(ownerId); // ✅ FIXED, was passing the business doc id; now passes the owner's Auth UID, which is what posterId actually stores
       await deleteDoc(doc(db, 'businesses', id));
       setBusinesses(prev => prev.filter(b => b.id !== id));
       toast.success('Business and its Outings deleted');
@@ -204,8 +204,8 @@ export default function AdminBusinesses() {
     setUpdatingId('');
   };
 
-  // ✅ NEW — one-time backfill for businesses that were approved before
-  // this tick logic existed. Safe to run repeatedly — only writes when
+  // ✅ NEW, one-time backfill for businesses that were approved before
+  // this tick logic existed. Safe to run repeatedly, only writes when
   // the computed tick actually differs from what's currently stored.
   const handleBackfillTicks = async () => {
     if (!window.confirm('Recompute verification ticks for ALL businesses based on their current approval status?')) return;
@@ -227,13 +227,13 @@ export default function AdminBusinesses() {
     }
   };
 
-  // ✅ NEW — one-time button to purge videos left behind by businesses
+  // ✅ NEW, one-time button to purge videos left behind by businesses
   // deleted before the cascade-delete fix existed.
   const handleCleanupOrphans = async () => {
     if (!window.confirm('Scan all business Outings and delete any whose business account no longer exists? This is a one-time cleanup and can\'t be undone.')) return;
     setLoading(true);
     try {
-      const existingIds = new Set(businesses.map(b => b.ownerId)); // ✅ FIXED — was b.id (business doc id); posterId on Outings stores the owner's Auth UID instead
+      const existingIds = new Set(businesses.map(b => b.ownerId)); // ✅ FIXED, was b.id (business doc id); posterId on Outings stores the owner's Auth UID instead
       const count = await cleanupOrphanedBusinessOutings(existingIds);
       toast.success(count > 0 ? `Deleted ${count} orphaned video(s)` : 'No orphaned videos found');
     } catch (err) {
@@ -310,14 +310,14 @@ export default function AdminBusinesses() {
                   {tab}
                 </button>
               ))}
-              {/* ✅ NEW — one-click backfill for existing businesses */}
+              {/* ✅ NEW, one-click backfill for existing businesses */}
               <button
                 onClick={handleBackfillTicks}
                 className="px-4 py-2 rounded-full text-sm font-semibold bg-white text-gray-600 border border-gray-200 hover:border-cyan-400 transition"
               >
                 Backfill verification ticks
               </button>
-              {/* ✅ NEW — one-time cleanup for videos orphaned by businesses deleted before the cascade fix existed */}
+              {/* ✅ NEW, one-time cleanup for videos orphaned by businesses deleted before the cascade fix existed */}
               <button
                 onClick={handleCleanupOrphans}
                 className="px-4 py-2 rounded-full text-sm font-semibold bg-white text-gray-600 border border-gray-200 hover:border-red-400 transition"
@@ -353,12 +353,12 @@ export default function AdminBusinesses() {
                           <div>
                             <div className="flex items-center gap-2">
                               <h3 className="font-bold text-gray-900">{biz.businessName}</h3>
-                              {/* ✅ NEW — visual tick indicator right in the admin list */}
+                              {/* ✅ NEW, visual tick indicator right in the admin list */}
                               {biz.verificationTick && <TickBadge tick={biz.verificationTick} />}
                             </div>
                             <p className="text-sm text-cyan-600 font-medium">
                               {biz.businessType}
-                              {biz.customTypeName && ` — ${biz.customTypeName}`}
+                              {biz.customTypeName && `, ${biz.customTypeName}`}
                             </p>
                           </div>
                           <StatusBadge status={biz.status} />
@@ -415,10 +415,10 @@ export default function AdminBusinesses() {
                           <span className="text-gray-400">{biz.ownerEmail}</span>
                         </div>
 
-                        {/* ✅ NEW — Payout details. Only Shortlet and Ride
+                        {/* ✅ NEW, Payout details. Only Shortlet and Ride
                             Provider agencies have these fields at all (per
                             the registration wizard's Bank & Verification
-                            step) — every other business type simply won't
+                            step), every other business type simply won't
                             render this block. Account number is masked to
                             its last 4 digits; the admin's job here is to
                             sanity-check that a bank/account actually exists
@@ -436,7 +436,7 @@ export default function AdminBusinesses() {
                             </div>
                             {!biz.recipientCode && biz.status === 'approved' && (
                               <p className="text-[11px] text-amber-600 mt-1.5">
-                                ⚠️ No Paystack transfer recipient on file yet — payouts to this business will fail until that's set up.
+                                ⚠️ No Paystack transfer recipient on file yet, payouts to this business will fail until that's set up.
                               </p>
                             )}
                           </div>
@@ -585,7 +585,7 @@ function VerifyStatusBadge({ status }) {
   return <p className={`text-xs font-medium ${config.color}`}>{config.label}</p>;
 }
 
-// ✅ NEW — small colored tick badge shown next to a business name in the
+// ✅ NEW, small colored tick badge shown next to a business name in the
 // admin list, matching the same color scheme used in the mobile app
 function TickBadge({ tick }) {
   const config = {

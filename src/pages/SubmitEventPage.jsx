@@ -1,4 +1,4 @@
-// SubmitEventPage.jsx — Multi-step wizard with Cloudinary upload + Ticket Tiers + Bank Account
+// SubmitEventPage.jsx, Multi-step wizard with Cloudinary upload + Ticket Tiers + Bank Account
 import React, { useState, useEffect, useRef } from 'react';
 import MapPinPicker from '../components/MapPinPicker';
 import { useLocation } from 'react-router-dom';
@@ -108,7 +108,7 @@ const PLACE_CATEGORIES = [
   'Malls', 'Spas', 'Other',
 ];
 
-// ✅ Campus category lists — mirrors AdminEventForm
+// ✅ Campus category lists, mirrors AdminEventForm
 const CAMPUS_EVENT_CATEGORIES = [
   'Lectures & Seminars', 'Competitions', 'Social Events',
   'Religious Programs', 'Sports Events', 'Career & Opportunities',
@@ -306,7 +306,7 @@ function MultiImageUploader({ images, onAdd, onRemove, maxImages = 10, folder = 
 // ─── Ticket Tier Builder ──────────────────────────────────────────────────────
 
 // ─── Day options for multi-day events (day-based tickets) ───────────────────
-// Returns [{ key: 'YYYY-MM-DD', label: 'Fri 25 Dec' }, ...] — empty unless the
+// Returns [{ key: 'YYYY-MM-DD', label: 'Fri 25 Dec' }, ...], empty unless the
 // event really spans 2–10 days. A tier with no validDays works on every day.
 function buildDayOptions(startDate, endDate) {
   if (!startDate || !endDate || startDate === endDate) return [];
@@ -397,13 +397,13 @@ function TicketTierBuilder({ tiers, onChange, errors, dayOptions = [] }) {
                 className="w-full px-3 py-2.5 border-2 border-gray-200 rounded-xl text-sm focus:outline-none focus:border-cyan-500 transition" />
             </div>
             <div className="col-span-2">
-              <label className="block text-xs font-bold text-gray-700 mb-1">Sale Ends <span className="text-gray-400">(optional — for Early Bird deadlines)</span></label>
+              <label className="block text-xs font-bold text-gray-700 mb-1">Sale Ends <span className="text-gray-400">(optional, for Early Bird deadlines)</span></label>
               <input type="date" value={tier.saleEndDate} onChange={(e) => updateTier(index, 'saleEndDate', e.target.value)}
                 className="w-full px-3 py-2.5 border-2 border-gray-200 rounded-xl text-sm focus:outline-none focus:border-cyan-500 transition" />
             </div>
             {dayOptions.length > 0 && (
               <div className="col-span-2">
-                <label className="block text-xs font-bold text-gray-700 mb-1">Valid on <span className="text-gray-400">(multi-day event — leave empty for all days)</span></label>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Valid on <span className="text-gray-400">(multi-day event, leave empty for all days)</span></label>
                 <div className="flex flex-wrap gap-2">
                   {dayOptions.map(d => {
                     const on = (tier.validDays || []).includes(d.key);
@@ -451,7 +451,7 @@ function GroupCodeBuilder({ groups, onChange, errors }) {
         <div className="text-center py-8 bg-gray-50 rounded-2xl border-2 border-dashed border-gray-200">
           <div className="text-4xl mb-3">👨‍👩‍👧‍👦</div>
           <p className="text-sm font-bold text-gray-700 mb-1">No groups yet</p>
-          <p className="text-xs text-gray-400 mb-4">Add a family, company, or department — each gets its own code and guest limit</p>
+          <p className="text-xs text-gray-400 mb-4">Add a family, company, or department, each gets its own code and guest limit</p>
           <button type="button" onClick={addGroup}
             className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-xl text-sm font-bold hover:from-purple-700 hover:to-pink-700 transition shadow-md">
             <Plus size={16} /> Add First Group
@@ -470,7 +470,7 @@ function GroupCodeBuilder({ groups, onChange, errors }) {
             </button>
           </div>
           <div className="mt-3 pl-11">
-            <label className="text-xs font-bold text-gray-600 mb-1 block">Code <span className="text-gray-400 font-normal">(optional — auto-generated if left blank)</span></label>
+            <label className="text-xs font-bold text-gray-600 mb-1 block">Code <span className="text-gray-400 font-normal">(optional, auto-generated if left blank)</span></label>
             <input type="text" value={group.customCode || ''} onChange={(e) => updateGroup(index, 'customCode', e.target.value)}
               placeholder="e.g. SarahFam5, sarah123, SARAH-VIP"
               maxLength={20}
@@ -1082,15 +1082,15 @@ const SubmitEventPage = () => {
               form.referralCode ? '💰 Earn ₦100 credits when approved!' : null,
               '🚀 Once approved, you go live immediately',
               isPrivateEvent
-                ? '🔒 This event is private — it won\'t appear in search, browse, or AI recommendations. Only people you invite (or with the link/code) can access it.'
+                ? '🔒 This event is private, it won\'t appear in search, browse, or AI recommendations. Only people you invite (or with the link/code) can access it.'
                 : null,
               isPrivateEvent && form.privacyMode === 'invite_only'
                 ? `📩 Your ${parseEmailList(form.inviteEmailsText).length} invited guest(s) will get their ticket by email as soon as this is approved`
                 : null,
               isPrivateEvent && form.privacyMode === 'code_gated'
-                ? `🔑 ${submittedGroupCodes.length} group code(s) generated — share each one with the right group once approved`
+                ? `🔑 ${submittedGroupCodes.length} group code(s) generated, share each one with the right group once approved`
                 : null,
-              isFreeRegistration ? '🎟️ Attendees will register and check in on OutingStation — no payment involved' : null,
+              isFreeRegistration ? '🎟️ Attendees will register and check in on OutingStation, no payment involved' : null,
               form.wantOutingstationTicketing === 'yes' && form.isFree === 'no'
                 ? `💳 Ticket sales remitted to ${form.bankName} (${form.accountNumber}) within 48hrs after event` : null,
             ].filter(Boolean).map((item, i) => (
@@ -1224,7 +1224,7 @@ const SubmitEventPage = () => {
               </div>
               <div className="flex-1">
                 <p className="font-black text-gray-900 text-base">Private</p>
-                <p className="text-sm text-gray-500 mt-0.5">Invite-only, unlisted, or code-gated — hidden from public listings. Perfect for weddings, birthdays, or any invite-only gathering.</p>
+                <p className="text-sm text-gray-500 mt-0.5">Invite-only, unlisted, or code-gated, hidden from public listings. Perfect for weddings, birthdays, or any invite-only gathering.</p>
               </div>
               <ChevronRight size={20} className="text-gray-300 group-hover:text-cyan-500 transition" />
             </button>
@@ -1285,23 +1285,23 @@ const SubmitEventPage = () => {
                     ))}
                   </div>
                   {form.isSelfListed === 'no' && (
-                    <p className="text-xs text-gray-500 mt-2">Fine — we'll review it. The real owner will be able to claim it later.</p>
+                    <p className="text-xs text-gray-500 mt-2">Fine, we'll review it. The real owner will be able to claim it later.</p>
                   )}
                 </FormField>
               )}
               {!isVendor && (
-                <FormField label="Organization Name" hint="Optional — company, school, or group name">
+                <FormField label="Organization Name" hint="Optional, company, school, or group name">
                   <StyledInput name="organizationName" value={form.organizationName} onChange={handle} placeholder="Company Ltd (optional)" />
                 </FormField>
               )}
               {!isVendor && (
                 <div className="space-y-3">
-                  <p className="text-sm font-bold text-gray-700">Social links <span className="text-gray-400 font-normal">(optional — shown on your page)</span></p>
-                  <StyledInput name="socialInstagram" value={form.socialInstagram} onChange={handle} placeholder="Instagram — @yourname or link" />
-                  <StyledInput name="socialTiktok" value={form.socialTiktok} onChange={handle} placeholder="TikTok — @yourname or link" />
-                  <StyledInput name="socialX" value={form.socialX} onChange={handle} placeholder="X (Twitter) — @yourname or link" />
-                  <StyledInput name="socialFacebook" value={form.socialFacebook} onChange={handle} placeholder="Facebook — page name or link" />
-                  <StyledInput name="socialYoutube" value={form.socialYoutube} onChange={handle} placeholder="YouTube — @channel or link" />
+                  <p className="text-sm font-bold text-gray-700">Social links <span className="text-gray-400 font-normal">(optional, shown on your page)</span></p>
+                  <StyledInput name="socialInstagram" value={form.socialInstagram} onChange={handle} placeholder="Instagram, @yourname or link" />
+                  <StyledInput name="socialTiktok" value={form.socialTiktok} onChange={handle} placeholder="TikTok, @yourname or link" />
+                  <StyledInput name="socialX" value={form.socialX} onChange={handle} placeholder="X (Twitter), @yourname or link" />
+                  <StyledInput name="socialFacebook" value={form.socialFacebook} onChange={handle} placeholder="Facebook, page name or link" />
+                  <StyledInput name="socialYoutube" value={form.socialYoutube} onChange={handle} placeholder="YouTube, @channel or link" />
                 </div>
               )}
               <FormField label="Referral Code" hint="💰 Have a code? Earn ₦100 credits when your listing is approved!">
@@ -1365,7 +1365,7 @@ const SubmitEventPage = () => {
                     <span className="text-2xl">🪪</span>
                     <div>
                       <p className="text-sm font-bold text-amber-800">Why we need this</p>
-                      <p className="text-xs text-amber-700 mt-1 leading-relaxed">To protect students, we verify all campus vendors are active students or authorized campus traders. Your ID is kept private and only used for verification — it will never be shown publicly.</p>
+                      <p className="text-xs text-amber-700 mt-1 leading-relaxed">To protect students, we verify all campus vendors are active students or authorized campus traders. Your ID is kept private and only used for verification, it will never be shown publicly.</p>
                     </div>
                   </div>
                 </div>
@@ -1391,7 +1391,7 @@ const SubmitEventPage = () => {
               <div className="mb-2">
                 <h2 className="text-xl font-black text-gray-900">{isPlace ? 'Place Details' : 'Event Details'}</h2>
                 <p className="text-sm text-gray-400 mt-1">
-                  {isPrivateEvent ? 'Keep it short — this won\'t be shown publicly' : `Tell people what this ${isPlace ? 'place' : 'event'} is about`}
+                  {isPrivateEvent ? 'Keep it short, this won\'t be shown publicly' : `Tell people what this ${isPlace ? 'place' : 'event'} is about`}
                 </p>
               </div>
               <FormField label={isPlace ? 'Place Name' : 'Event Title'} required error={errors.eventTitle}>
@@ -1455,7 +1455,7 @@ const SubmitEventPage = () => {
                 </div>
               )}
               <FormField label="Description" required error={errors.eventDescription} hint={isPrivateEvent ? 'A line or two is fine' : `${form.eventDescription.length} / 100 characters minimum`}>
-                <StyledTextarea name="eventDescription" value={form.eventDescription} onChange={handle} error={errors.eventDescription} rows={isPrivateEvent ? 2 : 5} placeholder={isPlace ? 'Describe what visitors can expect...' : (isPrivateEvent ? 'e.g. Join us to celebrate our wedding reception' : 'Describe your event — what happens, who should attend, what to expect...')} />
+                <StyledTextarea name="eventDescription" value={form.eventDescription} onChange={handle} error={errors.eventDescription} rows={isPrivateEvent ? 2 : 5} placeholder={isPlace ? 'Describe what visitors can expect...' : (isPrivateEvent ? 'e.g. Join us to celebrate our wedding reception' : 'Describe your event, what happens, who should attend, what to expect...')} />
               </FormField>
             </div>
           )}
@@ -1561,13 +1561,13 @@ const SubmitEventPage = () => {
               <FormField label="Access Method" required error={errors.privacyMode}>
                 <div className="grid grid-cols-1 gap-3">
                   <ToggleButton selected={form.privacyMode === 'invite_only'} onClick={() => set('privacyMode', 'invite_only')}>
-                    📩 Invite-only — I'll add guest emails, they get a ticket automatically
+                    📩 Invite-only, I'll add guest emails, they get a ticket automatically
                   </ToggleButton>
                   <ToggleButton selected={form.privacyMode === 'code_gated'} onClick={() => set('privacyMode', 'code_gated')}>
-                    🔑 Group codes — each family/group gets a code with a guest limit
+                    🔑 Group codes, each family/group gets a code with a guest limit
                   </ToggleButton>
                   <ToggleButton selected={form.privacyMode === 'unlisted'} onClick={() => set('privacyMode', 'unlisted')}>
-                    🔗 Unlisted — hidden from search, but the link works for anyone
+                    🔗 Unlisted, hidden from search, but the link works for anyone
                   </ToggleButton>
                 </div>
               </FormField>
@@ -1587,14 +1587,14 @@ const SubmitEventPage = () => {
 
               {form.privacyMode === 'code_gated' && (
                 <FormField label="Groups" required error={errors.groupCodes}
-                  hint="Each group gets its own code and guest limit. Codes are generated automatically — you'll see and can share them after submitting. You can add more groups or raise limits later from your event dashboard.">
+                  hint="Each group gets its own code and guest limit. Codes are generated automatically, you'll see and can share them after submitting. You can add more groups or raise limits later from your event dashboard.">
                   <GroupCodeBuilder groups={groupCodes} onChange={setGroupCodes} errors={errors} />
                 </FormField>
               )}
 
               {form.privacyMode === 'unlisted' && (
                 <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
-                  <p className="text-sm text-blue-700">Anyone with the direct link to this event can view and register — it just won't show up in search, browse, or AI recommendations.</p>
+                  <p className="text-sm text-blue-700">Anyone with the direct link to this event can view and register, it just won't show up in search, browse, or AI recommendations.</p>
                 </div>
               )}
             </div>
@@ -1614,7 +1614,7 @@ const SubmitEventPage = () => {
               </FormField>
 
               {form.isFree === 'yes' && isEvent && !isPrivateEvent && (
-                <FormField label="Want to track attendees?" hint="Optional — lets you cap spots, require registration, and check people in">
+                <FormField label="Want to track attendees?" hint="Optional, lets you cap spots, require registration, and check people in">
                   <div className="grid grid-cols-2 gap-3">
                     <ToggleButton selected={!form.useFreeRegistration} onClick={() => set('useFreeRegistration', false)}>
                       🎉 Just show up
@@ -1632,7 +1632,7 @@ const SubmitEventPage = () => {
                     <UserPlus size={18} className="text-cyan-600" />
                     <div>
                       <p className="text-sm font-black text-gray-900">Free Registration Setup</p>
-                      <p className="text-xs text-gray-500">Attendees will register on OutingStation — no payment involved</p>
+                      <p className="text-xs text-gray-500">Attendees will register on OutingStation, no payment involved</p>
                     </div>
                   </div>
                   <FormField label="Spots Available" required error={errors.ticketsAvailable}>
@@ -1651,7 +1651,7 @@ const SubmitEventPage = () => {
                       ))}
                     </div>
                   </FormField>
-                  <FormField label="Custom Questions" hint="Optional — ask attendees anything extra you need to know">
+                  <FormField label="Custom Questions" hint="Optional, ask attendees anything extra you need to know">
                     <CustomQuestionBuilder questions={customQuestions} onChange={setCustomQuestions} />
                   </FormField>
                 </div>
@@ -1663,7 +1663,7 @@ const SubmitEventPage = () => {
                     <Lock size={18} className="text-purple-600" />
                     <div>
                       <p className="text-sm font-black text-gray-900">Guest Questions</p>
-                      <p className="text-xs text-gray-500">Optional — dietary restrictions, plus-one name, dress code confirmation, anything you need to know</p>
+                      <p className="text-xs text-gray-500">Optional, dietary restrictions, plus-one name, dress code confirmation, anything you need to know</p>
                     </div>
                   </div>
                   <CustomQuestionBuilder questions={customQuestions} onChange={setCustomQuestions} />
@@ -1682,7 +1682,7 @@ const SubmitEventPage = () => {
                   )}
 
                   {isEvent && form.wantOutingstationTicketing === 'yes' && !isPrivateEvent && (
-                    <FormField label="Questions for buyers" hint="Optional — ask buyers anything extra before they pay (e.g. T-shirt size, dietary needs)">
+                    <FormField label="Questions for buyers" hint="Optional, ask buyers anything extra before they pay (e.g. T-shirt size, dietary needs)">
                       <CustomQuestionBuilder questions={customQuestions} onChange={setCustomQuestions} />
                     </FormField>
                   )}
@@ -1710,7 +1710,7 @@ const SubmitEventPage = () => {
                       </FormField>
                       <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
                         <p className="text-xs text-amber-700 leading-relaxed">
-                          💳 Ticket sales will be remitted to this account within <strong>48 hours</strong> after your event ends. Ensure account details are accurate — OutingStation is not liable for incorrect information.
+                          💳 Ticket sales will be remitted to this account within <strong>48 hours</strong> after your event ends. Ensure account details are accurate, OutingStation is not liable for incorrect information.
                         </p>
                       </div>
                     </div>
@@ -1777,7 +1777,7 @@ const SubmitEventPage = () => {
               <div className="mb-2">
                 <h2 className="text-xl font-black text-gray-900">{isPlace ? 'Place' : 'Event'} Photos</h2>
                 <p className="text-sm text-gray-400 mt-1">
-                  {isPrivateEvent ? 'Optional — add a photo if you\'d like, but not required for a private event' : 'Add up to 10 photos. Users can swipe through all of them.'}
+                  {isPrivateEvent ? 'Optional, add a photo if you\'d like, but not required for a private event' : 'Add up to 10 photos. Users can swipe through all of them.'}
                 </p>
               </div>
               <MultiImageUploader images={eventImages} onAdd={(urls) => setEventImages(p => [...p, ...urls].slice(0, 10))} onRemove={(i) => setEventImages(p => p.filter((_, idx) => idx !== i))} maxImages={10} folder={isPlace ? 'places' : 'events'} label={isPlace ? 'Place photos' : 'Event photos'} />
@@ -1786,7 +1786,7 @@ const SubmitEventPage = () => {
                 <StyledTextarea name="additionalInfo" value={form.additionalInfo} onChange={handle} rows={3} placeholder={isPlace ? 'Accessibility info, parking details...' : 'Dress code, parking, special requirements...'} />
               </FormField>
               {isEvent && (
-                <FormField label="WhatsApp group link" hint="Optional — only people who register or buy a ticket will see it">
+                <FormField label="WhatsApp group link" hint="Optional, only people who register or buy a ticket will see it">
                   <StyledInput name="whatsappGroupLink" value={form.whatsappGroupLink} onChange={handle} placeholder="https://chat.whatsapp.com/..." />
                   {form.whatsappGroupLink.trim() && !normalizeWhatsAppGroup(form.whatsappGroupLink) && (
                     <p className="text-xs text-red-500 mt-1 font-semibold">That doesn't look like a WhatsApp group link, so it won't be saved.</p>
@@ -1832,7 +1832,7 @@ const SubmitEventPage = () => {
                 ].filter(Boolean).map(({ label, value }, i) => (
                   <div key={i} className="flex items-start justify-between gap-4 text-sm">
                     <span className="text-gray-500 flex-shrink-0">{label}</span>
-                    <span className="font-bold text-gray-900 text-right">{value || '—'}</span>
+                    <span className="font-bold text-gray-900 text-right">{value || '-'}</span>
                   </div>
                 ))}
               </div>
@@ -1863,7 +1863,7 @@ const SubmitEventPage = () => {
                       </div>
                     ))}
                   </div>
-                  <p className="text-xs text-gray-400 mt-2">Shareable codes are generated once you submit — you'll see them on the confirmation screen.</p>
+                  <p className="text-xs text-gray-400 mt-2">Shareable codes are generated once you submit, you'll see them on the confirmation screen.</p>
                 </div>
               )}
 
@@ -1952,7 +1952,7 @@ const SubmitEventPage = () => {
                 { title: '1. Submission Guidelines', items: ['All information provided must be accurate and truthful', 'You must have the legal right to use all images and content submitted', 'Events, places, and vendor listings must be real and verifiable', 'Submissions may be rejected if they violate our community standards'] },
                 { title: '2. Review Process', items: ['All submissions are reviewed within 24–48 hours', 'OutingStation reserves the right to approve, reject, or request modifications', 'We may contact you for verification or additional information', 'Approved listings will be published on our platform'] },
                 { title: '3. Ticketing & Remittance', items: ['Ticket sales are collected and held by OutingStation on behalf of the organizer', 'Remittance is made within 48 hours after the event ends', 'OutingStation is not liable for losses due to incorrect bank account details provided', 'Organizers must ensure account details are accurate before submission', 'OutingStation reserves the right to withhold remittance in cases of fraud or policy violations'] },
-                { title: '4. Vendor Specific Terms', items: ['Vendors must be active students or authorized campus traders', 'School ID is required and kept strictly private for verification only', 'WhatsApp number must be active and reachable', 'Vendor listings are free — OutingStation takes no commission', 'OutingStation is not liable for any transactions between vendors and students'] },
+                { title: '4. Vendor Specific Terms', items: ['Vendors must be active students or authorized campus traders', 'School ID is required and kept strictly private for verification only', 'WhatsApp number must be active and reachable', 'Vendor listings are free, OutingStation takes no commission', 'OutingStation is not liable for any transactions between vendors and students'] },
                 { title: '5. Content Ownership', items: ['You retain ownership of all content you submit', 'By submitting, you grant OutingStation a non-exclusive license to display your content', 'You can request removal of your listing at any time'] },
               ].map((section, i) => (
                 <section key={i}>
