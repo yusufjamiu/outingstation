@@ -671,7 +671,17 @@ function OpenOffer({ r, uid, onSend }) {
   );
 }
 
+function RiderBadge({ riderId }) {
+  const [st, setSt] = useState(null);
+  useEffect(() => { if (riderId) getDoc(doc(db, 'rider_stats', riderId)).then(s => setSt(s.exists() ? s.data() : {})).catch(() => setSt(null)); }, [riderId]);
+  if (st === null) return null;
+  const n = Number(st.ratingCount) || 0;
+  const ns = Number(st.noShows) || 0;
+  return <p className={`text-xs font-bold ${ns ? 'text-red-600' : 'text-gray-500'}`}>{n ? `Rider rating ${st.ratingAvg} (${n})` : 'New rider'}{ns ? ` · ${ns} no-show${ns === 1 ? '' : 's'}` : ''}</p>;
+}
+
 function DriverDashboard({ app, currentUser, paidUntil }) {
+  const [fin, setFin] = useState(null);
   const [open, setOpen] = useState([]);
   const [jobs, setJobs] = useState([]);
   const daysLeft = Math.max(0, Math.ceil((paidUntil - new Date()) / 86400000));
@@ -679,7 +689,7 @@ function DriverDashboard({ app, currentUser, paidUntil }) {
   useEffect(() => onSnapshot(query(collection(db, 'ride_requests'), where('status', '==', 'open'), where('city', '==', app.city)), (s) => {
     const now = new Date();
     setOpen(s.docs.map(d => ({ id: d.id, ...d.data() }))
-      .filter(r => normVehicle(r.vehicleType) === normVehicle(app.vehicleType) && (r.needAC !== true || app.hasAC === true) && !(r.declinedBy || []).includes(currentUser.uid) && (!r.rideAt?.toDate || r.rideAt.toDate() > now))
+      .filter(r => r.riderId !== currentUser.uid && normVehicle(r.vehicleType) === normVehicle(app.vehicleType) && (r.needAC !== true || app.hasAC === true) && !(r.declinedBy || []).includes(currentUser.uid) && (!r.rideAt?.toDate || r.rideAt.toDate() > now))
       .sort((a, b) => (a.rideAt?.seconds || 0) - (b.rideAt?.seconds || 0)));
   }, () => setOpen([])), [app.city, app.vehicleType, currentUser.uid]);
 
@@ -706,7 +716,22 @@ function DriverDashboard({ app, currentUser, paidUntil }) {
       toast.success('Price sent. The rider will pick a driver.');
     } catch { toast.error('This ride is no longer open'); }
   };
-  const complete = async (r) => { await updateDoc(doc(db, 'ride_requests', r.id), { status: 'completed', updatedAt: serverTimestamp() }); callApi('ride_completed', { rideId: r.id }); };
+  const complete = (r) => setFin({ id: r.id, amount: r.quotedPrice ? String(r.quotedPrice) : '', method: 'Cash' });
+  const confirmComplete = async () => {
+    const paid = parseInt(fin.amount, 10);
+    await updateDoc(doc(db, 'ride_requests', fin.id), { status: 'completed', ...(paid > 0 ? { paidAmount: paid } : {}), paidMethod: fin.method, updatedAt: serverTimestamp() });
+    callApi('ride_completed', { rideId: fin.id });
+    setFin(null);
+  };
+  const noShow = async (r) => {
+    if (!window.confirm('Rider did not show up? This cancels the ride and adds a no-show to the rider record.')) return;
+    await updateDoc(doc(db, 'ride_requests', r.id), { status: 'cancelled', noShow: true, updatedAt: serverTimestamp() });
+    callApi('ride_no_show', { rideId: r.id });
+  };
+  const rateRider = async (r, n) => {
+    await updateDoc(doc(db, 'ride_requests', r.id), { riderRating: n });
+    callApi('ride_rider_rating_apply', { rideId: r.id });
+  };
   const dir = (text) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(text)}`;
   const report = async (r, sos) => {
     const message = window.prompt('What happened?') || '';
@@ -742,6 +767,7 @@ function DriverDashboard({ app, currentUser, paidUntil }) {
               {r.dropoffLink && <a href={r.dropoffLink} target="_blank" rel="noreferrer" className="text-xs font-bold text-cyan-700 underline">Open drop-off in Maps</a>}
               <p className="text-xs text-gray-500">{normVehicle(r.vehicleType)}{r.needAC ? ' · AC' : ''}{r.eventTitle ? ` · Going to ${r.eventTitle}` : ''}</p>
               {r.note && <p className="text-xs text-gray-500">Note: {r.note}</p>}
+              <RiderBadge riderId={r.riderId} />
               <OpenOffer r={r} uid={currentUser.uid} onSend={(cur) => take(r, cur)} />
             </div>
           ))}
@@ -756,7 +782,26 @@ function DriverDashboard({ app, currentUser, paidUntil }) {
               <div className="flex justify-between gap-2"><p className="font-bold text-gray-900 text-sm">{when(r.rideAt)}</p><StatusPill status={r.status} /></div>
               <p className="text-sm text-gray-700 mt-1">{r.pickup} → {r.dropoff}</p>
               <p className="text-xs text-gray-500">{r.riderName} · {naira(r.quotedPrice)}</p>
+              <RiderBadge riderId={r.riderId} />
+              {r.status === 'completed' && !r.riderRating && (
+                <div className="mt-2 flex items-center gap-1 text-xs text-gray-600">Rate this rider:
+                  {[1, 2, 3, 4, 5].map(n => <button key={n} onClick={() => rateRider(r, n)} className="p-1" aria-label={`${n} stars`}><Star size={18} className="text-amber-500" /></button>)}
+                </div>
+              )}
               {r.status === 'completed' && r.rating && <p className="text-xs text-amber-600 mt-1">Rider rated you {r.rating}/5</p>}
+              {fin && fin.id === r.id && (
+                <div className="mt-3 p-3 bg-gray-50 border border-gray-200 rounded-xl space-y-2">
+                  <p className="text-sm font-bold text-gray-900">How much did the rider pay you?</p>
+                  <input type="number" value={fin.amount} onChange={e => setFin({ ...fin, amount: e.target.value })} placeholder="Amount in naira" className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+                  <div className="flex gap-2">
+                    {['Cash', 'Transfer'].map(m => <button key={m} onClick={() => setFin({ ...fin, method: m })} className={`px-3 py-1.5 rounded-full text-sm border ${fin.method === m ? 'bg-cyan-100 border-cyan-400 font-bold' : 'border-gray-300'}`}>{m}</button>)}
+                  </div>
+                  <div className="flex gap-2">
+                    <button onClick={confirmComplete} className="px-3 py-2 bg-green-500 text-white rounded-lg text-sm font-bold">Mark completed</button>
+                    <button onClick={() => setFin(null)} className="px-3 py-2 border border-gray-300 rounded-lg text-sm">Cancel</button>
+                  </div>
+                </div>
+              )}
               {r.status === 'confirmed' && (
                 <div className="flex flex-wrap gap-2 mt-3">
                   <a href={dir(r.pickup)} target="_blank" rel="noreferrer" className="px-3 py-2 border border-gray-300 rounded-lg text-sm flex items-center gap-1"><Navigation size={14} /> Go to pickup</a>
@@ -764,6 +809,7 @@ function DriverDashboard({ app, currentUser, paidUntil }) {
                   {r.riderPhone && <a href={`tel:${r.riderPhone}`} className="px-3 py-2 border border-gray-300 rounded-lg text-sm flex items-center gap-1"><Phone size={14} /> Call</a>}
                   {r.riderPhone && <a href={waLink(r.riderPhone, 'Hi, I am your OutingStation driver.')} target="_blank" rel="noreferrer" className="px-3 py-2 border border-gray-300 rounded-lg text-sm flex items-center gap-1"><MessageCircle size={14} /> WhatsApp</a>}
                   <button onClick={() => report(r, false)} className="px-3 py-2 border border-red-200 text-red-600 rounded-lg text-sm">Report</button>
+                  <button onClick={() => noShow(r)} className="px-3 py-2 border border-red-200 text-red-600 rounded-lg text-sm">Rider did not show up</button>
                   <button onClick={() => complete(r)} className="px-3 py-2 bg-green-500 text-white rounded-lg text-sm font-bold">Mark completed</button>
                 </div>
               )}

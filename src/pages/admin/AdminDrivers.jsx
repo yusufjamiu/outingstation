@@ -187,15 +187,31 @@ export default function AdminDrivers() {
           {!loading && tab === 'rides' && (
             <>
               {rides.length === 0 && <p className="text-gray-500 text-sm">No ride requests yet.</p>}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                {[
+                  ['Rides', rides.length],
+                  ['Completed', rides.filter(r => r.status === 'completed').length],
+                  ['Paid (recorded)', `₦${rides.reduce((a, r) => a + (Number(r.paidAmount) || 0), 0).toLocaleString()}`],
+                  ['No-shows', rides.filter(r => r.noShow).length],
+                ].map(([k, v]) => (
+                  <div key={k} className="bg-white border border-gray-200 rounded-xl p-3">
+                    <p className="text-xs text-gray-500">{k}</p>
+                    <p className="text-xl font-black text-gray-900">{v}</p>
+                  </div>
+                ))}
+              </div>
               <div className="bg-white border border-gray-200 rounded-xl divide-y divide-gray-100">
                 {rides.map(r => (
                   <div key={r.id} className="p-4 flex items-start justify-between gap-3 flex-wrap">
                     <div className="min-w-0">
                       <p className="font-semibold text-gray-900">{r.pickup} → {r.dropoff}</p>
-                      <p className="text-sm text-gray-500">{r.city} · {when(r.rideAt)} · {r.vehicleType} · {r.passengers} pax</p>
+                      <p className="text-sm text-gray-500">{r.city} · {when(r.rideAt)} · {r.vehicleType}</p>
                       <p className="text-xs text-gray-500 mt-1">Rider: {r.riderName} {r.riderPhone}</p>
                       {r.rating && <p className="text-xs text-amber-600">Rated {r.rating}/5 {r.ratingComment || ''}</p>}
                       {r.driverName && <p className="text-xs text-gray-500">Driver: {r.driverName} {r.driverPhone} · {r.quotedPrice ? `₦${Number(r.quotedPrice).toLocaleString()}` : ''}</p>}
+                      {r.paidAmount && <p className="text-xs text-green-700">Paid ₦{Number(r.paidAmount).toLocaleString()} · {r.paidMethod || ''}</p>}
+                      {r.riderRating && <p className="text-xs text-amber-600">Driver rated the rider {r.riderRating}/5</p>}
+                      {r.noShow && <p className="text-xs text-red-600 font-semibold">Rider did not show up</p>}
                       {r.eventTitle && <p className="text-xs text-gray-400">Event: {r.eventTitle}</p>}
                     </div>
                     <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${STATUS_STYLE[r.status] || ''}`}>{r.status}</span>
