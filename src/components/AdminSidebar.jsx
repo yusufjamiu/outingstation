@@ -4,7 +4,7 @@ import {
   Home, Calendar, Users, Grid, GraduationCap, BarChart3, Unlock, LogOut, X,
   FileText, Bell, Ticket, Mail, Star, Car, MapPin, ShoppingBag, ClipboardList,
   Wallet, Store, ChevronDown, BadgeCheck, Siren, Music, Sparkles, CalendarCheck,
-  AlertTriangle, Banknote, Film, PartyPopper,
+  AlertTriangle, Banknote, Film, PartyPopper, Megaphone,
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
@@ -26,6 +26,7 @@ const GROUPS = [
       // right after Businesses since business-posted Outings are the
       // ones this was built to help watch most closely.
       { icon: Film, label: 'Outings / Moments', path: '/admin/outings' },
+      { icon: Megaphone, label: 'Moments ads', path: '/admin/ads' },
       { icon: PartyPopper, label: 'Holiday greetings', path: '/admin/greetings' },
       // ✅ NEW, surfaces bookings guests have reported an issue on.
       // notify-dispute.js already emails admin the moment one comes in;

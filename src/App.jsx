@@ -43,6 +43,7 @@ const CampusVendorPage = lazy(() => import('./pages/CampusVendorPage'));
 const ManageEventsPage = lazy(() => import('./pages/ManageEventsPage'));
 const MomentsPage = lazy(() => import('./pages/MomentsPage'));
 const AdminGreetings = lazy(() => import('./pages/admin/AdminGreetings'));
+const AdminAds = lazy(() => import('./pages/admin/AdminAds'));
 const GreetingPopup = lazy(() => import('./components/GreetingPopup'));
 const ContactUs = lazy(() => import('./pages/ContactUs'));
 const TermsOfService = lazy(() => import('./pages/TermsOfService'));
@@ -557,6 +558,11 @@ function App() {
                 <Route path="/admin/businesses" element={
                   <AdminRoute>
                     <AdminBusinesses />
+                  </AdminRoute>
+                } />
+                <Route path="/admin/ads" element={
+                  <AdminRoute>
+                    <AdminAds />
                   </AdminRoute>
                 } />
                 <Route path="/admin/greetings" element={
