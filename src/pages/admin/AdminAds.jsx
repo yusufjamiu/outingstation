@@ -8,15 +8,32 @@ import toast from 'react-hot-toast';
 
 const EMPTY = {
   label: 'OS Ride', imageUrl: '', action: 'ride', buttonText: 'Book a ride', buttonLink: '',
+  targetId: '', targetTitle: '',
+  action2: 'none', buttonText2: '', buttonLink2: '',
   audience: 'all', endAt: '', active: true,
 };
 
 const ACTIONS = [
   { value: 'ride', label: 'Open Book a ride', text: 'Book a ride' },
   { value: 'driver', label: 'Open driver application', text: 'Become a driver' },
-  { value: 'link', label: 'Open a web link', text: 'Learn more' },
+  { value: 'event', label: 'Open an event', text: 'Get tickets' },
+  { value: 'place', label: 'Open a place', text: 'See place' },
+  { value: 'shortlet', label: 'Open a shortlet', text: 'Book now' },
+  { value: 'experience', label: 'Open an experience', text: 'Book now' },
+  { value: 'create_event', label: 'Create an event (OutingStation ad)', text: 'Create an event' },
+  { value: 'list_place', label: 'List your place or business (OutingStation ad)', text: 'List your place' },
+  { value: 'post_moment', label: 'Post a moment (OutingStation ad)', text: 'Post a moment' },
+  { value: 'browse_events', label: 'Browse events (OutingStation ad)', text: 'See events' },
+  { value: 'browse_shortlets', label: 'Browse shortlets (OutingStation ad)', text: 'See shortlets' },
+  { value: 'browse_places', label: 'Browse places (OutingStation ad)', text: 'See places' },
+  { value: 'browse_experiences', label: 'Browse experiences (OutingStation ad)', text: 'See experiences' },
+  { value: 'invite', label: 'Invite friends (OutingStation ad)', text: 'Invite friends' },
+  { value: 'link', label: 'Open a web link (optional)', text: 'Learn more' },
   { value: 'none', label: 'No button', text: '' },
 ];
+
+const PICKABLE = ['event', 'place', 'shortlet', 'experience'];
+const COLLECTION = { event: 'events', place: 'events', shortlet: 'shortlets', experience: 'experiences' };
 
 function toInput(ts) {
   if (!ts) return '';
@@ -40,8 +57,34 @@ export default function AdminAds() {
   const [editingId, setEditingId] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [options, setOptions] = useState([]);
+  const [optLoading, setOptLoading] = useState(false);
+  const [search, setSearch] = useState('');
 
   useEffect(() => { load(); }, []);
+
+  // Load the things an ad can point to, for the picked button type.
+  useEffect(() => {
+    if (!PICKABLE.includes(form.action)) { setOptions([]); return; }
+    let cancelled = false;
+    (async () => {
+      setOptLoading(true);
+      try {
+        const snap = await getDocs(collection(db, COLLECTION[form.action]));
+        let rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (form.action === 'event') rows = rows.filter(r => r.subCategory !== 'places');
+        if (form.action === 'place') rows = rows.filter(r => r.subCategory === 'places');
+        rows = rows.map(r => ({ id: r.id, title: r.title || r.name || r.id, city: r.city || '' }));
+        rows.sort((a, b) => a.title.localeCompare(b.title));
+        if (!cancelled) setOptions(rows);
+      } catch (err) {
+        console.error(err);
+        if (!cancelled) toast.error('Could not load the list');
+      }
+      if (!cancelled) setOptLoading(false);
+    })();
+    return () => { cancelled = true; };
+  }, [form.action]);
 
   const load = async () => {
     setLoading(true);
@@ -59,7 +102,8 @@ export default function AdminAds() {
 
   const pickAction = (value) => {
     const a = ACTIONS.find(x => x.value === value);
-    setForm(f => ({ ...f, action: value, buttonText: a ? a.text : '' }));
+    setForm(f => ({ ...f, action: value, buttonText: a ? a.text : '', targetId: '', targetTitle: '', action2: (f.action2 === 'ride_there' && value !== 'event' && value !== 'place') ? 'none' : f.action2, buttonText2: (f.action2 === 'ride_there' && value !== 'event' && value !== 'place') ? '' : f.buttonText2 }));
+    setSearch('');
   };
 
   const onImage = async (e) => {
@@ -79,6 +123,13 @@ export default function AdminAds() {
 
   const save = async () => {
     if (!form.imageUrl) return toast.error('Add the ad picture');
+    if (PICKABLE.includes(form.action) && !form.targetId) return toast.error('Pick what the button should open');
+    let link2 = form.buttonLink2.trim();
+    if (form.action2 === 'link') {
+      if (!link2) return toast.error('Add the web link for the second button');
+      if (!/^https?:\/\//i.test(link2)) link2 = 'https://' + link2;
+    }
+    if (form.action2 !== 'none' && !form.buttonText2.trim()) return toast.error('Add text for the second button');
     let link = form.buttonLink.trim();
     if (form.action === 'link') {
       if (!link) return toast.error('Add the web link for the button');
@@ -93,6 +144,11 @@ export default function AdminAds() {
         action: form.action,
         buttonText: form.action === 'none' ? '' : form.buttonText.trim(),
         buttonLink: form.action === 'link' ? link : '',
+        action2: form.action2,
+        buttonText2: form.action2 === 'none' ? '' : form.buttonText2.trim(),
+        buttonLink2: form.action2 === 'link' ? link2 : '',
+        targetId: PICKABLE.includes(form.action) ? form.targetId : '',
+        targetTitle: PICKABLE.includes(form.action) ? form.targetTitle : '',
         audience: form.audience,
         endAt: form.endAt ? Timestamp.fromDate(new Date(form.endAt)) : null,
         active: !!form.active,
@@ -118,6 +174,8 @@ export default function AdminAds() {
     setForm({
       label: a.label || 'OS Ride', imageUrl: a.imageUrl || '', action: a.action || 'none',
       buttonText: a.buttonText || '', buttonLink: a.buttonLink || '',
+      targetId: a.targetId || '', targetTitle: a.targetTitle || '',
+      action2: a.action2 || 'none', buttonText2: a.buttonText2 || '', buttonLink2: a.buttonLink2 || '',
       audience: a.audience || 'all', endAt: toInput(a.endAt), active: a.active !== false,
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -178,6 +236,7 @@ export default function AdminAds() {
                     <select className={input} value={form.audience} onChange={e => set('audience', e.target.value)}>
                       <option value="all">Everyone</option>
                       <option value="non_drivers">People who are not drivers yet</option>
+                      <option value="no_business">People without a business yet</option>
                     </select>
                   </div>
                 </div>
@@ -197,9 +256,60 @@ export default function AdminAds() {
                   )}
                 </div>
 
+                {PICKABLE.includes(form.action) && (
+                  <div className="rounded-xl border border-gray-200 p-3">
+                    {form.targetId ? (
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-sm text-gray-900"><span className="text-gray-500">Opens: </span><b>{form.targetTitle}</b></p>
+                        <button onClick={() => setForm(f => ({ ...f, targetId: '', targetTitle: '' }))} className="text-xs text-gray-500 underline">Change</button>
+                      </div>
+                    ) : (
+                      <>
+                        <input className={input} placeholder="Search by name" value={search} onChange={e => setSearch(e.target.value)} />
+                        <div className="mt-2 max-h-48 overflow-auto divide-y divide-gray-100">
+                          {optLoading ? (
+                            <p className="text-xs text-gray-500 py-2">Loading...</p>
+                          ) : (() => {
+                            const q = search.trim().toLowerCase();
+                            const rows = options.filter(o => !q || o.title.toLowerCase().includes(q)).slice(0, 30);
+                            if (rows.length === 0) return <p className="text-xs text-gray-500 py-2">Nothing found.</p>;
+                            return rows.map(o => (
+                              <button key={o.id} type="button" onClick={() => setForm(f => ({ ...f, targetId: o.id, targetTitle: o.title }))}
+                                className="w-full text-left py-2 px-1 text-sm hover:bg-gray-50">
+                                {o.title}{o.city ? <span className="text-gray-400"> · {o.city}</span> : null}
+                              </button>
+                            ));
+                          })()}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+
                 {form.action === 'link' && (
                   <input className={input} placeholder="Web link" value={form.buttonLink} onChange={e => set('buttonLink', e.target.value)} />
                 )}
+
+                <div className="rounded-xl border border-gray-200 p-3 space-y-3">
+                  <div>
+                    <label className="text-xs font-semibold text-gray-600">Second button (optional)</label>
+                    <select className={input} value={form.action2}
+                      onChange={e => {
+                        const v = e.target.value;
+                        setForm(f => ({ ...f, action2: v, buttonText2: v === 'ride_there' ? 'Book a ride there' : v === 'link' ? 'Visit website' : '' }));
+                      }}>
+                      <option value="none">No second button</option>
+                      {(form.action === 'event' || form.action === 'place') && <option value="ride_there">Book a ride there (OS Ride)</option>}
+                      <option value="link">Open a web link (website, Facebook, Instagram)</option>
+                    </select>
+                  </div>
+                  {form.action2 !== 'none' && (
+                    <input className={input} placeholder="Second button text" value={form.buttonText2} onChange={e => set('buttonText2', e.target.value)} maxLength={24} />
+                  )}
+                  {form.action2 === 'link' && (
+                    <input className={input} placeholder="Web link" value={form.buttonLink2} onChange={e => set('buttonLink2', e.target.value)} />
+                  )}
+                </div>
 
                 <div>
                   <label className="text-xs font-semibold text-gray-600">Stops showing on (leave empty to run until you pause it)</label>
@@ -238,8 +348,8 @@ export default function AdminAds() {
                             <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${st.cls}`}>{st.text}</span>
                           </div>
                           <p className="text-xs text-gray-500 mt-0.5">
-                            Button: {a.action === 'none' ? 'none' : (a.buttonText || a.action)}
-                            {' · '}{a.audience === 'non_drivers' ? 'Not drivers yet' : 'Everyone'}
+                            Button: {a.action === 'none' ? 'none' : (a.buttonText || a.action)}{a.targetTitle ? ` (${a.targetTitle})` : ''}{a.action2 && a.action2 !== 'none' ? ` + ${a.buttonText2}` : ''}
+                            {' · '}{a.audience === 'non_drivers' ? 'Not drivers yet' : a.audience === 'no_business' ? 'No business yet' : 'Everyone'}
                             {a.endAt?.toDate ? ` · ends ${a.endAt.toDate().toLocaleDateString()}` : ''}
                           </p>
                           <div className="flex gap-3 mt-2 text-xs">
