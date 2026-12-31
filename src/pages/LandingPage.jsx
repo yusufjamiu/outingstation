@@ -130,7 +130,7 @@ export default function LandingPage() {
       .map(doc => ({ id: doc.id, ...doc.data() }))
       .filter(e =>
         e.status === 'published' &&
-        e.date &&
+        (e.date || e.startDate) &&
         // ✅ NEW, this feeds BOTH the homepage ticker and the
         // EventsCarousel shown to every single visitor, so this was the
         // single most exposed gap in the whole private-events feature,
@@ -141,10 +141,16 @@ export default function LandingPage() {
         (e.visibility || 'public') === 'public'
       )
       .map(e => {
-        const d = e.date?.toDate ? e.date.toDate() : new Date(e.date);
+        const raw = e.date || e.startDate;
+        const d = raw?.toDate ? raw.toDate() : new Date(raw);
         return { ...e, _date: d };
       })
-      .filter(e => e._date >= today)
+      .map(e => {
+        // multi-day events that already started stay until their last day ends
+        const end = e.endDate ? (e.endDate?.toDate ? e.endDate.toDate() : new Date(e.endDate)) : null;
+        return { ...e, _last: end && !isNaN(end) && end > e._date ? end : e._date };
+      })
+      .filter(e => e._last >= today)
       .sort((a, b) => a._date - b._date);
 
     setTotalUpcomingEvents(events.length);

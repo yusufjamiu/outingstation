@@ -44,7 +44,7 @@ function NavButtons({ step, last, onBack, onNext, nextLabel, busy }) {
 }
 
 const RIDER_TERMS = 'OutingStation connects riders with independent drivers. OutingStation is not a transport company and does not employ drivers. The price is agreed between you and the driver, and you pay the driver directly after the ride. Check the driver, car and plate before you get in. You can share your trip with a contact. Use the Report button if anything feels wrong, and call 112 in an emergency. You must be 18 or older to book. Cancel early if your plans change.';
-const DRIVER_TERMS = 'You drive as an independent driver, not as an employee of OutingStation. You confirm that your licence, vehicle papers and insurance are valid and belong to you, and that you will keep them up to date. You are responsible for your car, your fuel, your taxes and following Nigerian traffic and transport laws. You agree to treat riders with respect and to drive safely. OutingStation may suspend or remove you for safety reports, false documents or poor behaviour. The monthly fee keeps your driver account active. Your safety contact receives a short email about each confirmed ride.';
+const DRIVER_TERMS = 'You drive as an independent driver, not as an employee of OutingStation. You confirm that your licence and vehicle papers (and your insurance, if you have it) are valid and belong to you, and that you will keep them up to date. You are responsible for your car, your fuel, your taxes and following Nigerian traffic and transport laws. You agree to treat riders with respect and to drive safely. OutingStation may suspend or remove you for safety reports, false documents or poor behaviour. The monthly fee keeps your driver account active. Your safety contact receives a short email about each confirmed ride.';
 
 // name, description, max people, can have air conditioning
 const VEHICLES = [
@@ -487,8 +487,10 @@ function DriveTab({ currentUser, userProfile }) {
     if (step === 0 && (!f.name.trim() || !f.phone.trim() || !f.city)) return toast.error('Enter your name, phone and state');
     if (step === 1 && (!f.make.trim() || !f.plate.trim())) return toast.error('Enter the car and plate number');
     if (step === 2) {
-      for (const k of ['licence', 'papers', 'insurance', 'roadworthy']) if (!files[k]) return toast.error('Add all 4 document photos');
-      if (!f.licExp || !f.insExp || !f.roadExp) return toast.error('Pick all 3 expiry dates');
+      for (const k of ['licence', 'papers']) if (!files[k]) return toast.error('Add your driving licence and vehicle papers');
+      if (!f.licExp) return toast.error('Pick the licence expiry date');
+      if (files.insurance && !f.insExp) return toast.error('Pick the insurance expiry date');
+      if (files.roadworthy && !f.roadExp) return toast.error('Pick the roadworthiness expiry date');
     }
     if (step === 3) {
       if (!files.selfie || !files.car || !files.govId) return toast.error('Add your selfie, a photo of your car and your ID');
@@ -499,8 +501,10 @@ function DriveTab({ currentUser, userProfile }) {
 
   const submit = async () => {
     if (!f.name.trim() || !f.phone.trim() || !f.make.trim() || !f.plate.trim()) return toast.error('Fill in all the details');
-    for (const k of ['licence', 'papers', 'insurance', 'roadworthy', 'selfie', 'car', 'govId']) if (!files[k]) return toast.error('Add all the photos');
-    if (!f.licExp || !f.insExp || !f.roadExp) return toast.error('Pick all the expiry dates');
+    for (const k of ['licence', 'papers', 'selfie', 'car', 'govId']) if (!files[k]) return toast.error('Add all the required photos');
+    if (!f.licExp) return toast.error('Pick the licence expiry date');
+    if (files.insurance && !f.insExp) return toast.error('Pick the insurance expiry date');
+    if (files.roadworthy && !f.roadExp) return toast.error('Pick the roadworthiness expiry date');
     if (f.kinEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.kinEmail.trim())) return toast.error('Enter a valid safety contact email');
     if (!agreed) return toast.error('Please accept the driver terms');
     setSaving(true);
@@ -512,8 +516,9 @@ function DriveTab({ currentUser, userProfile }) {
         vehicleType: f.vehicleType, bodyType: f.vehicleType === 'Car' ? f.bodyType : null, hasAC: vehicleHasAc(f.vehicleType) ? f.hasAC : false, carMakeModel: f.make.trim(), carColour: f.colour.trim(), plate: f.plate.trim().toUpperCase(), seats: f.seats,
         licenceUrl: up.licence, licenceExpiry: Timestamp.fromDate(new Date(f.licExp)),
         selfieUrl: up.selfie, carUrl: up.car, vehiclePapersUrl: up.papers,
-        insuranceUrl: up.insurance, insuranceExpiry: Timestamp.fromDate(new Date(f.insExp)),
-        roadworthyUrl: up.roadworthy, roadworthyExpiry: Timestamp.fromDate(new Date(f.roadExp)), govIdUrl: up.govId,
+        ...(up.insurance ? { insuranceUrl: up.insurance, insuranceExpiry: Timestamp.fromDate(new Date(f.insExp)) } : {}),
+        ...(up.roadworthy ? { roadworthyUrl: up.roadworthy, roadworthyExpiry: Timestamp.fromDate(new Date(f.roadExp)) } : {}),
+        govIdUrl: up.govId,
         nextOfKinName: f.kinName.trim(), nextOfKinEmail: f.kinEmail.trim(),
         termsAcceptedAt: serverTimestamp(), status: 'pending', rejectReason: null,
         createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
@@ -538,7 +543,7 @@ function DriveTab({ currentUser, userProfile }) {
     if (app.status === 'suspended') return msgBox('Account suspended', app.suspendReason || 'Contact OutingStation support.');
     if (app.status === 'approved') {
       const lic = toD(app.licenceExpiry); const ins = toD(app.insuranceExpiry); const road = toD(app.roadworthyExpiry); const paid = toD(app.paidUntil);
-      if (!lic || !ins || !road || lic < now || ins < now || road < now) return msgBox('Documents expired', 'Open the OutingStation app to renew your licence, insurance and roadworthiness certificate.');
+      if (!lic || lic < now || (ins && ins < now) || (road && road < now)) return msgBox('Documents expired', 'Open the OutingStation app to send your new documents.');
       if (!paid || paid < now) return msgBox('Monthly fee due', 'Open the OutingStation app to pay the ₦5,000 monthly fee.');
       return <DriverDashboard app={app} currentUser={currentUser} paidUntil={paid} />;
     }
@@ -619,12 +624,12 @@ function DriveTab({ currentUser, userProfile }) {
       {step === 2 && (
         <>
           <label className={lab} style={{ marginTop: 0 }}>Photos</label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">{photo('licence', 'Driving licence')}{photo('papers', 'Vehicle papers')}{photo('insurance', 'Insurance')}{photo('roadworthy', 'Roadworthiness')}</div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">{photo('licence', 'Driving licence')}{photo('papers', 'Vehicle papers')}{photo('insurance', 'Insurance (if you have)')}{photo('roadworthy', 'Roadworthy (if you have)')}</div>
           <label className={lab}>Expiry dates</label>
           <div className="grid sm:grid-cols-3 gap-3">
-            <label className="block text-xs text-gray-600">Roadworthy expires<input type="date" className={`${inp} mt-1`} value={f.roadExp} onChange={e => set('roadExp', e.target.value)} /></label>
+            <label className="block text-xs text-gray-600">Roadworthy expires (if added)<input type="date" className={`${inp} mt-1`} value={f.roadExp} onChange={e => set('roadExp', e.target.value)} /></label>
             <label className="block text-xs text-gray-600">Licence expires<input type="date" className={`${inp} mt-1`} value={f.licExp} onChange={e => set('licExp', e.target.value)} /></label>
-            <label className="block text-xs text-gray-600">Insurance expires<input type="date" className={`${inp} mt-1`} value={f.insExp} onChange={e => set('insExp', e.target.value)} /></label>
+            <label className="block text-xs text-gray-600">Insurance expires (if added)<input type="date" className={`${inp} mt-1`} value={f.insExp} onChange={e => set('insExp', e.target.value)} /></label>
           </div>
         </>
       )}
@@ -643,7 +648,7 @@ function DriveTab({ currentUser, userProfile }) {
           <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 text-sm text-gray-800 font-medium space-y-1.5">
             <p>{f.name} · {f.phone}</p><p>{f.city}</p>
             <p>{f.vehicleType}{f.vehicleType === 'Car' ? ` (${f.bodyType})` : ''}{vehicleHasAc(f.vehicleType) && f.hasAC ? ', AC' : ''} · {f.make}, {f.colour} · {f.plate.toUpperCase()} · {f.seats} seats</p>
-            <p>Licence expires {f.licExp} · Insurance expires {f.insExp} · Roadworthy expires {f.roadExp}</p>
+            <p>Licence expires {f.licExp}{files.insurance ? ` · Insurance expires ${f.insExp}` : ''}{files.roadworthy ? ` · Roadworthy expires ${f.roadExp}` : ''}</p>
             {f.kinEmail && <p>Safety contact: {f.kinEmail}</p>}
           </div>
           <label className="flex items-start gap-2 mt-4 text-sm text-gray-700">

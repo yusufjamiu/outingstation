@@ -142,8 +142,8 @@ export default function AdminDrivers() {
                       <p className="text-sm text-gray-600 flex items-center gap-1 mt-1"><Car size={13} /> {a.vehicleType || "Car"}{a.bodyType ? ` (${a.bodyType})` : ""}{a.hasAC ? " · AC" : ""} · {a.carMakeModel}, {a.carColour} · {a.plate} · {a.seats} seats</p>
                       <p className="text-xs text-gray-400 mt-1">Applied {when(a.createdAt)}</p>
                       <p className={`text-xs mt-1 ${isPast(a.licenceExpiry) ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>Licence expires: {dayText(a.licenceExpiry)}{isPast(a.licenceExpiry) ? ' (expired)' : ''}</p>
-                      <p className={`text-xs ${isPast(a.insuranceExpiry) ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>Insurance expires: {dayText(a.insuranceExpiry)}{isPast(a.insuranceExpiry) ? ' (expired)' : ''}</p>
-                      <p className={`text-xs ${isPast(a.roadworthyExpiry) ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>Roadworthy expires: {dayText(a.roadworthyExpiry)}{isPast(a.roadworthyExpiry) ? ' (expired)' : ''}</p>
+                      <p className={`text-xs ${a.insuranceExpiry && isPast(a.insuranceExpiry) ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>Insurance: {a.insuranceExpiry ? `expires ${dayText(a.insuranceExpiry)}${isPast(a.insuranceExpiry) ? ' (expired)' : ''}` : 'not provided'}</p>
+                      <p className={`text-xs ${a.roadworthyExpiry && isPast(a.roadworthyExpiry) ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>Roadworthy: {a.roadworthyExpiry ? `expires ${dayText(a.roadworthyExpiry)}${isPast(a.roadworthyExpiry) ? ' (expired)' : ''}` : 'not provided'}</p>
                       {a.status === 'approved' && (
                         <p className={`text-xs ${isPast(a.paidUntil) ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>Fee paid until: {dayText(a.paidUntil)}{isPast(a.paidUntil) ? ' (fee due)' : ''}</p>
                       )}
