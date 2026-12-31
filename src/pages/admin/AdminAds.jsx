@@ -7,7 +7,7 @@ import { uploadToCloudinary } from '../../services/cloudinaryService';
 import toast from 'react-hot-toast';
 
 const EMPTY = {
-  label: 'OS Ride', imageUrl: '', action: 'ride', buttonText: 'Book a ride', buttonLink: '',
+  label: 'OS Ride', imageUrl: '', mediaType: 'image', action: 'ride', buttonText: 'Book a ride', buttonLink: '',
   targetId: '', targetTitle: '',
   action2: 'none', buttonText2: '', buttonLink2: '',
   audience: 'all', endAt: '', active: true,
@@ -108,13 +108,28 @@ export default function AdminAds() {
 
   const onImage = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    const isVideo = file.type.startsWith('video/');
+    if (!isVideo && !file.type.startsWith('image/')) return toast.error('Choose a picture or a video');
+    if (isVideo && file.size > 60 * 1024 * 1024) return toast.error('Video must be under 60MB');
     setUploading(true);
     try {
-      const url = await uploadToCloudinary(file, 'promo_ads');
-      set('imageUrl', url);
+      let url;
+      if (isVideo) {
+        const data = new FormData();
+        data.append('file', file);
+        data.append('upload_preset', import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET);
+        data.append('folder', 'promo_ads');
+        const res = await fetch(`https://api.cloudinary.com/v1_1/${import.meta.env.VITE_CLOUDINARY_CLOUD_NAME}/video/upload`, { method: 'POST', body: data });
+        if (!res.ok) throw new Error('Video upload failed');
+        url = (await res.json()).secure_url;
+      } else {
+        url = await uploadToCloudinary(file, 'promo_ads');
+      }
+      setForm(f => ({ ...f, imageUrl: url, mediaType: isVideo ? 'video' : 'image' }));
     } catch {
-      toast.error('Picture upload failed');
+      toast.error('Upload failed');
     }
     setUploading(false);
   };
@@ -141,6 +156,7 @@ export default function AdminAds() {
         owner: 'os',
         label: form.label.trim() || 'OS Ride',
         imageUrl: form.imageUrl,
+        mediaType: form.mediaType || 'image',
         action: form.action,
         buttonText: form.action === 'none' ? '' : form.buttonText.trim(),
         buttonLink: form.action === 'link' ? link : '',
@@ -172,7 +188,7 @@ export default function AdminAds() {
   const edit = (a) => {
     setEditingId(a.id);
     setForm({
-      label: a.label || 'OS Ride', imageUrl: a.imageUrl || '', action: a.action || 'none',
+      label: a.label || 'OS Ride', imageUrl: a.imageUrl || '', mediaType: a.mediaType || 'image', action: a.action || 'none',
       buttonText: a.buttonText || '', buttonLink: a.buttonLink || '',
       targetId: a.targetId || '', targetTitle: a.targetTitle || '',
       action2: a.action2 || 'none', buttonText2: a.buttonText2 || '', buttonLink2: a.buttonLink2 || '',
@@ -211,18 +227,20 @@ export default function AdminAds() {
 
             <section className="bg-white rounded-2xl border border-gray-200 p-5">
               <h3 className="font-bold text-gray-900 mb-1">{editingId ? 'Edit ad' : 'New ad'}</h3>
-              <p className="text-xs text-gray-500 mb-4">Shows in the app Moments feed, about one ad after every 5 moments. Use a tall picture (1080 x 1350 works best).</p>
+              <p className="text-xs text-gray-500 mb-4">Shows in the app Moments feed, about one ad after every 5 moments. Use a tall picture (1080 x 1350 works best) or a short video (under 60MB, 15 to 30 seconds is ideal).</p>
 
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
                   {form.imageUrl ? (
-                    <img src={form.imageUrl} alt="" className="h-28 w-[90px] rounded-xl object-cover border border-gray-200" />
+                    form.mediaType === 'video'
+                      ? <video src={form.imageUrl} muted className="h-28 w-[90px] rounded-xl object-cover border border-gray-200" />
+                      : <img src={form.imageUrl} alt="" className="h-28 w-[90px] rounded-xl object-cover border border-gray-200" />
                   ) : (
                     <div className="h-28 w-[90px] rounded-xl bg-gray-100 flex items-center justify-center text-gray-400"><Megaphone size={24} /></div>
                   )}
                   <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 cursor-pointer hover:border-cyan-400">
-                    <ImagePlus size={16} /> {uploading ? 'Uploading...' : form.imageUrl ? 'Change picture' : 'Add ad picture'}
-                    <input type="file" accept="image/*" className="hidden" onChange={onImage} disabled={uploading} />
+                    <ImagePlus size={16} /> {uploading ? 'Uploading...' : form.imageUrl ? 'Change picture or video' : 'Add picture or video'}
+                    <input type="file" accept="image/*,video/*" className="hidden" onChange={onImage} disabled={uploading} />
                   </label>
                 </div>
 
@@ -341,7 +359,7 @@ export default function AdminAds() {
                     const st = status(a);
                     return (
                       <div key={a.id} className="bg-white rounded-2xl border border-gray-200 p-4 flex gap-4">
-                        {a.imageUrl ? <img src={a.imageUrl} alt="" className="h-24 w-[76px] rounded-xl object-cover" /> : <div className="h-24 w-[76px] rounded-xl bg-gray-100" />}
+                        {a.imageUrl ? (a.mediaType === 'video' ? <video src={a.imageUrl} muted className="h-24 w-[76px] rounded-xl object-cover" /> : <img src={a.imageUrl} alt="" className="h-24 w-[76px] rounded-xl object-cover" />) : <div className="h-24 w-[76px] rounded-xl bg-gray-100" />}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <p className="font-bold text-gray-900 truncate">{a.label || 'Ad'}</p>
