@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 import { 
   Calendar, Clock, MapPin, Users, Download, CheckCircle, XCircle,
   Ticket, Mail, Search, Filter, AlertCircle, Layers, UserPlus, FileSpreadsheet, FileText,
-  Lock, Plus, Trash2, Copy, Link as LinkIcon, Send
+  Lock, Plus, Trash2, Copy, Link as LinkIcon, Send, ScanLine
 } from 'lucide-react';
 import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
 
@@ -22,6 +22,7 @@ import PublicNavbar from '../../components/PublicNavbar';
 import Footer from '../../components/Footer';
 import VendorStandsManager from '../../components/VendorStandsManager';
 import { manageWrite } from '../../utils/manageApi';
+import TicketScanner from '../../components/TicketScanner';
 import { formatEventDateFull, formatEventTime } from '../../utils/dateTimeHelpers';
 // ✅ NEW, SheetJS, for the Excel (.xlsx) export option alongside CSV
 import * as XLSX from 'xlsx';
@@ -95,6 +96,31 @@ export default function ManageEvent() {
   // resend starts, then tracks live progress + any failures.
   const [resend, setResend] = useState(null); // { running, stopped, done, total, sent, skipped, failed: [{ ticketId, name, email, error }] }
   const stopResendRef = useRef(false);
+  // Gate scanner: the full-screen camera scanner, and the link the organizer
+  // can hand to gate staff so they can scan without the rest of this page.
+  const [showScanner, setShowScanner] = useState(false);
+  const [gateLink, setGateLink] = useState('');
+  const [gateBusy, setGateBusy] = useState(false);
+
+  const loadGateLink = async (reset = false) => {
+    if (!event?.manageKey) return;
+    if (reset && !window.confirm('Make a new gate link? The old link will stop working.')) return;
+    setGateBusy(true);
+    try {
+      const res = await fetch('/api/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'scan_link', manageKey: event.manageKey, reset }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) throw new Error(data.message || 'Could not make the link');
+      setGateLink(`https://www.outingstation.com/scan/${data.scanKey}`);
+      if (reset) toast.success('New gate link made');
+    } catch (e) {
+      toast.error(e.message || 'Could not make the link');
+    }
+    setGateBusy(false);
+  };
 
   useEffect(() => {
     loadEventAndTickets();
@@ -863,6 +889,13 @@ export default function ManageEvent() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {showScanner && event && (
+        <TicketScanner
+          auth={{ manageKey: event.manageKey }}
+          eventTitle={event.title}
+          onClose={() => { setShowScanner(false); loadEventAndTickets(); }}
+        />
+      )}
       <PublicNavbar />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -917,6 +950,55 @@ export default function ManageEvent() {
                 Excel
               </button>
             </div>
+          </div>
+        </div>
+
+        {/* Gate scanner */}
+        <div className="bg-white rounded-xl p-6 shadow-sm mb-6 border-2 border-cyan-100">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <ScanLine size={20} className="text-cyan-600" />
+                <h2 className="text-lg font-bold text-gray-900">Scan tickets at the gate</h2>
+              </div>
+              <p className="text-sm text-gray-500">Scan a guest's QR code, see their details and tap Check in. No searching for names.</p>
+            </div>
+            <button
+              onClick={() => setShowScanner(true)}
+              className="flex items-center justify-center gap-2 px-6 py-3 bg-cyan-500 text-white rounded-xl font-bold hover:bg-cyan-600 transition flex-shrink-0"
+            >
+              <ScanLine size={20} /> Start scanning
+            </button>
+          </div>
+          <div className="mt-5 pt-5 border-t border-gray-100">
+            <p className="text-sm font-semibold text-gray-800">Gate team link</p>
+            <p className="text-xs text-gray-500 mb-3">Send this to your gate staff. They can scan and check guests in, nothing else.</p>
+            {gateLink ? (
+              <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3">
+                <span className="flex-1 text-sm text-gray-700 truncate font-mono">{gateLink}</span>
+                <button
+                  onClick={() => { navigator.clipboard.writeText(gateLink); toast.success('Gate link copied'); }}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-cyan-600 text-white rounded-lg text-xs font-bold hover:bg-cyan-700 transition flex-shrink-0"
+                >
+                  <Copy size={14} /> Copy
+                </button>
+                <button
+                  onClick={() => loadGateLink(true)}
+                  disabled={gateBusy}
+                  className="px-3 py-1.5 bg-gray-200 text-gray-700 rounded-lg text-xs font-bold hover:bg-gray-300 transition flex-shrink-0"
+                >
+                  New link
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => loadGateLink(false)}
+                disabled={gateBusy}
+                className="px-4 py-2 bg-gray-100 text-gray-800 rounded-lg text-sm font-semibold hover:bg-gray-200 transition disabled:opacity-60"
+              >
+                {gateBusy ? 'Making link...' : 'Get gate team link'}
+              </button>
+            )}
           </div>
         </div>
 

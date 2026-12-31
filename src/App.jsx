@@ -72,6 +72,7 @@ const SubmitExperiencePage = lazy(() => import('./pages/SubmitExperiencePage'));
 const ExperiencesPage = lazy(() => import('./pages/ExperiencesPage'));
 const NotificationsPage = lazy(() => import('./pages/notifications/NotificationsPage'));
 const VerifyTicket = lazy(() => import('./pages/VerifyTicket'));
+const ScanPage = lazy(() => import('./pages/ScanPage'));
 const JoinAmbassador = lazy(() => import('./pages/JoinAmbassador'));
 const CreditUnlockRequestPage = lazy(() => import('./pages/CreditUnlockRequestPage'));
 
@@ -265,6 +266,7 @@ function App() {
                 <Route path="/list-vendor" element={<SubmitEventPage />} />
                 <Route path="/manage/:manageKey" element={<ManageEvent />} />
                 <Route path="/verify-ticket/:ticketId" element={<VerifyTicket />} />
+                <Route path="/scan/:scanKey" element={<ScanPage />} />
                 <Route path="/join" element={<JoinAmbassador />} />
 
                 {/* USER DASHBOARD ROUTES */}

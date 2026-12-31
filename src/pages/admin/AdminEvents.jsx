@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Menu, Plus, Edit, Trash2, Eye, Bell, Layers } from 'lucide-react';
+import { Menu, Plus, Edit, Trash2, Eye, Bell, Layers, ArrowRightLeft } from 'lucide-react';
 import { AdminSidebar } from '../../components/AdminSidebar';
 import { useNavigate } from 'react-router-dom';
 import { collection, getDocs, deleteDoc, doc } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { isUpcomingEvent } from '../../utils/eventFilters';
 import NotifyUsersModal from '../../components/NotifyUsersModal';
+import TransferEventModal from '../../components/TransferEventModal';
 
 export default function AdminEvents() {
   const navigate = useNavigate();
@@ -18,6 +19,7 @@ export default function AdminEvents() {
   const [loading, setLoading] = useState(true);
   const [showNotifyModal, setShowNotifyModal] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [transferEvent, setTransferEvent] = useState(null);
 
   useEffect(() => {
     loadEvents();
@@ -275,6 +277,13 @@ export default function AdminEvents() {
                               <Bell size={16} />
                             </button>
                             <button
+                              onClick={() => setTransferEvent(event)}
+                              className="p-2 text-cyan-600 hover:bg-cyan-50 rounded-lg transition"
+                              title="Transfer to another owner"
+                            >
+                              <ArrowRightLeft size={16} />
+                            </button>
+                            <button
                               onClick={() => handleDelete(event.id)}
                               className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition"
                               title="Delete"
@@ -297,6 +306,18 @@ export default function AdminEvents() {
           )}
         </div>
       </main>
+
+      {transferEvent && (
+        <TransferEventModal
+          event={transferEvent}
+          onClose={() => setTransferEvent(null)}
+          onDone={(updated) => {
+            setEvents((list) => list.map((e) => (e.id === updated.id ? updated : e)));
+            setTransferEvent(null);
+            alert('Event transferred. Both people were emailed.');
+          }}
+        />
+      )}
 
       {showNotifyModal && selectedEvent && (
         <NotifyUsersModal

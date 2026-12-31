@@ -406,16 +406,9 @@ export default function VerifyTicket() {
             </p>
           )}
 
-          {(ticket.buyerEmail || ticket.buyerPhone) && (
-            <ul className="vt-contact">
-              {ticket.buyerEmail && (
-                <li><Mail size={14} aria-hidden="true" /><span style={{ overflowWrap: 'anywhere' }}>{ticket.buyerEmail}</span></li>
-              )}
-              {ticket.buyerPhone && (
-                <li><Phone size={14} aria-hidden="true" /><span>{ticket.buyerPhone}</span></li>
-              )}
-            </ul>
-          )}
+          {/* Phone and email are not shown here: anyone who scans a ticket
+              with a camera lands on this page. Organizers see them inside
+              the scanner on their manage page. */}
 
           {/* guest names for free-registration group registrations, so the
               person checking people in at the gate can see who's covered

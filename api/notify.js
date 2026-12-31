@@ -144,6 +144,27 @@ function buildBusinessApprovedEmail({ ownerEmail, businessName, businessType }) 
   };
 }
 
+function buildEventTransferredEmail({ role, to, eventTitle, newOwnerName, hasAccount, bankCleared }) {
+  const title = escHtml(eventTitle);
+  const isNew = role === 'new';
+  const body = isNew
+    ? `<p style="margin:0 0 12px;color:#334155;font-size:14px;line-height:1.6;"><strong>${title}</strong> has been transferred to you. You can now manage it, check guests in and see sales.</p>
+       <p style="margin:0 0 12px;color:#334155;font-size:14px;line-height:1.6;">${hasAccount ? 'Open <strong>Manage Events</strong> in the OutingStation app or on the website to see it.' : 'Create an OutingStation account with this email address and the event will appear in <strong>Manage Events</strong>.'}</p>
+       ${bankCleared ? '<p style="margin:0;color:#334155;font-size:14px;line-height:1.6;">Please add your own bank details so your payout can be sent to you. Money from tickets already sold is paid to your details.</p>' : ''}`
+    : `<p style="margin:0 0 12px;color:#334155;font-size:14px;line-height:1.6;"><strong>${title}</strong> has been moved to another organizer by OutingStation. You no longer manage this event.</p>
+       <p style="margin:0;color:#334155;font-size:14px;line-height:1.6;">If you think this is a mistake, reply to this email.</p>`;
+  return {
+    to,
+    from: `"OutingStation" <${process.env.GMAIL_USER}>`,
+    subject: isNew ? `An event was transferred to you: ${eventTitle}` : `Your event was transferred: ${eventTitle}`,
+    html: `<div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
+      <div style="background:#ECFEFF;border-radius:16px;padding:28px;">
+        <h1 style="margin:0 0 14px;color:#0F172A;font-size:22px;">${isNew ? 'Event transferred to you' : 'Event transferred'}</h1>
+        ${body}
+      </div></div>`,
+  };
+}
+
 function buildDriverAssignedEmail({ guestEmail, listingTitle, driverName, driverPhone }) {
   return {
     to: guestEmail,
@@ -235,6 +256,18 @@ export default async function handler(req, res) {
     }
   }
 
+  // Gate scanner: look up a ticket and check guests in
+  if (typeof type === 'string' && type.startsWith('scan_')) {
+    try {
+      const { handleScan } = await import('./_lib/scanner.js');
+      const out = await handleScan(req.body);
+      return res.status(out.status).json(out.json);
+    } catch (err) {
+      console.error('❌ scanner error:', err);
+      return res.status(500).json({ success: false, message: 'Something went wrong. Try again.' });
+    }
+  }
+
   // Taken dates for the booking screens (bookings themselves are private)
   if (type === 'taken_dates') {
     try {
@@ -312,6 +345,32 @@ export default async function handler(req, res) {
           return res.status(400).json({ error: 'Missing required fields' });
         }
         email = buildDriverAssignedEmail(req.body);
+        break;
+      }
+      case 'event_transferred': {
+        const { to, eventTitle, role } = req.body;
+        const okMail = typeof to === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) && to.length < 120;
+        if (!okMail || typeof eventTitle !== 'string' || !eventTitle || eventTitle.length > 200 || (role !== 'new' && role !== 'old')) {
+          return res.status(400).json({ error: 'Missing required fields' });
+        }
+        // Only send for an event that was really just transferred to/from this address
+        try {
+          const { db, collection, query, where, getDocs } = await import('./_lib/fsCompat.js');
+          const snap = await getDocs(query(collection(db, 'events'), where('title', '==', eventTitle)));
+          const now = Date.now();
+          const real = snap.docs.some((d) => {
+            const h = d.data().transferHistory;
+            const last = Array.isArray(h) && h.length ? h[h.length - 1] : null;
+            if (!last || now - (last.at || 0) > 10 * 60 * 1000) return false;
+            const want = role === 'new' ? last.toEmail : last.fromEmail;
+            return typeof want === 'string' && want.toLowerCase() === to.toLowerCase();
+          });
+          if (!real) return res.status(200).json({ success: false });
+        } catch (err) {
+          console.error('transfer check failed:', err.message);
+          return res.status(200).json({ success: false });
+        }
+        email = buildEventTransferredEmail(req.body);
         break;
       }
       case 'listing_submitted': {

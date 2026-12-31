@@ -9,7 +9,7 @@ const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.outing
 const APP_STORE_URL = 'https://apps.apple.com/ng/app/outingstation/id6774141538';
 const PAGE_SIZE = 12;
 
-const TICK_COLOR = { blue: 'text-sky-400', green: 'text-emerald-400', gold: 'text-amber-400', grey: 'text-gray-300' };
+const TICK_COLOR = { blue: 'text-sky-400', green: 'text-emerald-400', gold: 'text-amber-400', official: 'text-yellow-400', grey: 'text-gray-300' };
 
 function slugify(text) {
   return (text || 'moment')
@@ -223,6 +223,7 @@ function MomentCard({ item, active, muted, onToggleMute }) {
       )}
 
       <div className="absolute right-3 bottom-28 flex flex-col items-center gap-5 text-white">
+        {item.allowEngagement !== false && (<>
         <a href={appLink()} target="_blank" rel="noreferrer" className="flex flex-col items-center gap-1 text-[11px]" title="Like and comment in the app">
           <span className="h-11 w-11 rounded-full bg-white/15 flex items-center justify-center"><Heart size={20} /></span>
           {formatCount(item.likeCount)}
@@ -231,6 +232,7 @@ function MomentCard({ item, active, muted, onToggleMute }) {
           <span className="h-11 w-11 rounded-full bg-white/15 flex items-center justify-center"><MessageCircle size={20} /></span>
           {formatCount(item.commentCount)}
         </a>
+        </>)}
         <span className="flex flex-col items-center gap-1 text-[11px]">
           <span className="h-11 w-11 rounded-full bg-white/15 flex items-center justify-center"><Eye size={20} /></span>
           {formatCount(item.viewCount)}
@@ -275,6 +277,11 @@ function MomentCard({ item, active, muted, onToggleMute }) {
           >
             {caption}
           </p>
+        )}
+        {item.ctaUrl && (
+          <a href={/^https?:/i.test(item.ctaUrl) ? item.ctaUrl : `https://${item.ctaUrl}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center rounded-full bg-cyan-400 px-4 py-2 text-xs font-bold text-gray-900">
+            {item.ctaLabel || 'Learn more'}
+          </a>
         )}
         {linkedEventId && (
           <Link to={`/event/${linkedEventId}`} className="mt-3 inline-flex items-center rounded-full bg-cyan-400 px-4 py-2 text-xs font-bold text-gray-900">
@@ -342,8 +349,18 @@ export default function MomentsPage() {
       } catch (err) {
         console.error('Could not load the shared Moment:', err);
       }
+      if (!pinned) {
+        try {
+          const o = await getDocs(query(collection(db, 'outings'), where('posterType', '==', 'official'), where('status', '==', 'active'), limit(10)));
+          const list = o.docs.map(mapDoc).filter(x => x.pinned === true)
+            .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)).slice(0, 3);
+          if (list.length) pinned = list;
+        } catch (err) {
+          console.error('Could not load official Moments:', err);
+        }
+      }
       if (cancelled) return;
-      if (pinned) setItems([pinned]);
+      if (pinned) setItems(Array.isArray(pinned) ? pinned : [pinned]);
       await loadPage(true);
       if (!cancelled) setLoading(false);
     })();
