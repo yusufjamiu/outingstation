@@ -165,6 +165,22 @@ function buildEventTransferredEmail({ role, to, eventTitle, newOwnerName, hasAcc
   };
 }
 
+function buildContentReportedEmail({ reason, poster, caption }) {
+  return {
+    to: ADMIN_EMAIL,
+    from: `"OutingStation" <${process.env.GMAIL_USER}>`,
+    subject: `A Moment was reported: ${reason || "No reason"}`,
+    html: `<div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
+      <div style="background:#FEF2F2;border-radius:16px;padding:28px;">
+        <h1 style="margin:0 0 14px;color:#0F172A;font-size:22px;">A Moment was reported</h1>
+        <p style="margin:0 0 8px;color:#334155;font-size:14px;line-height:1.6;"><strong>Reason:</strong> ${escHtml(reason || 'No reason given')}</p>
+        <p style="margin:0 0 8px;color:#334155;font-size:14px;line-height:1.6;"><strong>Posted by:</strong> ${escHtml(poster || 'Unknown')}</p>
+        <p style="margin:0 0 16px;color:#334155;font-size:14px;line-height:1.6;"><strong>Caption:</strong> ${escHtml((caption || '(none)').slice(0, 200))}</p>
+        <a href="https://www.outingstation.com/admin/reports" style="display:inline-block;background:#0891B2;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 20px;border-radius:10px;">Review in Admin</a>
+      </div></div>`,
+  };
+}
+
 function buildDriverAssignedEmail({ guestEmail, listingTitle, driverName, driverPhone }) {
   return {
     to: guestEmail,
@@ -371,6 +387,40 @@ export default async function handler(req, res) {
           return res.status(200).json({ success: false });
         }
         email = buildEventTransferredEmail(req.body);
+        break;
+      }
+      case 'content_reported': {
+        const { reportId } = req.body;
+        if (typeof reportId !== 'string' || !reportId || reportId.length > 60) {
+          return res.status(400).json({ error: 'Missing required fields' });
+        }
+        let report;
+        try {
+          const { db, doc, getDoc, updateDoc } = await import('./_lib/fsCompat.js');
+          const ref = doc(db, 'reported_content', reportId);
+          const snap = await getDoc(ref);
+          if (!snap.exists()) return res.status(200).json({ success: false });
+          report = snap.data();
+          const created = report.createdAt && report.createdAt.toMillis ? report.createdAt.toMillis() : 0;
+          if (report.emailedAt || Date.now() - created > 10 * 60 * 1000) {
+            return res.status(200).json({ success: false });
+          }
+          let poster = '';
+          let caption = '';
+          try {
+            const o = await getDoc(doc(db, 'outings', String(report.outingId || '')));
+            if (o.exists()) {
+              poster = o.data().posterName || '';
+              caption = o.data().caption || '';
+            }
+          } catch (e) {}
+          report = { ...report, poster, caption };
+          try { await updateDoc(ref, { emailedAt: Date.now() }); } catch (e) {}
+        } catch (err) {
+          console.error('report check failed:', err.message);
+          return res.status(200).json({ success: false });
+        }
+        email = buildContentReportedEmail(report);
         break;
       }
       case 'listing_submitted': {

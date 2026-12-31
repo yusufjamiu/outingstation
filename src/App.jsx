@@ -106,6 +106,7 @@ const AmbassadorTracking = lazy(() => import('./pages/ambassador/AmbassadorTrack
 const AdminBusinesses = lazy(() => import('./pages/admin/AdminBusinesses'));
 // NEW - Outings/Moments monitoring + moderation admin page.
 const AdminOutings = lazy(() => import('./pages/admin/AdminOutings'));
+const AdminReports = lazy(() => import('./pages/admin/AdminReports'));
 const AdminDisputes = lazy(() => import('./pages/admin/AdminDisputes'));
 const AdminPayouts = lazy(() => import('./pages/admin/AdminPayouts'));
 const AdminPlaceClaims = lazy(() => import('./pages/admin/AdminPlaceClaims'));
@@ -570,6 +571,11 @@ function App() {
                 <Route path="/admin/greetings" element={
                   <AdminRoute>
                     <AdminGreetings />
+                  </AdminRoute>
+                } />
+                <Route path="/admin/reports" element={
+                  <AdminRoute>
+                    <AdminReports />
                   </AdminRoute>
                 } />
                 {/* NEW - Outings/Moments monitoring + moderation. */}
