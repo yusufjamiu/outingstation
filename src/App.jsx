@@ -1,6 +1,6 @@
 // ✅ IMPORTS - ONLY AT THE TOP
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { SavedEventsProvider } from './context/SavedEventsContext';
 import ToastContainer from './components/ToastContainer';
@@ -173,6 +173,13 @@ function RouteLoadingFallback() {
   );
 }
 
+// The floating Outing AI button shows on the landing page only. The chat itself
+// stays available everywhere, so the AI buttons in the navbar still open it.
+function LandingOnlyAI() {
+  const { pathname } = useLocation();
+  return <OutingStationAI showFab={pathname === '/'} />;
+}
+
 // ✅ FUNCTION STARTS HERE
 function App() {
   return (
@@ -182,7 +189,7 @@ function App() {
           <ScrollToTop />
           <div className="App">
             <ToastContainer />
-            <OutingStationAI />
+            <LandingOnlyAI />
             <Suspense fallback={null}><GreetingPopup /></Suspense>
             <Suspense fallback={<RouteLoadingFallback />}>
               <Routes>

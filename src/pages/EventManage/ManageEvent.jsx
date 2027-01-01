@@ -898,14 +898,14 @@ export default function ManageEvent() {
       )}
       <PublicNavbar />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
 
         {/* Event Header */}
-        <div className="bg-white rounded-xl p-6 shadow-sm mb-6">
-          <div className="flex items-start justify-between mb-4">
-            <div>
-              <div className="flex items-center gap-2 flex-wrap mb-2">
-                <h1 className="text-3xl font-bold text-gray-900">{event.title}</h1>
+        <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm mb-5 sm:mb-6 overflow-hidden">
+          <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap mb-3">
+                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 break-words min-w-0">{event.title}</h1>
                 {/* ✅ NEW, private event badge */}
                 {event.visibility === 'private' && (
                   <span className="inline-flex items-center gap-1 bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-sm font-semibold">
@@ -918,33 +918,33 @@ export default function ManageEvent() {
                   </span>
                 )}
               </div>
-              <div className="flex flex-wrap gap-4 text-sm text-gray-600">
-                <div className="flex items-center gap-2">
-                  <Calendar size={16} />
-                  <span>{formatEventDateFull(event)}</span>
+              <div className="grid gap-2.5 text-sm text-gray-700 sm:flex sm:flex-wrap sm:gap-x-6 sm:gap-y-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-8 h-8 rounded-full bg-cyan-50 text-cyan-600 flex items-center justify-center flex-shrink-0"><Calendar size={16} /></span>
+                  <span className="min-w-0 break-words">{formatEventDateFull(event)}</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Clock size={16} />
-                  <span>{formatEventTime(event)}</span>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-8 h-8 rounded-full bg-cyan-50 text-cyan-600 flex items-center justify-center flex-shrink-0"><Clock size={16} /></span>
+                  <span className="min-w-0 break-words">{formatEventTime(event)}</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <MapPin size={16} />
-                  <span>{event.location}</span>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-8 h-8 rounded-full bg-cyan-50 text-cyan-600 flex items-center justify-center flex-shrink-0"><MapPin size={16} /></span>
+                  <span className="min-w-0 break-words">{event.location}</span>
                 </div>
               </div>
             </div>
             {/* ✅ NEW, Excel export added alongside CSV */}
-            <div className="flex gap-2">
+            <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-shrink-0">
               <button
                 onClick={exportToCSV}
-                className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition"
+                className="flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl font-semibold hover:bg-gray-200 transition"
               >
                 <FileText size={18} />
                 CSV
               </button>
               <button
                 onClick={exportToExcel}
-                className="flex items-center gap-2 px-4 py-2 bg-cyan-500 text-white rounded-lg hover:bg-cyan-600 transition"
+                className="flex items-center justify-center gap-2 px-4 py-2.5 bg-cyan-500 text-white rounded-xl font-semibold hover:bg-cyan-600 transition"
               >
                 <FileSpreadsheet size={18} />
                 Excel
@@ -954,47 +954,53 @@ export default function ManageEvent() {
         </div>
 
         {/* Gate scanner */}
-        <div className="bg-white rounded-xl p-6 shadow-sm mb-6 border-2 border-cyan-100">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <ScanLine size={20} className="text-cyan-600" />
-                <h2 className="text-lg font-bold text-gray-900">Scan tickets at the gate</h2>
+        <div className="bg-white rounded-2xl shadow-sm mb-5 sm:mb-6 overflow-hidden">
+          <div className="p-5 sm:p-6" style={{ background: 'linear-gradient(135deg, #5ADAEE 0%, #47A2B6 100%)' }}>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="flex items-start gap-3 min-w-0">
+                <span className="w-11 h-11 rounded-2xl bg-white/30 flex items-center justify-center flex-shrink-0">
+                  <ScanLine size={24} className="text-gray-900" />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-lg font-extrabold text-gray-900 leading-tight">Scan tickets at the gate</h2>
+                  <p className="text-sm text-gray-900/75 mt-1">Scan a guest's QR code, see their details and tap Check in. No searching for names.</p>
+                </div>
               </div>
-              <p className="text-sm text-gray-500">Scan a guest's QR code, see their details and tap Check in. No searching for names.</p>
+              <button
+                onClick={() => setShowScanner(true)}
+                className="flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3.5 bg-gray-900 text-white rounded-xl font-bold shadow-lg hover:bg-black transition flex-shrink-0"
+              >
+                <ScanLine size={20} /> Start scanning
+              </button>
             </div>
-            <button
-              onClick={() => setShowScanner(true)}
-              className="flex items-center justify-center gap-2 px-6 py-3 bg-cyan-500 text-white rounded-xl font-bold hover:bg-cyan-600 transition flex-shrink-0"
-            >
-              <ScanLine size={20} /> Start scanning
-            </button>
           </div>
-          <div className="mt-5 pt-5 border-t border-gray-100">
-            <p className="text-sm font-semibold text-gray-800">Gate team link</p>
+          <div className="p-5 sm:p-6">
+            <p className="text-sm font-bold text-gray-900">Gate team link</p>
             <p className="text-xs text-gray-500 mb-3">Send this to your gate staff. They can scan and check guests in, nothing else.</p>
             {gateLink ? (
-              <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3">
-                <span className="flex-1 text-sm text-gray-700 truncate font-mono">{gateLink}</span>
-                <button
-                  onClick={() => { navigator.clipboard.writeText(gateLink); toast.success('Gate link copied'); }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-cyan-600 text-white rounded-lg text-xs font-bold hover:bg-cyan-700 transition flex-shrink-0"
-                >
-                  <Copy size={14} /> Copy
-                </button>
-                <button
-                  onClick={() => loadGateLink(true)}
-                  disabled={gateBusy}
-                  className="px-3 py-1.5 bg-gray-200 text-gray-700 rounded-lg text-xs font-bold hover:bg-gray-300 transition flex-shrink-0"
-                >
-                  New link
-                </button>
+              <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 space-y-3 sm:space-y-0 sm:flex sm:items-center sm:gap-2">
+                <span className="block sm:flex-1 min-w-0 text-sm text-gray-700 truncate font-mono">{gateLink}</span>
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-shrink-0">
+                  <button
+                    onClick={() => { navigator.clipboard.writeText(gateLink); toast.success('Gate link copied'); }}
+                    className="flex items-center justify-center gap-1.5 px-3 py-2 bg-cyan-600 text-white rounded-lg text-xs font-bold hover:bg-cyan-700 transition"
+                  >
+                    <Copy size={14} /> Copy
+                  </button>
+                  <button
+                    onClick={() => loadGateLink(true)}
+                    disabled={gateBusy}
+                    className="px-3 py-2 bg-gray-200 text-gray-700 rounded-lg text-xs font-bold hover:bg-gray-300 transition"
+                  >
+                    New link
+                  </button>
+                </div>
               </div>
             ) : (
               <button
                 onClick={() => loadGateLink(false)}
                 disabled={gateBusy}
-                className="px-4 py-2 bg-gray-100 text-gray-800 rounded-lg text-sm font-semibold hover:bg-gray-200 transition disabled:opacity-60"
+                className="px-4 py-2.5 bg-gray-100 text-gray-800 rounded-xl text-sm font-semibold hover:bg-gray-200 transition disabled:opacity-60"
               >
                 {gateBusy ? 'Making link...' : 'Get gate team link'}
               </button>
@@ -1032,14 +1038,14 @@ export default function ManageEvent() {
         )}
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
-          <div className="bg-white rounded-xl p-6 shadow-sm">
-            <div className="flex items-center gap-3 mb-2">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 mb-5 sm:mb-6">
+          <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm">
+            <div className="flex items-center gap-2 sm:gap-3 mb-2">
               <Ticket className="text-cyan-500" size={24} />
               {/* ✅ Label reads "Registered" instead of "Sold" for free-registration events */}
               <p className="text-sm text-gray-600">{isFreeRegistration ? 'Total Registered' : 'Total Sold'}</p>
             </div>
-            <p className="text-3xl font-bold text-gray-900">{stats.totalSold}</p>
+            <p className="text-2xl sm:text-3xl font-bold text-gray-900">{stats.totalSold}</p>
             <p className="text-xs text-gray-500 mt-1">
               {/* ✅ FIXED, was always event.ticketsAvailable, which for
                   code-gated events is either null or a disconnected
@@ -1048,35 +1054,35 @@ export default function ManageEvent() {
             </p>
           </div>
 
-          <div className="bg-white rounded-xl p-6 shadow-sm">
-            <div className="flex items-center gap-3 mb-2">
+          <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm">
+            <div className="flex items-center gap-2 sm:gap-3 mb-2">
               <CheckCircle className="text-green-500" size={24} />
               <p className="text-sm text-gray-600">Checked In</p>
             </div>
-            <p className="text-3xl font-bold text-gray-900">{stats.totalCheckedIn}</p>
+            <p className="text-2xl sm:text-3xl font-bold text-gray-900">{stats.totalCheckedIn}</p>
             <p className="text-xs text-gray-500 mt-1">
               {stats.totalSold > 0 ? Math.round((stats.totalCheckedIn / stats.totalSold) * 100) : 0}% attendance
             </p>
           </div>
 
-          <div className="bg-white rounded-xl p-6 shadow-sm">
-            <div className="flex items-center gap-3 mb-2">
+          <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm">
+            <div className="flex items-center gap-2 sm:gap-3 mb-2">
               <Users className="text-purple-500" size={24} />
               <p className="text-sm text-gray-600">Attendees</p>
             </div>
-            <p className="text-3xl font-bold text-gray-900">{tickets.length}</p>
+            <p className="text-2xl sm:text-3xl font-bold text-gray-900">{tickets.length}</p>
             <p className="text-xs text-gray-500 mt-1">unique {isFreeRegistration ? 'registrations' : 'buyers'}</p>
           </div>
 
           {/* ✅ NEW, for free registration events, show "Spots Remaining"
               instead of "Your Revenue" since there's no money involved */}
           {isFreeRegistration ? (
-            <div className="bg-white rounded-xl p-6 shadow-sm">
-              <div className="flex items-center gap-3 mb-2">
+            <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm">
+              <div className="flex items-center gap-2 sm:gap-3 mb-2">
                 <UserPlus className="text-cyan-500" size={24} />
                 <p className="text-sm text-gray-600">Spots Remaining</p>
               </div>
-              <p className="text-3xl font-bold text-gray-900">
+              <p className="text-2xl sm:text-3xl font-bold text-gray-900">
                 {/* ✅ FIXED, for code-gated events, remaining is now
                     computed from the sum of every group's own
                     (maxGuests - usedGuests), not the disconnected
@@ -1090,12 +1096,12 @@ export default function ManageEvent() {
               </p>
             </div>
           ) : (
-            <div className="bg-white rounded-xl p-6 shadow-sm">
-              <div className="flex items-center gap-3 mb-2">
+            <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm">
+              <div className="flex items-center gap-2 sm:gap-3 mb-2">
                 <span className="text-2xl">💰</span>
                 <p className="text-sm text-gray-600">Your Revenue</p>
               </div>
-              <p className="text-3xl font-bold text-gray-900">₦{stats.totalRevenue.toLocaleString()}</p>
+              <p className="text-2xl sm:text-3xl font-bold text-gray-900">₦{stats.totalRevenue.toLocaleString()}</p>
               <p className="text-xs text-gray-500 mt-1">ticket sales only</p>
             </div>
           )}

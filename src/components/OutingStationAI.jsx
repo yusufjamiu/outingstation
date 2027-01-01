@@ -352,7 +352,7 @@ async function fetchAllCatalog(userCity) {
   catalogCache.loaded = true;
 }
 
-export default function OutingStationAI() {
+export default function OutingStationAI({ showFab = true }) {
   const [open, setOpen]             = useState(false);
   const [messages, setMessages]     = useState([]);
   const [history, setHistory]       = useState([]);
@@ -806,6 +806,7 @@ export default function OutingStationAI() {
 
   return (
     <>
+      {showFab && (
       <div
         className={`fixed z-[999] flex flex-col gap-2 ${fabPos.left ? 'items-start' : 'items-end'}`}
         style={{
@@ -845,6 +846,7 @@ export default function OutingStationAI() {
           <Compass size={24} className="text-white relative z-10" />
         </button>
       </div>
+      )}
 
       {open && (
         <>

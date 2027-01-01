@@ -306,7 +306,7 @@ export default function TicketScanner({ auth, onClose, eventTitle }) {
             <video ref={videoRef} playsInline muted className="absolute inset-0 w-full h-full object-cover" />
             <canvas ref={canvasRef} className="hidden" />
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div className="relative w-64 h-64 sm:w-72 sm:h-72">
+              <div className="relative w-64 h-64 sm:w-72 sm:h-72 rounded-3xl shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]">
                 {['top-0 left-0 border-t-4 border-l-4 rounded-tl-2xl', 'top-0 right-0 border-t-4 border-r-4 rounded-tr-2xl', 'bottom-0 left-0 border-b-4 border-l-4 rounded-bl-2xl', 'bottom-0 right-0 border-b-4 border-r-4 rounded-br-2xl'].map((c) => (
                   <span key={c} className={`absolute w-10 h-10 border-cyan-400 ${c}`} />
                 ))}
@@ -348,9 +348,9 @@ export default function TicketScanner({ auth, onClose, eventTitle }) {
       {phase === 'result' && (
         <div className="flex-1 overflow-y-auto bg-gray-100 text-gray-900">
           {banner && (
-            <div className={`${banner.bg} text-white px-5 py-6 flex items-center gap-4`}>
-              <banner.Icon size={44} />
-              <div>
+            <div className={`${banner.bg} text-white px-5 pt-6 pb-9 flex items-center gap-4 rounded-b-3xl`}>
+              <span className="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0"><banner.Icon size={38} /></span>
+              <div className="min-w-0">
                 <p className="text-2xl font-extrabold leading-tight">{usedTitle || banner.title}</p>
                 {res && res.result === 'used' && !checked && res.lastCheckInAt ? (
                   <p className="text-sm text-white/90 mt-1">Checked in at {timeText(res.lastCheckInAt)}</p>
@@ -366,16 +366,23 @@ export default function TicketScanner({ auth, onClose, eventTitle }) {
           )}
 
           {t && (
-            <div className="p-4 space-y-3">
-              <div className="bg-white rounded-2xl p-5 shadow-sm">
-                <p className="text-xs text-gray-500">Guest</p>
-                <p className="text-2xl font-extrabold">{t.name || 'No name'}</p>
-                <div className="mt-3 space-y-2 text-base">
+            <div className="px-4 pb-4 -mt-5 relative space-y-3">
+              <div className="bg-white rounded-3xl p-5 shadow-md">
+                <div className="flex items-center gap-4">
+                  <span className="w-14 h-14 rounded-2xl bg-cyan-100 text-cyan-800 font-extrabold text-xl flex items-center justify-center flex-shrink-0">
+                    {String(t.name || '?').split(' ').filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase() || '?'}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-500">Guest</p>
+                    <p className="text-xl font-extrabold leading-tight break-words">{t.name || 'No name'}</p>
+                  </div>
+                </div>
+                <div className="mt-4 space-y-2 text-base">
                   {t.phone ? (
-                    <a href={`tel:${t.phone}`} className="flex items-center gap-2 text-gray-800"><Phone size={18} className="text-cyan-600" />{t.phone}</a>
+                    <a href={`tel:${t.phone}`} className="flex items-center gap-3 bg-gray-50 rounded-xl px-3 py-2.5 text-gray-800"><Phone size={18} className="text-cyan-600 flex-shrink-0" />{t.phone}</a>
                   ) : null}
                   {t.email ? (
-                    <p className="flex items-center gap-2 text-gray-800 break-all"><Mail size={18} className="text-cyan-600 flex-shrink-0" />{t.email}</p>
+                    <p className="flex items-center gap-3 bg-gray-50 rounded-xl px-3 py-2.5 text-gray-800 break-all"><Mail size={18} className="text-cyan-600 flex-shrink-0" />{t.email}</p>
                   ) : null}
                   {!t.phone && !t.email ? <p className="text-sm text-gray-400">No phone or email on this ticket</p> : null}
                 </div>
@@ -406,8 +413,8 @@ export default function TicketScanner({ auth, onClose, eventTitle }) {
                       </div>
                     </div>
                   )}
-                  <button onClick={doCheckIn} disabled={working} className="w-full py-5 rounded-2xl bg-green-600 text-white text-xl font-extrabold shadow disabled:opacity-60">
-                    {working ? 'Checking in...' : `Check in${remaining > 1 ? ` ${admitCount}` : ''}`}
+                  <button onClick={doCheckIn} disabled={working} className="w-full py-5 rounded-2xl bg-green-600 text-white text-xl font-extrabold shadow-lg shadow-green-600/30 flex items-center justify-center gap-2 disabled:opacity-60">
+                    <CheckCircle size={24} />{working ? 'Checking in...' : `Check in${remaining > 1 ? ` ${admitCount}` : ''}`}
                   </button>
                 </>
               )}
@@ -421,7 +428,7 @@ export default function TicketScanner({ auth, onClose, eventTitle }) {
           )}
 
           <div className="p-4 pt-0">
-            <button onClick={nextScan} className="w-full py-4 rounded-2xl bg-gray-900 text-white text-lg font-bold flex items-center justify-center gap-2">
+            <button onClick={nextScan} className="w-full py-4 rounded-2xl bg-cyan-500 text-gray-900 text-lg font-extrabold flex items-center justify-center gap-2">
               <ScanLine size={22} /> Scan next ticket
             </button>
           </div>
