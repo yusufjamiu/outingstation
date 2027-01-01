@@ -55,10 +55,11 @@ const wrap = (title, rows, foot) => `
     ${foot ? `<p style="margin-top:16px;font-size:12px;color:#6B7280">${esc(foot)}</p>` : ''}
   </div>`;
 
-async function notify(userId, title, message) {
+async function notify(userId, title, message, link) {
   if (!userId) return;
   await addDoc(collection(db, 'notifications'), {
     userId, title, message, type: 'ride', read: false, createdAt: serverTimestamp(),
+    ...(link ? { link } : {}),
   });
 }
 async function userEmail(uid) {
@@ -111,7 +112,7 @@ async function rideAlert(body) {
   const emails = [];
   for (const d of targets) {
     const dist = away[d.id];
-    await notify(d.userId || d.id, 'New ride request', `${r.pickup} to ${r.dropoff}, ${whenText(r.rideAt)}${dist != null ? `. ${dist.toFixed(1)} km from you` : ''}`);
+    await notify(d.userId || d.id, 'New ride request', `${r.pickup} to ${r.dropoff}, ${whenText(r.rideAt)}${dist != null ? `. ${dist.toFixed(1)} km from you` : ''}`, 'ride:driver');
     const e = await userEmail(d.userId || d.id);
     if (isEmail(e)) emails.push(e);
   }
@@ -137,7 +138,7 @@ async function rideQuoted(body) {
   if (o.notifiedFor === key) return { status: 200, json: { success: true, skipped: true } };
   await updateDoc(offerRef, { notifiedFor: key });
   const price = `₦${Number(o.price).toLocaleString()}`;
-  await notify(r.riderId, 'A driver sent you a price', `${o.driverName} will take you for ${price}. Open My rides to choose a driver.`);
+  await notify(r.riderId, 'A driver sent you a price', `${o.driverName} will take you for ${price}. Open My rides to choose a driver.`, 'ride:rider');
   const e = await userEmail(r.riderId);
   await send(e, 'A driver sent you a price', wrap('A driver sent you a price', [
     ['Driver', o.driverName], ['Price', price],
@@ -151,7 +152,7 @@ async function rideConfirmed(body) {
   const r = await loadRide(body.rideId);
   if (!r || r.status !== 'confirmed' || r.kinSentAt) return { status: 200, json: { success: true, skipped: true } };
   await updateDoc(r.ref, { kinSentAt: serverTimestamp() });
-  await notify(r.driverId, 'Ride confirmed', `${r.riderName} accepted. ${r.pickup} to ${r.dropoff}, ${whenText(r.rideAt)}`);
+  await notify(r.driverId, 'Ride confirmed', `${r.riderName} accepted. ${r.pickup} to ${r.dropoff}, ${whenText(r.rideAt)}`, 'ride:driver');
 
   const appSnap = await getDoc(doc(db, 'driver_applications', r.driverId));
   const app = appSnap.exists() ? appSnap.data() : {};
@@ -177,7 +178,7 @@ async function rideCompleted(body) {
   const r = await loadRide(body.rideId);
   if (!r || r.status !== 'completed' || r.completedMailAt) return { status: 200, json: { success: true, skipped: true } };
   await updateDoc(r.ref, { completedMailAt: serverTimestamp() });
-  await notify(r.riderId, 'Ride completed', `Your ride with ${r.driverName || 'your driver'} is complete. Please rate it in My rides.`);
+  await notify(r.riderId, 'Ride completed', `Your ride with ${r.driverName || 'your driver'} is complete. Please rate it in My rides.`, 'ride:rider');
   const appSnap = r.driverId ? await getDoc(doc(db, 'driver_applications', r.driverId)) : null;
   const app = appSnap && appSnap.exists() ? appSnap.data() : {};
   if (isEmail(r.shareEmail)) {
@@ -233,7 +234,7 @@ async function rideNear(body) {
   const r = await loadRide(body.rideId);
   if (!r || r.status !== 'confirmed' || r.nearSentAt) return { status: 200, json: { success: true, skipped: true } };
   await updateDoc(r.ref, { nearSentAt: serverTimestamp() });
-  await notify(r.riderId, 'Your driver is almost there', `${r.driverName || 'Your driver'} is about 2 minutes away. Get ready at the pickup point.`);
+  await notify(r.riderId, 'Your driver is almost there', `${r.driverName || 'Your driver'} is about 2 minutes away. Get ready at the pickup point.`, 'ride:rider');
   return { status: 200, json: { success: true } };
 }
 
@@ -261,7 +262,7 @@ async function rideNoShow(body) {
   const s = await getDoc(ref);
   const n = (s.exists() ? Number(s.data().noShows) || 0 : 0) + 1;
   await setDoc(ref, { noShows: n }, { merge: true });
-  await notify(r.riderId, 'Ride cancelled: missed pickup', `${r.driverName || 'Your driver'} reported that the pickup did not happen. After 3 missed pickups, booking is paused.`);
+  await notify(r.riderId, 'Ride cancelled: missed pickup', `${r.driverName || 'Your driver'} reported that the pickup did not happen. After 3 missed pickups, booking is paused.`, 'ride:rider');
   return { status: 200, json: { success: true } };
 }
 
