@@ -8,8 +8,24 @@ import {
 } from './fsCompat.js';
 
 const ADMIN_EMAIL = 'admin@outingstation.com';
-export const DRIVER_FEE_NAIRA = 5000;
-const FEE_DAYS = 30;
+const DEFAULT_FEE_NAIRA = 5000;
+const DEFAULT_FEE_DAYS = 30;
+
+// Fee and period are set by the admin (app_config/ride). 0 naira means free.
+export async function getRideConfig() {
+  try {
+    const s = await getDoc(doc(db, 'app_config', 'ride'));
+    const d = s.exists() ? s.data() : {};
+    const fee = Number(d.driverFeeNaira);
+    const days = Number(d.feeDays);
+    return {
+      fee: Number.isFinite(fee) && fee >= 0 ? fee : DEFAULT_FEE_NAIRA,
+      days: Number.isFinite(days) && days >= 1 ? Math.floor(days) : DEFAULT_FEE_DAYS,
+    };
+  } catch {
+    return { fee: DEFAULT_FEE_NAIRA, days: DEFAULT_FEE_DAYS };
+  }
+}
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const isEmail = (s) => typeof s === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
@@ -64,10 +80,11 @@ async function rideAlert(body) {
   await updateDoc(r.ref, { alertSentAt: serverTimestamp() });
   const snap = await getDocs(query(collection(db, 'driver_applications'), where('status', '==', 'approved'), where('city', '==', r.city)));
   const now = Date.now();
+  const cfg = await getRideConfig();
   const drivers = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((d) => {
     const paid = toDate(d.paidUntil);
     const nv = (v) => { const x = String(v || ''); return !x || x === 'Standard' ? 'Car' : x === 'Yellow bus' ? 'Danfo' : x; };
-    return d.id !== r.riderId && paid && paid.getTime() > now && nv(d.vehicleType) === nv(r.vehicleType)
+    return d.id !== r.riderId && (cfg.fee === 0 || (paid && paid.getTime() > now)) && nv(d.vehicleType) === nv(r.vehicleType)
       && Number(d.seats || 4) >= Number(r.passengers || 1)
       && (r.needAC !== true || d.hasAC === true);
   });
@@ -251,7 +268,8 @@ async function rideNoShow(body) {
 // Monthly fee: extend the driver's paid-until date (one time per reference)
 export async function applyDriverFee({ reference, amountKobo, driverId }) {
   if (!reference || !driverId) return { ok: false, message: 'Missing details' };
-  if (Number(amountKobo) < DRIVER_FEE_NAIRA * 100) return { ok: false, message: 'Amount too low' };
+  const cfg = await getRideConfig();
+  if (Number(amountKobo) < cfg.fee * 100) return { ok: false, message: 'Amount too low' };
   const payRef = doc(db, 'driver_fee_payments', String(reference).replace(/[^A-Za-z0-9_-]/g, '_'));
   if ((await getDoc(payRef)).exists()) return { ok: true, already: true };
   const aRef = doc(db, 'driver_applications', driverId);
@@ -259,7 +277,7 @@ export async function applyDriverFee({ reference, amountKobo, driverId }) {
   if (!a.exists()) return { ok: false, message: 'Driver not found' };
   const cur = toDate(a.data().paidUntil);
   const base = cur && cur.getTime() > Date.now() ? cur.getTime() : Date.now();
-  const until = new Date(base + FEE_DAYS * 86400000);
+  const until = new Date(base + cfg.days * 86400000);
   await setDoc(payRef, { driverId, reference, amountKobo: Number(amountKobo), createdAt: serverTimestamp() });
   await updateDoc(aRef, { paidUntil: until, lastFeeAt: serverTimestamp() });
   return { ok: true, paidUntil: until.toISOString() };

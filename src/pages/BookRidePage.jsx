@@ -468,6 +468,15 @@ function DriveTab({ currentUser, userProfile }) {
   const [files, setFiles] = useState({});
   const [agreed, setAgreed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [feeCfg, setFeeCfg] = useState({ fee: 5000, days: 30 });
+  useEffect(() => {
+    getDoc(doc(db, 'app_config', 'ride')).then((s) => {
+      const d = s.exists() ? s.data() : {};
+      const fee = Number(d.driverFeeNaira);
+      const days = Number(d.feeDays);
+      setFeeCfg({ fee: Number.isFinite(fee) && fee >= 0 ? fee : 5000, days: Number.isFinite(days) && days >= 1 ? days : 30 });
+    }).catch(() => {});
+  }, []);
   const [step, setStep] = useState(0);
   const [verified, setVerified] = useState(!!currentUser?.phoneNumber);
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
@@ -544,8 +553,9 @@ function DriveTab({ currentUser, userProfile }) {
     if (app.status === 'approved') {
       const lic = toD(app.licenceExpiry); const ins = toD(app.insuranceExpiry); const road = toD(app.roadworthyExpiry); const paid = toD(app.paidUntil);
       if (!lic || lic < now || (ins && ins < now) || (road && road < now)) return msgBox('Documents expired', 'Open the OutingStation app to send your new documents.');
-      if (!paid || paid < now) return msgBox('Monthly fee due', 'Open the OutingStation app to pay the ₦5,000 monthly fee.');
-      return <DriverDashboard app={app} currentUser={currentUser} paidUntil={paid} />;
+      const free = feeCfg.fee === 0;
+      if (!free && (!paid || paid < now)) return msgBox('Monthly fee due', `Open the OutingStation app to pay the ₦${feeCfg.fee.toLocaleString()} monthly fee.`);
+      return <DriverDashboard app={app} currentUser={currentUser} paidUntil={paid} free={free} />;
     }
   }
 
@@ -685,11 +695,11 @@ function RiderBadge({ riderId }) {
   return <p className={`text-xs font-bold ${ns ? 'text-red-600' : 'text-gray-500'}`}>{n ? `Rider rating ${st.ratingAvg} (${n})` : 'New rider'}{ns ? ` · ${ns} no-show${ns === 1 ? '' : 's'}` : ''}</p>;
 }
 
-function DriverDashboard({ app, currentUser, paidUntil }) {
+function DriverDashboard({ app, currentUser, paidUntil, free }) {
   const [fin, setFin] = useState(null);
   const [open, setOpen] = useState([]);
   const [jobs, setJobs] = useState([]);
-  const daysLeft = Math.max(0, Math.ceil((paidUntil - new Date()) / 86400000));
+  const daysLeft = paidUntil ? Math.max(0, Math.ceil((paidUntil - new Date()) / 86400000)) : 0;
 
   useEffect(() => onSnapshot(query(collection(db, 'ride_requests'), where('status', '==', 'open'), where('city', '==', app.city)), (s) => {
     const now = new Date();
@@ -746,8 +756,10 @@ function DriverDashboard({ app, currentUser, paidUntil }) {
 
   return (
     <div className="space-y-6">
-      <div className={`rounded-xl px-4 py-2 text-sm font-semibold ${daysLeft <= 5 ? 'bg-amber-100 text-amber-800' : 'bg-cyan-50 text-gray-800'}`}>
-        Active for {daysLeft} more day{daysLeft === 1 ? '' : 's'}. To share your live location or pay the fee, use the OutingStation app.
+      <div className={`rounded-xl px-4 py-2 text-sm font-semibold ${!free && daysLeft <= 5 ? 'bg-amber-100 text-amber-800' : 'bg-cyan-50 text-gray-800'}`}>
+        {free
+          ? 'No driver fee right now. To share your live location, use the OutingStation app.'
+          : `Active for ${daysLeft} more day${daysLeft === 1 ? '' : 's'}. To share your live location or pay the fee, use the OutingStation app.`}
       </div>
       <details className="bg-white border border-gray-200 rounded-xl p-4 text-sm text-gray-700">
         <summary className="font-bold text-gray-900 cursor-pointer">How it works for drivers</summary>

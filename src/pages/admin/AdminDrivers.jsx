@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { collection, getDocs, updateDoc, setDoc, doc, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, getDocs, getDoc, updateDoc, setDoc, doc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { AdminSidebar } from '../../components/AdminSidebar';
 import { Menu, Check, X, Phone, Car, Ban } from 'lucide-react';
@@ -28,6 +28,55 @@ const STATUS_STYLE = {
   completed: 'bg-gray-100 text-gray-600',
   cancelled: 'bg-red-100 text-red-700',
 };
+
+function DriverFeeCard() {
+  const [fee, setFee] = useState('5000');
+  const [days, setDays] = useState('30');
+  const [saving, setSaving] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    getDoc(doc(db, 'app_config', 'ride')).then((s) => {
+      const d = s.exists() ? s.data() : {};
+      if (Number.isFinite(Number(d.driverFeeNaira))) setFee(String(d.driverFeeNaira));
+      if (Number.isFinite(Number(d.feeDays))) setDays(String(d.feeDays));
+    }).catch(() => {}).finally(() => setReady(true));
+  }, []);
+  const save = async () => {
+    const f = Number(fee);
+    const d = Number(days);
+    if (!Number.isFinite(f) || f < 0) { toast.error('Fee must be 0 or more'); return; }
+    if (!Number.isFinite(d) || d < 1) { toast.error('Days must be 1 or more'); return; }
+    setSaving(true);
+    try {
+      await setDoc(doc(db, 'app_config', 'ride'), { driverFeeNaira: Math.round(f), feeDays: Math.floor(d), updatedAt: serverTimestamp() }, { merge: true });
+      toast.success(f === 0 ? 'Saved. Drivers are free now' : 'Saved');
+    } catch (e) {
+      console.error(e);
+      toast.error('Could not save');
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <div className="bg-white border border-gray-200 rounded-xl p-4">
+      <p className="font-bold text-gray-900">Driver fee</p>
+      <p className="text-xs text-gray-500 mb-3">Set the fee drivers pay. Put 0 to make it free (for a free month). Changes apply straight away.</p>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="text-xs font-semibold text-gray-600">Fee (₦)
+          <input type="number" min="0" value={fee} onChange={(e) => setFee(e.target.value)} disabled={!ready}
+            className="block mt-1 w-32 px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900" />
+        </label>
+        <label className="text-xs font-semibold text-gray-600">Days it covers
+          <input type="number" min="1" value={days} onChange={(e) => setDays(e.target.value)} disabled={!ready}
+            className="block mt-1 w-28 px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900" />
+        </label>
+        <button onClick={save} disabled={saving || !ready}
+          className="px-4 py-2 bg-cyan-500 text-white rounded-lg text-sm font-bold disabled:opacity-50">{saving ? 'Saving...' : 'Save'}</button>
+        {Number(fee) === 0 && ready && <span className="text-xs font-semibold text-green-700 bg-green-100 px-2 py-1 rounded-full">Free for all drivers</span>}
+      </div>
+    </div>
+  );
+}
 
 export default function AdminDrivers() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -122,6 +171,7 @@ export default function AdminDrivers() {
         </header>
 
         <div className="p-4 sm:p-6 lg:p-8 space-y-4">
+          <DriverFeeCard />
           {loading && <p className="text-gray-500">Loading...</p>}
 
           {!loading && tab === 'applications' && (
