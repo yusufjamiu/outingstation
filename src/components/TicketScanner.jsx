@@ -160,6 +160,14 @@ export default function TicketScanner({ auth, onClose, eventTitle }) {
       if (!v) return;
       v.srcObject = stream;
       await v.play();
+      // Ask the camera to keep refocusing, so a QR held close becomes sharp fast.
+      try {
+        const track = stream.getVideoTracks()[0];
+        const caps = track.getCapabilities ? track.getCapabilities() : {};
+        if (caps.focusMode && caps.focusMode.includes('continuous')) {
+          await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+        }
+      } catch (e) { /* not supported, fine */ }
       // The phone's own QR reader is far better than jsQR, so use it when the
       // browser has one, and keep jsQR as the backup.
       let detector = null;
@@ -184,7 +192,19 @@ export default function TicketScanner({ auth, onClose, eventTitle }) {
           const ctx = c.getContext('2d', { willReadFrequently: true });
           ctx.drawImage(v, 0, 0, w, h);
           const img = ctx.getImageData(0, 0, w, h);
-          const code = jsQR(img.data, w, h, { inversionAttempts: 'attemptBoth' });
+          let code = jsQR(img.data, w, h, { inversionAttempts: 'attemptBoth' });
+          if (!code) {
+            // Second try: the middle of the picture at full detail
+            const cw = Math.round(v.videoWidth * 0.6);
+            const ch = Math.round(v.videoHeight * 0.6);
+            const sw = Math.min(cw, 900);
+            const sh = Math.round((ch / cw) * sw);
+            c.width = sw; c.height = sh;
+            const ctx2 = c.getContext('2d', { willReadFrequently: true });
+            ctx2.drawImage(v, Math.round((v.videoWidth - cw) / 2), Math.round((v.videoHeight - ch) / 2), cw, ch, 0, 0, sw, sh);
+            const img2 = ctx2.getImageData(0, 0, sw, sh);
+            code = jsQR(img2.data, sw, sh, { inversionAttempts: 'attemptBoth' });
+          }
           if (code && code.data) handleCode(code.data);
         };
         if (detector) {
