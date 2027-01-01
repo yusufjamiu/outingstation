@@ -151,27 +151,51 @@ export default function TicketScanner({ auth, onClose, eventTitle }) {
   const startCamera = useCallback(async () => {
     setCamError('');
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
       streamRef.current = stream;
       const v = videoRef.current;
       if (!v) return;
       v.srcObject = stream;
       await v.play();
+      // The phone's own QR reader is far better than jsQR, so use it when the
+      // browser has one, and keep jsQR as the backup.
+      let detector = null;
+      try {
+        if (typeof window.BarcodeDetector !== 'undefined') detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+      } catch (e) { detector = null; }
       let last = 0;
+      let working = false;
       const loop = (ts) => {
         rafRef.current = requestAnimationFrame(loop);
-        if (ts - last < 120) return;
+        if (ts - last < 150) return;
         last = ts;
-        if (busyRef.current || !v.videoWidth) return;
-        const c = canvasRef.current;
-        const w = 640;
-        const h = Math.round((v.videoHeight / v.videoWidth) * w);
-        c.width = w; c.height = h;
-        const ctx = c.getContext('2d', { willReadFrequently: true });
-        ctx.drawImage(v, 0, 0, w, h);
-        const img = ctx.getImageData(0, 0, w, h);
-        const code = jsQR(img.data, w, h, { inversionAttempts: 'dontInvert' });
-        if (code && code.data) handleCode(code.data);
+        if (busyRef.current || working || !v.videoWidth) return;
+        working = true;
+        const finish = () => { working = false; };
+        const viaJsQR = () => {
+          const c = canvasRef.current;
+          if (!c) return;
+          const w = Math.min(960, v.videoWidth);
+          const h = Math.round((v.videoHeight / v.videoWidth) * w);
+          c.width = w; c.height = h;
+          const ctx = c.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(v, 0, 0, w, h);
+          const img = ctx.getImageData(0, 0, w, h);
+          const code = jsQR(img.data, w, h, { inversionAttempts: 'attemptBoth' });
+          if (code && code.data) handleCode(code.data);
+        };
+        if (detector) {
+          detector.detect(v).then((found) => {
+            if (found && found.length && found[0].rawValue) handleCode(found[0].rawValue);
+            else viaJsQR();
+          }).catch(() => { try { viaJsQR(); } catch (e) { /* ignore */ } }).finally(finish);
+        } else {
+          try { viaJsQR(); } catch (e) { /* ignore */ }
+          finish();
+        }
       };
       rafRef.current = requestAnimationFrame(loop);
     } catch (e) {
